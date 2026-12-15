@@ -608,6 +608,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           clearError: true,
         ),
       );
+
+      socketService.notifyTripUpdated({
+        'rideId': event.rideId,
+        'status': 'accepted',
+      });
     } catch (e) {
       log('❌ [HomeBloc] Failed to accept ride: $e');
       final updatedList = state.availableRides

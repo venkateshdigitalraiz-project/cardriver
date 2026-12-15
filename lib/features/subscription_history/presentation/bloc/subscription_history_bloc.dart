@@ -1,7 +1,6 @@
 import 'dart:developer';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/storage/local_storage_service.dart';
-import '../../data/datasources/subscription_history_remote_data_source.dart';
 import '../../domain/entities/driver_subscription_entity.dart';
 import '../../domain/usecases/get_subscription_history_usecase.dart';
 import 'subscription_history_event.dart';
@@ -30,7 +29,8 @@ class SubscriptionHistoryBloc
     }
 
     try {
-      final token = event.token ??
+      final token =
+          event.token ??
           driverToken ??
           await LocalStorageService.getOrCollectToken();
 
@@ -56,9 +56,9 @@ class SubscriptionHistoryBloc
       );
     } catch (e) {
       log('❌ [SubscriptionHistoryBloc] Error: $e');
-      emit(SubscriptionHistoryError(
-        e.toString().replaceFirst('Exception: ', ''),
-      ));
+      emit(
+        SubscriptionHistoryError(e.toString().replaceFirst('Exception: ', '')),
+      );
     }
   }
 

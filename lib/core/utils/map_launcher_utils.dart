@@ -140,7 +140,12 @@ class MapLauncherUtils {
       return false;
     }
 
-    final encoded = trimmed.contains(',') ? trimmed : Uri.encodeComponent(trimmed);
+    final isCoordPair = RegExp(
+      r'^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$',
+    ).hasMatch(trimmed);
+    final encoded = isCoordPair
+        ? trimmed.replaceAll(' ', '')
+        : Uri.encodeComponent(trimmed);
 
     // iOS native Google Maps app check
     if (!kIsWeb && Platform.isIOS) {

@@ -1372,26 +1372,26 @@ class _HomeView extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    if (customerPhone.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.phone_rounded,
-                            size: 12,
-                            color: Color(0xFF64748B),
-                          ),
-                          const SizedBox(width: 3),
-                          Text(
-                            customerPhone,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: secondaryTextColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                    // if (customerPhone.isNotEmpty) ...[
+                    //   const SizedBox(height: 3),
+                    //   Row(
+                    //     children: [
+                    //       const Icon(
+                    //         Icons.phone_rounded,
+                    //         size: 12,
+                    //         color: Color(0xFF64748B),
+                    //       ),
+                    //       const SizedBox(width: 3),
+                    //       Text(
+                    //         customerPhone,
+                    //         style: TextStyle(
+                    //           fontSize: 11,
+                    //           color: secondaryTextColor,
+                    //         ),
+                    //       ),
+                    //     ],
+                    //   ),
+                    // ],
                   ],
                 ),
               ),
@@ -1608,24 +1608,24 @@ class _HomeView extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          if (ride.fare > 0)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Total Amount',
-                  style: AppTypography.bodySmall(color: secondaryTextColor),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  ride.formattedFare,
-                  style: AppTypography.headingSmall(color: primaryTextColor),
-                ),
-              ],
-            ),
+          // if (ride.fare > 0)
+          //   Column(
+          //     crossAxisAlignment: CrossAxisAlignment.start,
+          //     children: [
+          //       Text(
+          //         'Total Amount',
+          //         style: AppTypography.bodySmall(color: secondaryTextColor),
+          //       ),
+          //       const SizedBox(height: 4),
+          //       Text(
+          //         ride.formattedFare,
+          //         style: AppTypography.headingSmall(color: primaryTextColor),
+          //       ),
+          //     ],
+          //   ),
           if (ride.driverFee > 0)
             Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Trip Earning',

@@ -24,6 +24,8 @@ class SocketService {
   //  Internal state
   // ──────────────────────────────────────────────
   io.Socket? _socket;
+  String? _activeToken;
+  bool _isConnecting = false;
   final LocalStorageService _storageService = LocalStorageService();
 
   // ──────────────────────────────────────────────
@@ -41,6 +43,17 @@ class SocketService {
   /// Fires every time a new ride is available from the server ('ride:new_available').
   final _rideNewAvailableController = StreamController<dynamic>.broadcast();
   Stream<dynamic> get onRideNewAvailable => _rideNewAvailableController.stream;
+
+  /// Fires when a ride is accepted or trip status changes (from server or driver accept).
+  final _tripUpdatedController = StreamController<dynamic>.broadcast();
+  Stream<dynamic> get onTripUpdated => _tripUpdatedController.stream;
+
+  /// Notifies local listeners (e.g. TripBloc) that a ride was accepted or updated.
+  void notifyTripUpdated([dynamic data]) {
+    if (!_tripUpdatedController.isClosed) {
+      _tripUpdatedController.add(data);
+    }
+  }
 
   // ──────────────────────────────────────────────
   //  Accessors
@@ -131,6 +144,8 @@ class SocketService {
   /// Disconnects the socket cleanly, frees all resources, and sets the
   /// internal reference to `null`.
   void disconnectFully() {
+    _isConnecting = false;
+    _activeToken = null;
     if (_socket != null) {
       log('🔌 [SocketService] Disconnecting socket fully.');
       _socket!.disconnect();
@@ -146,6 +161,7 @@ class SocketService {
     _connectedController.close();
     _disconnectedController.close();
     _rideNewAvailableController.close();
+    _tripUpdatedController.close();
   }
 
   // ──────────────────────────────────────────────
@@ -154,19 +170,25 @@ class SocketService {
 
   void _connectWithToken(String token) {
     try {
-      // If already connected, preserve existing socket connection
-      if (_socket != null && _socket!.connected) {
-        log('⚡ [SocketService] Socket already connected — preserving session.');
+      // If already connected or connecting with the same token, preserve session
+      if (_socket != null &&
+          _activeToken == token &&
+          (_socket!.connected || _isConnecting)) {
+        log(
+          '⚡ [SocketService] Socket already ${_socket!.connected ? "connected" : "connecting"} — preserving session.',
+        );
         return;
       }
 
-      // Tear down any existing inactive socket before creating a new one.
+      // Tear down any existing socket before creating a new one with updated token.
       if (_socket != null) {
         log('🔄 [SocketService] Re-connecting with updated token.');
         disconnectFully();
       }
 
-      log('🔌 [SocketService] Initiating socket connection…');
+      _activeToken = token;
+      _isConnecting = true;
+      log('🔌 [SocketService] Initiating socket connection to ${ApiEndpoints.socketUrl}…');
 
       _socket = io.io(
         ApiEndpoints.socketUrl,
@@ -182,13 +204,15 @@ class SocketService {
             .setReconnectionDelay(1000) // first retry after 1 s
             .setReconnectionDelayMax(5000) // cap at 5 s
             .setReconnectionAttempts(999999) // retry indefinitely
-            .enableAutoConnect()
+            .disableAutoConnect()
             .build(),
       );
 
-      _socket!.connect();
+      // Register listeners BEFORE calling connect() so no early events are missed
       _registerBaseListeners(token);
+      _socket!.connect();
     } catch (e, stack) {
+      _isConnecting = false;
       log('❌ [SocketService] Error initiating socket connection: $e\n$stack');
     }
   }
@@ -197,6 +221,7 @@ class SocketService {
     if (_socket == null) return;
 
     _socket!.onConnect((_) {
+      _isConnecting = false;
       log('✅ [SocketService] Connected  — id: ${_socket?.id}');
       try {
         _socket!.emit('join:available_rides');
@@ -208,6 +233,11 @@ class SocketService {
       _connectedController.add(null);
     });
 
+    // Log all incoming socket events for diagnostics
+    _socket!.onAny((event, data) {
+      log('📡 [SocketService] Incoming event "$event": $data');
+    });
+
     // Listen for new available rides broadcast from the backend
     _socket!.on('ride:new_available', (data) {
       log(
@@ -216,14 +246,33 @@ class SocketService {
       _rideNewAvailableController.add(data);
     });
 
+    // Listen for ride accepted / booking status updates
+    for (final eventName in const [
+      'ride:accepted',
+      'booking:accepted',
+      'ride:status_updated',
+      'booking:status_updated',
+    ]) {
+      _socket!.on(eventName, (data) {
+        log('📌 [SocketService] Event "$eventName" received: $data');
+        _tripUpdatedController.add(data);
+      });
+    }
+
     _socket!.onDisconnect((reason) {
+      _isConnecting = false;
       final msg = reason?.toString() ?? 'unknown';
       log('❌ [SocketService] Disconnected — reason: $msg');
       _disconnectedController.add(msg);
     });
 
     _socket!.onConnectError((error) {
+      _isConnecting = false;
       log('❗ [SocketService] Connection error: $error');
+    });
+
+    _socket!.onError((error) {
+      log('❗ [SocketService] Socket error: $error');
     });
 
     _socket!.onReconnect((attempt) {

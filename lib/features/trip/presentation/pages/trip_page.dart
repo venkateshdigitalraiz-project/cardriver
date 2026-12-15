@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/style/app_colors.dart';
 import '../../../../core/style/app_typography.dart';
@@ -862,6 +863,44 @@ class _TripCardWidget extends StatefulWidget {
 }
 
 class _TripCardWidgetState extends State<_TripCardWidget> {
+  Future<void> _callCustomer(BuildContext context, String rawPhone) async {
+    final phone = rawPhone.trim();
+    if (phone.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Customer phone number is not available'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    final uri = Uri(scheme: 'tel', path: phone);
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not open phone dialer'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Unable to place call on this device'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
   late final List<TextEditingController> _otpControllers;
   late final List<FocusNode> _otpFocusNodes;
   String? _otpError;
@@ -1035,7 +1074,10 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
             children: [
               // Top Distinct Ribbon: Driver-to-Driver vs Customer Booking
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: trip.isDriverToDriver
@@ -1126,7 +1168,10 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               GestureDetector(
                                 onTap: () {
@@ -1188,7 +1233,6 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8,
@@ -1239,7 +1283,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          trip.formattedTotalFare,
+                          trip.formattedTripEarning,
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w800,
@@ -1249,7 +1293,9 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                           ),
                         ),
                         Text(
-                          trip.isDriverToDriver ? 'D2D Earnings' : 'Trip Fare',
+                          trip.isDriverToDriver
+                              ? 'D2D Earnings'
+                              : 'Trip Earning',
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
@@ -1268,84 +1314,109 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
 
               // 2. Customer or Driver Referral Info Strip
               Container(
-                color: trip.isDriverToDriver
-                    ? const Color(0xFFF8FAFC)
-                    : const Color(0xFFFAFAFA),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: trip.isDriverToDriver
+                        ? const [Color(0xFFF5F7FF), Color(0xFFEEF2FF)]
+                        : const [Color(0xFFF8FAFC), Color(0xFFECFDF5)],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: trip.isDriverToDriver
+                        ? const Color(0xFFE0E7FF)
+                        : const Color(0xFFD1FAE5),
+                  ),
+                ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: trip.isDriverToDriver
+                              ? const [Color(0xFF6366F1), Color(0xFF4F46E5)]
+                              : const [Color(0xFF10B981), Color(0xFF059669)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color:
+                                (trip.isDriverToDriver
+                                        ? const Color(0xFF4F46E5)
+                                        : const Color(0xFF10B981))
+                                    .withValues(alpha: 0.25),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        trip.isDriverToDriver
+                            ? Icons.badge_rounded
+                            : Icons.person_rounded,
+                        size: 19,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 11),
                     Expanded(
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          CircleAvatar(
-                            radius: 17,
-                            backgroundColor: trip.isDriverToDriver
-                                ? const Color(0xFFEEF2FF)
-                                : const Color(0xFFECFDF5),
-                            child: Icon(
-                              trip.isDriverToDriver
-                                  ? Icons.badge_rounded
-                                  : Icons.person_rounded,
-                              size: 18,
+                          Text(
+                            trip.isDriverToDriver
+                                ? 'Driver Network Referral'
+                                : trip.customerName,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: trip.isDriverToDriver
+                                  ? const Color(0xFF1E1B4B)
+                                  : AppColors.textPrimaryLight,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            trip.isDriverToDriver
+                                ? (trip.sourceDriverId.isNotEmpty
+                                      ? 'Source Driver: #${trip.sourceDriverId.length > 8 ? trip.sourceDriverId.substring(0, 8) : trip.sourceDriverId}'
+                                      : 'Driver-to-Driver Transfer')
+                                : (trip.customerPhone.isNotEmpty
+                                      ? trip.customerPhone
+                                      : 'Registered User Booking'),
+                            style: TextStyle(
+                              fontSize: 11.5,
                               color: trip.isDriverToDriver
                                   ? const Color(0xFF4F46E5)
-                                  : const Color(0xFF059669),
+                                  : Colors.grey.shade700,
+                              fontWeight: FontWeight.w500,
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  trip.isDriverToDriver
-                                      ? 'Driver Network Referral'
-                                      : trip.customerName,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: trip.isDriverToDriver
-                                        ? const Color(0xFF1E1B4B)
-                                        : AppColors.textPrimaryLight,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 1),
-                                Text(
-                                  trip.isDriverToDriver
-                                      ? (trip.sourceDriverId.isNotEmpty
-                                          ? 'Source Driver: #${trip.sourceDriverId.length > 8 ? trip.sourceDriverId.substring(0, 8) : trip.sourceDriverId}'
-                                          : 'Driver-to-Driver Transfer')
-                                      : (trip.customerPhone.isNotEmpty
-                                          ? trip.customerPhone
-                                          : 'Registered User Booking'),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: trip.isDriverToDriver
-                                        ? const Color(0xFF6366F1)
-                                        : Colors.grey.shade600,
-                                    fontWeight: trip.isDriverToDriver
-                                        ? FontWeight.w500
-                                        : FontWeight.normal,
-                                  ),
-                                ),
-                              ],
-                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
-                        vertical: 3,
+                        vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: trip.isDriverToDriver
-                            ? const Color(0xFFEEF2FF)
-                            : const Color(0xFFECFDF5),
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
                           color: trip.isDriverToDriver
@@ -1354,7 +1425,9 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                         ),
                       ),
                       child: Text(
-                        trip.isDriverToDriver ? 'D2D Referral' : 'Direct Client',
+                        trip.isDriverToDriver
+                            ? 'D2D Referral'
+                            : 'Direct Client',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
@@ -1364,15 +1437,62 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                         ),
                       ),
                     ),
+                    if (trip.customerPhone.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      Tooltip(
+                        message: 'Call ${trip.customerName}',
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () =>
+                                _callCustomer(context, trip.customerPhone),
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFF10B981),
+                                    Color(0xFF059669),
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(
+                                      0xFF10B981,
+                                    ).withValues(alpha: 0.35),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: const Icon(
+                                Icons.call_rounded,
+                                color: Colors.white,
+                                size: 19,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
 
               // Driver Return / Stay Allowance (Highlight for D2D Outstation / Local)
-              if (trip.packageNote.isNotEmpty || trip.driverReturnOption.isNotEmpty) ...[
+              if (trip.packageNote.isNotEmpty ||
+                  trip.driverReturnOption.isNotEmpty) ...[
                 Container(
                   margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFFFBEB),
                     borderRadius: BorderRadius.circular(8),
@@ -1407,7 +1527,10 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
               if (trip.userNotes.trim().isNotEmpty) ...[
                 Container(
                   margin: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: trip.isDriverToDriver
                         ? const Color(0xFFEEF2FF)
@@ -1448,483 +1571,486 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                 ),
               ],
 
-            const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+              const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
 
-            // 3. Route Timeline (Pickup -> Drop)
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  // Pickup row
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Padding(
-                        padding: EdgeInsets.only(top: 2),
-                        child: Icon(
-                          Icons.circle,
-                          size: 14,
-                          color: Color(0xFF10B981),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Pickup Location',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.grey.shade500,
-                                  ),
-                                ),
-                                Text(
-                                  trip.date,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.grey.shade700,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              trip.pickupAddress,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimaryLight,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  // Connecting line
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 2,
-                          height: 22,
-                          color: Colors.grey.shade300,
-                        ),
-                        const SizedBox(width: 20),
-                        if (trip.actualDistance > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEFF6FF),
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                color: const Color(
-                                  0xFF2563EB,
-                                ).withValues(alpha: 0.2),
-                              ),
-                            ),
-                            child: Text(
-                              'Actual: ${trip.formattedActualDistance}',
-                              style: const TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF2563EB),
-                              ),
-                            ),
-                          )
-                        else if (trip.durationDays > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              'Duration: ${trip.durationDays} ${trip.durationDays == 1 ? 'day' : 'days'}',
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: Colors.grey.shade600,
-                              ),
-                            ),
-                          )
-                        else if (trip.durationHours > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              'Duration: ${trip.durationHours} hrs',
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: Colors.grey.shade600,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-
-                  // Drop row
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Padding(
-                        padding: EdgeInsets.only(top: 2),
-                        child: Icon(
-                          Icons.location_on_rounded,
-                          size: 16,
-                          color: AppColors.error,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Drop Location',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.grey.shade500,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              trip.dropAddress,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimaryLight,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-
-            // 4.5. 4-Digit Start OTP Entry Box (Shown directly in this card once driver arrived and before trip started)
-            if (isUpcoming && isArrived && !isTripStarted) ...[
-              Container(
-                margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: _otpError != null
-                        ? AppColors.error.withValues(alpha: 0.5)
-                        : const Color(0xFFE2E8F0),
-                    width: _otpError != null ? 1.5 : 1,
-                  ),
-                ),
+              // 3. Route Timeline (Pickup -> Drop)
+              Padding(
+                padding: const EdgeInsets.all(16),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Pickup row
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(5),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFEF3C7),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(
-                            Icons.lock_outline_rounded,
+                        const Padding(
+                          padding: EdgeInsets.only(top: 2),
+                          child: Icon(
+                            Icons.circle,
                             size: 14,
-                            color: Color(0xFFD97706),
+                            color: Color(0xFF10B981),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          trip.isDriverToDriver
-                              ? 'Trip Start OTP'
-                              : 'Customer Start OTP',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimaryLight,
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          'Enter 4 digits',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.grey.shade500,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Pickup Location',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.grey.shade500,
+                                    ),
+                                  ),
+                                  Text(
+                                    trip.date,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.grey.shade700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                trip.pickupAddress,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimaryLight,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
 
-                    // 4 Single-Digit Boxes
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: List.generate(4, (index) {
-                        return SizedBox(
-                          width: 52,
-                          height: 52,
-                          child: KeyboardListener(
-                            focusNode: FocusNode(),
-                            onKeyEvent: (event) {
-                              if (event is KeyDownEvent &&
-                                  event.logicalKey ==
-                                      LogicalKeyboardKey.backspace &&
-                                  _otpControllers[index].text.isEmpty &&
-                                  index > 0) {
-                                _otpFocusNodes[index - 1].requestFocus();
-                              }
-                            },
-                            child: TextField(
-                              controller: _otpControllers[index],
-                              focusNode: _otpFocusNodes[index],
-                              enabled: !isUpdatingThisTrip,
-                              keyboardType: TextInputType.number,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.textPrimaryLight,
-                              ),
-                              maxLength: 1,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                              ],
-                              decoration: InputDecoration(
-                                counterText: '',
-                                filled: true,
-                                fillColor: _otpFocusNodes[index].hasFocus
-                                    ? AppColors.primary.withValues(alpha: 0.06)
-                                    : Colors.white,
-                                contentPadding: EdgeInsets.zero,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                  borderSide: BorderSide(
-                                    color: Colors.grey.shade300,
-                                  ),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                  borderSide: BorderSide(
-                                    color: Colors.grey.shade300,
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                  borderSide: const BorderSide(
-                                    color: AppColors.primary,
-                                    width: 2,
-                                  ),
-                                ),
-                              ),
-                              onChanged: (val) =>
-                                  _onOtpDigitChanged(index, val),
-                            ),
+                    // Connecting line
+                    Padding(
+                      padding: const EdgeInsets.only(left: 6),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 2,
+                            height: 22,
+                            color: Colors.grey.shade300,
                           ),
-                        );
-                      }),
+                          const SizedBox(width: 20),
+                          if (trip.actualDistance > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEFF6FF),
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(
+                                  color: const Color(
+                                    0xFF2563EB,
+                                  ).withValues(alpha: 0.2),
+                                ),
+                              ),
+                              child: Text(
+                                'Actual: ${trip.formattedActualDistance}',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF2563EB),
+                                ),
+                              ),
+                            )
+                          else if (trip.durationDays > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade100,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                'Duration: ${trip.durationDays} ${trip.durationDays == 1 ? 'day' : 'days'}',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                            )
+                          else if (trip.durationHours > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade100,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                'Duration: ${trip.durationHours} hrs',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
 
-                    // Error text if invalid
-                    if (_otpError != null) ...[
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.error_outline_rounded,
-                            size: 13,
+                    // Drop row
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 2),
+                          child: Icon(
+                            Icons.location_on_rounded,
+                            size: 16,
                             color: AppColors.error,
                           ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              _otpError!,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: AppColors.error,
-                                fontWeight: FontWeight.w600,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Drop Location',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.grey.shade500,
+                                ),
                               ),
+                              const SizedBox(height: 2),
+                              Text(
+                                trip.dropAddress,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimaryLight,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              // 4.5. 4-Digit Start OTP Entry Box (Shown directly in this card once driver arrived and before trip started)
+              if (isUpcoming && isArrived && !isTripStarted) ...[
+                Container(
+                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: _otpError != null
+                          ? AppColors.error.withValues(alpha: 0.5)
+                          : const Color(0xFFE2E8F0),
+                      width: _otpError != null ? 1.5 : 1,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFEF3C7),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                              Icons.lock_outline_rounded,
+                              size: 14,
+                              color: Color(0xFFD97706),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            trip.isDriverToDriver
+                                ? 'Trip Start OTP'
+                                : 'Customer Start OTP',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimaryLight,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            'Enter 4 digits',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.grey.shade500,
                             ),
                           ),
                         ],
                       ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
+                      const SizedBox(height: 10),
 
-            // 5. Actions Footer
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Row(
-                children: [
-                  // If upcoming, show Reached / Start / End Trip button
-                  if (isUpcoming) ...[
-                    Expanded(
-                      flex: 3,
-                      child: ElevatedButton.icon(
-                        onPressed: isUpdatingThisTrip
-                            ? null
-                            : () {
-                                if (isTripStarted) {
-                                  _onEndTripPressed();
-                                } else if (isArrived) {
-                                  _onStartTripPressed();
-                                } else {
-                                  // Call API to mark status as reached via BLoC
-                                  context.read<TripBloc>().add(
-                                    UpdateTripStatusEvent(
-                                      bookingId: bookingId,
-                                      action: 'reached',
-                                      token: widget.driverToken,
-                                    ),
-                                  );
+                      // 4 Single-Digit Boxes
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: List.generate(4, (index) {
+                          return SizedBox(
+                            width: 52,
+                            height: 52,
+                            child: KeyboardListener(
+                              focusNode: FocusNode(),
+                              onKeyEvent: (event) {
+                                if (event is KeyDownEvent &&
+                                    event.logicalKey ==
+                                        LogicalKeyboardKey.backspace &&
+                                    _otpControllers[index].text.isEmpty &&
+                                    index > 0) {
+                                  _otpFocusNodes[index - 1].requestFocus();
                                 }
                               },
-                        icon: isUpdatingThisTrip
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
+                              child: TextField(
+                                controller: _otpControllers[index],
+                                focusNode: _otpFocusNodes[index],
+                                enabled: !isUpdatingThisTrip,
+                                keyboardType: TextInputType.number,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.textPrimaryLight,
+                                ),
+                                maxLength: 1,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
+                                decoration: InputDecoration(
+                                  counterText: '',
+                                  filled: true,
+                                  fillColor: _otpFocusNodes[index].hasFocus
+                                      ? AppColors.primary.withValues(
+                                          alpha: 0.06,
+                                        )
+                                      : Colors.white,
+                                  contentPadding: EdgeInsets.zero,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: BorderSide(
+                                      color: Colors.grey.shade300,
+                                    ),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: BorderSide(
+                                      color: Colors.grey.shade300,
+                                    ),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: const BorderSide(
+                                      color: AppColors.primary,
+                                      width: 2,
+                                    ),
                                   ),
                                 ),
-                              )
-                            : Icon(
-                                isTripStarted
-                                    ? Icons.stop_circle_rounded
-                                    : (isArrived
-                                          ? Icons.play_arrow_rounded
-                                          : Icons.navigation_rounded),
-                                size: 18,
+                                onChanged: (val) =>
+                                    _onOtpDigitChanged(index, val),
                               ),
-                        label: Text(
-                          isTripStarted
-                              ? 'End'
-                              : (isArrived ? 'Start' : 'Reached'),
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: isTripStarted
-                              ? const Color(0xFFEF4444)
-                              : (isArrived
-                                    ? const Color(0xFF10B981)
-                                    : AppColors.primary),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          elevation: 0,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                  ],
-
-                  // If completed, show Completed badge
-                  if (isCompleted) ...[
-                    Expanded(
-                      flex: 3,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFECFDF5),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: const Color(
-                              0xFF10B981,
-                            ).withValues(alpha: 0.3),
-                          ),
-                        ),
-                        child: const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.check_circle_rounded,
-                              size: 16,
-                              color: Color(0xFF10B981),
                             ),
-                            SizedBox(width: 6),
-                            Text(
-                              'Trip Completed',
-                              style: TextStyle(
-                                color: Color(0xFF10B981),
-                                fontWeight: FontWeight.w700,
+                          );
+                        }),
+                      ),
+
+                      // Error text if invalid
+                      if (_otpError != null) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.error_outline_rounded,
+                              size: 13,
+                              color: AppColors.error,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                _otpError!,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.error,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ],
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                  ],
+                      ],
+                    ],
+                  ),
+                ),
+              ],
 
-                  // Details Button
-                  Expanded(
-                    flex: 2,
-                    child: OutlinedButton(
-                      onPressed: () {
-                        context.push(
-                          AppRoutes.tripDetails,
-                          extra: {
-                            'trip': trip,
-                            'driverToken': widget.driverToken,
-                          },
-                        );
-                      },
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textPrimaryLight,
-                        side: BorderSide(color: Colors.grey.shade300),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+              // 5. Actions Footer
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Row(
+                  children: [
+                    // If upcoming, show Reached / Start / End Trip button
+                    if (isUpcoming) ...[
+                      Expanded(
+                        flex: 3,
+                        child: ElevatedButton.icon(
+                          onPressed: isUpdatingThisTrip
+                              ? null
+                              : () {
+                                  if (isTripStarted) {
+                                    _onEndTripPressed();
+                                  } else if (isArrived) {
+                                    _onStartTripPressed();
+                                  } else {
+                                    // Call API to mark status as reached via BLoC
+                                    context.read<TripBloc>().add(
+                                      UpdateTripStatusEvent(
+                                        bookingId: bookingId,
+                                        action: 'reached',
+                                        token: widget.driverToken,
+                                      ),
+                                    );
+                                  }
+                                },
+                          icon: isUpdatingThisTrip
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
+                                  ),
+                                )
+                              : Icon(
+                                  isTripStarted
+                                      ? Icons.stop_circle_rounded
+                                      : (isArrived
+                                            ? Icons.play_arrow_rounded
+                                            : Icons.navigation_rounded),
+                                  size: 18,
+                                ),
+                          label: Text(
+                            isTripStarted
+                                ? 'End'
+                                : (isArrived ? 'Start' : 'Reached'),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: isTripStarted
+                                ? const Color(0xFFEF4444)
+                                : (isArrived
+                                      ? const Color(0xFF10B981)
+                                      : AppColors.primary),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            elevation: 0,
+                          ),
                         ),
                       ),
-                      child: const Text(
-                        'Details',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                      const SizedBox(width: 10),
+                    ],
+
+                    // If completed, show Completed badge
+                    if (isCompleted) ...[
+                      Expanded(
+                        flex: 3,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFECFDF5),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: const Color(
+                                0xFF10B981,
+                              ).withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.check_circle_rounded,
+                                size: 16,
+                                color: Color(0xFF10B981),
+                              ),
+                              SizedBox(width: 6),
+                              Text(
+                                'Trip Completed',
+                                style: TextStyle(
+                                  color: Color(0xFF10B981),
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+
+                    // Details Button
+                    Expanded(
+                      flex: 2,
+                      child: OutlinedButton(
+                        onPressed: () {
+                          context.push(
+                            AppRoutes.tripDetails,
+                            extra: {
+                              'trip': trip,
+                              'driverToken': widget.driverToken,
+                            },
+                          );
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.textPrimaryLight,
+                          side: BorderSide(color: Colors.grey.shade300),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: const Text(
+                          'Details',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
   }
 }

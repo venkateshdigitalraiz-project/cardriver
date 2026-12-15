@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../home/domain/entities/accepted_ride_entity.dart';
+import 'trip_stopover_entity.dart';
 
 /// Represents a driver's booking/trip record from GET /api/driver/bookings.
 class TripEntity extends Equatable {
@@ -22,6 +23,7 @@ class TripEntity extends Equatable {
   final String dropAddress;
   final double dropLat;
   final double dropLng;
+  final List<TripStopoverEntity> stopovers;
   final String vehicleType;
   final String transmission;
   final String vehicleOwnership;
@@ -81,6 +83,7 @@ class TripEntity extends Equatable {
     required this.dropAddress,
     this.dropLat = 0.0,
     this.dropLng = 0.0,
+    this.stopovers = const [],
     this.vehicleType = 'sedan',
     this.transmission = 'manual',
     this.vehicleOwnership = 'user_vehicle',
@@ -336,6 +339,10 @@ class TripEntity extends Equatable {
   /// Formatted driver fee/earnings with currency symbol
   String get formattedDriverFee => '₹${driverFee.toStringAsFixed(0)}';
 
+  /// Displays driverFee when available, otherwise falls back to total fare (e.g. D2D where driverFee is null)
+  String get formattedTripEarning =>
+      driverFee > 0 ? formattedDriverFee : formattedTotalFare;
+
   /// True if the driver has already reached / arrived at pickup
   bool get isDriverArrived =>
       bookingStatus.toLowerCase() == 'driver_arrived' ||
@@ -423,6 +430,7 @@ class TripEntity extends Equatable {
     String? dropAddress,
     double? dropLat,
     double? dropLng,
+    List<TripStopoverEntity>? stopovers,
     String? vehicleType,
     String? transmission,
     String? vehicleOwnership,
@@ -482,6 +490,7 @@ class TripEntity extends Equatable {
       dropAddress: dropAddress ?? this.dropAddress,
       dropLat: dropLat ?? this.dropLat,
       dropLng: dropLng ?? this.dropLng,
+      stopovers: stopovers ?? this.stopovers,
       vehicleType: vehicleType ?? this.vehicleType,
       transmission: transmission ?? this.transmission,
       vehicleOwnership: vehicleOwnership ?? this.vehicleOwnership,
@@ -612,6 +621,22 @@ class TripEntity extends Equatable {
 
     final String sourceDriverId = toS(json['sourceDriverId']);
 
+    // Stopovers parsing
+    final List<TripStopoverEntity> stopoversList = [];
+    final rawStopovers = json['stopovers'];
+    if (rawStopovers is List) {
+      for (final item in rawStopovers) {
+        if (item is Map) {
+          final parsed = TripStopoverEntity.fromJson(
+            Map<String, dynamic>.from(item),
+          );
+          if (parsed.address.isNotEmpty) {
+            stopoversList.add(parsed);
+          }
+        }
+      }
+    }
+
     return TripEntity(
       id: toS(json['_id'] ?? json['id'] ?? json['bookingId']),
       bookingId: toS(json['bookingId']),
@@ -631,6 +656,7 @@ class TripEntity extends Equatable {
       dropAddress: dAddress.isNotEmpty ? dAddress : 'Drop Location',
       dropLat: dLat,
       dropLng: dLng,
+      stopovers: stopoversList,
       vehicleType: toS(json['vehicleType'] ?? 'sedan'),
       transmission: toS(json['transmission'] ?? 'manual'),
       vehicleOwnership: toS(json['vehicleOwnership'] ?? 'user_vehicle'),
@@ -693,6 +719,7 @@ class TripEntity extends Equatable {
         dropAddress,
         dropLat,
         dropLng,
+        stopovers,
         vehicleType,
         transmission,
         vehicleOwnership,

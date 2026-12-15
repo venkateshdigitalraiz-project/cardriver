@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/style/app_colors.dart';
 import '../../../../core/style/app_typography.dart';
+import '../../../../core/utils/map_launcher_utils.dart';
 import '../../../../injection_container.dart';
 import '../../domain/entities/trip_entity.dart';
 import '../bloc/trip_details_bloc.dart';
@@ -156,7 +157,7 @@ class _TripDetailsView extends StatelessWidget {
                   const SizedBox(height: 16),
 
                   // 3. Route & Schedule Card (Pickup, Drop, Coordinates, Timing)
-                  _buildRouteCard(trip),
+                  _buildRouteCard(context, trip),
 
                   if (trip.driverReturnOption.isNotEmpty ||
                       trip.packageNote.trim().isNotEmpty) ...[
@@ -483,7 +484,7 @@ class _TripDetailsView extends StatelessWidget {
 
   // ================= 3. Route Card =================
 
-  Widget _buildRouteCard(TripEntity trip) {
+  Widget _buildRouteCard(BuildContext context, TripEntity trip) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
@@ -503,12 +504,45 @@ class _TripDetailsView extends StatelessWidget {
                 color: AppColors.primary,
               ),
               const SizedBox(width: 8),
-              Text(
-                'Route & Schedule',
-                style: AppTypography.headingSmall(
-                  color: AppColors.textPrimaryLight,
+              Expanded(
+                child: Text(
+                  'Route & Schedule',
+                  style: AppTypography.headingSmall(
+                    color: AppColors.textPrimaryLight,
+                  ),
                 ),
               ),
+              if (trip.stopovers.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE0F2FE),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFF7DD3FC)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.alt_route_rounded,
+                        size: 13,
+                        color: Color(0xFF0369A1),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${trip.stopovers.length} Stopover${trip.stopovers.length > 1 ? 's' : ''}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0369A1),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 16),
@@ -517,9 +551,30 @@ class _TripDetailsView extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 2),
-                child: Icon(Icons.circle, size: 14, color: Color(0xFF10B981)),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Container(
+                  width: 18,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFECFDF5),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0xFF10B981),
+                      width: 2,
+                    ),
+                  ),
+                  child: Center(
+                    child: Container(
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF10B981),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -538,13 +593,14 @@ class _TripDetailsView extends StatelessWidget {
                             letterSpacing: 0.5,
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Flexible(
                           child: Text(
                             trip.date,
                             style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
+                              color: AppColors.darkBackground,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -552,13 +608,28 @@ class _TripDetailsView extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      trip.pickupAddress,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimaryLight,
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            trip.pickupAddress,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimaryLight,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _buildLocationMapButton(
+                          context: context,
+                          lat: trip.pickupLat,
+                          lng: trip.pickupLng,
+                          address: trip.pickupAddress,
+                          tooltip: 'Open Pickup in Google Maps',
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -566,22 +637,28 @@ class _TripDetailsView extends StatelessWidget {
             ],
           ),
 
-          // Connecting line
+          // Connecting line + Duration badge
           Padding(
-            padding: const EdgeInsets.only(left: 6),
+            padding: const EdgeInsets.only(left: 8),
             child: Row(
               children: [
-                Container(width: 2, height: 32, color: Colors.grey.shade300),
+                Container(
+                  width: 2,
+                  height: (trip.durationDays > 0 || trip.durationHours > 0)
+                      ? 34
+                      : 18,
+                  color: Colors.grey.shade300,
+                ),
                 const SizedBox(width: 20),
                 if (trip.durationDays > 0 || trip.durationHours > 0)
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
+                      horizontal: 9,
+                      vertical: 4,
                     ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -590,16 +667,16 @@ class _TripDetailsView extends StatelessWidget {
                           trip.durationDays > 0
                               ? Icons.calendar_month_rounded
                               : Icons.timer_outlined,
-                          size: 15,
+                          size: 14,
                           color: Colors.grey.shade600,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 5),
                         Text(
                           trip.durationDays > 0
                               ? '${trip.durationDays} ${trip.durationDays == 1 ? 'Day' : 'Days'} Duration'
                               : '${trip.durationHours} Hours Duration',
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                             color: Colors.grey.shade700,
                           ),
@@ -611,6 +688,138 @@ class _TripDetailsView extends StatelessWidget {
             ),
           ),
 
+          // Stopovers Between Pickup & Drop
+          if (trip.stopovers.isNotEmpty) ...[
+            for (int i = 0; i < trip.stopovers.length; i++) ...[
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: 18,
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: Container(
+                              width: 2,
+                              color: const Color(0xFF7DD3FC),
+                            ),
+                          ),
+                          Container(
+                            width: 20,
+                            height: 20,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFF0EA5E9), Color(0xFF0284C7)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(
+                                    0xFF0284C7,
+                                  ).withValues(alpha: 0.3),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              '${i + 1}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Container(
+                              width: 2,
+                              color: const Color(0xFF7DD3FC),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(vertical: 5),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF0F9FF),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFBAE6FD)),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFE0F2FE),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      'STOPOVER ${i + 1}',
+                                      style: const TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFF0369A1),
+                                        letterSpacing: 0.6,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    trip.stopovers[i].address,
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.textPrimaryLight,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            _buildLocationMapButton(
+                              context: context,
+                              lat: trip.stopovers[i].lat,
+                              lng: trip.stopovers[i].lng,
+                              address: trip.stopovers[i].address,
+                              tooltip: 'Open Stopover in Google Maps',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Container(
+                width: 2,
+                height: 12,
+                color: Colors.grey.shade300,
+              ),
+            ),
+          ],
+
           // Dropoff Row
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -619,11 +828,11 @@ class _TripDetailsView extends StatelessWidget {
                 padding: EdgeInsets.only(top: 2),
                 child: Icon(
                   Icons.location_on_rounded,
-                  size: 16,
+                  size: 18,
                   color: AppColors.error,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -640,7 +849,8 @@ class _TripDetailsView extends StatelessWidget {
                             letterSpacing: 0.5,
                           ),
                         ),
-                        if (trip.formattedReturnDate.isNotEmpty)
+                        if (trip.formattedReturnDate.isNotEmpty) ...[
+                          const SizedBox(width: 8),
                           Flexible(
                             child: Text(
                               trip.formattedReturnDate,
@@ -652,16 +862,32 @@ class _TripDetailsView extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      trip.dropAddress,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimaryLight,
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            trip.dropAddress,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimaryLight,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _buildLocationMapButton(
+                          context: context,
+                          lat: trip.dropLat,
+                          lng: trip.dropLng,
+                          address: trip.dropAddress,
+                          tooltip: 'Open Destination in Google Maps',
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -669,6 +895,53 @@ class _TripDetailsView extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildLocationMapButton({
+    required BuildContext context,
+    required double lat,
+    required double lng,
+    required String address,
+    required String tooltip,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => MapLauncherUtils.openDirections(
+            dropLat: lat,
+            dropLng: lng,
+            dropAddress: address,
+            context: context,
+          ),
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEFF6FF),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFBFDBFE)),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.map_rounded, size: 16, color: Color(0xFF2563EB)),
+                SizedBox(width: 4),
+                Text(
+                  'Map',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF2563EB),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -1071,9 +1344,7 @@ class _TripDetailsView extends StatelessWidget {
                     ? const Color(0xFFEEF2FF)
                     : AppColors.primary.withValues(alpha: 0.1),
                 child: Icon(
-                  isD2D
-                      ? Icons.swap_horizontal_circle_rounded
-                      : Icons.person,
+                  isD2D ? Icons.swap_horizontal_circle_rounded : Icons.person,
                   size: 26,
                   color: isD2D ? const Color(0xFF4F46E5) : AppColors.primary,
                 ),

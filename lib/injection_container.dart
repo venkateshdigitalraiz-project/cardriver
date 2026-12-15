@@ -393,6 +393,7 @@ class InjectionContainer {
       updateTripStatusUseCase: updateTripStatusUseCase,
       tripRepository: tripRepository,
       remoteDataSource: tripRemoteDataSource,
+      socketService: socketService,
       driverToken: driverToken,
     );
   }
@@ -402,6 +403,7 @@ class InjectionContainer {
       getDriverBookingDetailsUseCase: getDriverBookingDetailsUseCase,
       tripRepository: tripRepository,
       remoteDataSource: tripRemoteDataSource,
+      socketService: socketService,
       driverToken: driverToken,
     );
   }

@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:developer';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/socket_service.dart';
 import '../../data/datasources/trip_remote_data_source.dart';
 import '../../domain/entities/trip_entity.dart';
 import '../../domain/repositories/trip_repository.dart';
@@ -11,17 +13,35 @@ class TripDetailsBloc extends Bloc<TripDetailsEvent, TripDetailsState> {
   final GetDriverBookingDetailsUseCase? getDriverBookingDetailsUseCase;
   final TripRepository? tripRepository;
   final TripRemoteDataSource _remoteDataSource;
+  final SocketService _socketService;
   final String? driverToken;
+  StreamSubscription<dynamic>? _tripUpdatedSubscription;
+  String? _activeBookingId;
 
   TripDetailsBloc({
     this.getDriverBookingDetailsUseCase,
     this.tripRepository,
     TripRemoteDataSource? remoteDataSource,
+    SocketService? socketService,
     this.driverToken,
   })  : _remoteDataSource = remoteDataSource ?? TripRemoteDataSourceImpl(),
+        _socketService = socketService ?? SocketService(),
         super(TripDetailsInitial()) {
     on<LoadTripDetailsEvent>(_onLoadTripDetails);
     on<RefreshTripDetailsEvent>(_onRefreshTripDetails);
+
+    _tripUpdatedSubscription = _socketService.onTripUpdated.listen((_) {
+      final id = _activeBookingId;
+      if (id != null && id.isNotEmpty && !isClosed) {
+        add(RefreshTripDetailsEvent(bookingId: id, token: driverToken));
+      }
+    });
+  }
+
+  @override
+  Future<void> close() async {
+    await _tripUpdatedSubscription?.cancel();
+    return super.close();
   }
 
   Future<void> _onLoadTripDetails(
@@ -34,6 +54,9 @@ class TripDetailsBloc extends Bloc<TripDetailsEvent, TripDetailsState> {
     final id = event.bookingId.isNotEmpty
         ? event.bookingId
         : (event.trip?.id ?? event.trip?.bookingId ?? '');
+    if (id.isNotEmpty) {
+      _activeBookingId = id;
+    }
 
     if (id.isEmpty) {
       if (event.trip != null) {

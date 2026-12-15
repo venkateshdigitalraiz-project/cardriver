@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:developer';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/socket_service.dart';
 import '../../data/datasources/trip_remote_data_source.dart';
 import '../../domain/entities/trip_entity.dart';
 import '../../domain/entities/trip_status_update_result.dart';
@@ -14,15 +16,23 @@ class TripBloc extends Bloc<TripEvent, TripState> {
   final UpdateTripStatusUseCase? updateTripStatusUseCase;
   final TripRepository? tripRepository;
   final TripRemoteDataSource _remoteDataSource;
+  final SocketService _socketService;
   final String? driverToken;
+
+  StreamSubscription<void>? _connectedSubscription;
+  StreamSubscription<dynamic>? _rideNewAvailableSubscription;
+  StreamSubscription<dynamic>? _tripUpdatedSubscription;
+  DateTime? _lastSocketRefresh;
 
   TripBloc({
     this.getDriverBookingsUseCase,
     this.updateTripStatusUseCase,
     this.tripRepository,
     TripRemoteDataSource? remoteDataSource,
+    SocketService? socketService,
     this.driverToken,
   })  : _remoteDataSource = remoteDataSource ?? TripRemoteDataSourceImpl(),
+        _socketService = socketService ?? SocketService(),
         super(const TripState()) {
     on<LoadTripsEvent>(_onLoadTrips);
     on<RefreshTripsEvent>(_onRefreshTrips);
@@ -30,6 +40,38 @@ class TripBloc extends Bloc<TripEvent, TripState> {
     on<SearchTripsEvent>(_onSearchTrips);
     on<UpdateTripStatusEvent>(_onUpdateTripStatus);
     on<DismissTripCompletionDialogEvent>(_onDismissTripCompletionDialog);
+
+    _connectedSubscription = _socketService.onConnected.listen((_) {
+      _triggerSilentRefresh();
+    });
+    _rideNewAvailableSubscription = _socketService.onRideNewAvailable.listen((
+      _,
+    ) {
+      _triggerSilentRefresh();
+    });
+    _tripUpdatedSubscription = _socketService.onTripUpdated.listen((_) {
+      _triggerSilentRefresh();
+    });
+  }
+
+  void _triggerSilentRefresh() {
+    final now = DateTime.now();
+    if (_lastSocketRefresh != null &&
+        now.difference(_lastSocketRefresh!).inMilliseconds < 800) {
+      return;
+    }
+    _lastSocketRefresh = now;
+    if (!isClosed) {
+      add(LoadTripsEvent(token: driverToken, silent: true));
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    await _connectedSubscription?.cancel();
+    await _rideNewAvailableSubscription?.cancel();
+    await _tripUpdatedSubscription?.cancel();
+    return super.close();
   }
 
   Future<void> _onLoadTrips(

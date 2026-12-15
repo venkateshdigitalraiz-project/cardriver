@@ -483,12 +483,38 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
         final dynamic resData = response.data;
         if (resData is Map<String, dynamic>) {
           final dataField = resData['data'];
+          Map<String, dynamic> mergeRootFields(Map<String, dynamic> item) {
+            final merged = Map<String, dynamic>.from(item);
+            if (resData['chargesLimits'] is Map &&
+                merged['chargesLimits'] == null) {
+              merged['chargesLimits'] = resData['chargesLimits'];
+            }
+            if (resData['cancellationPolicy'] is Map &&
+                merged['cancellationPolicy'] == null) {
+              merged['cancellationPolicy'] = resData['cancellationPolicy'];
+            }
+            if (resData['paymentConfig'] is Map &&
+                merged['paymentConfig'] == null) {
+              merged['paymentConfig'] = resData['paymentConfig'];
+            }
+            if (resData['googleMapKey'] != null &&
+                merged['googleMapKey'] == null) {
+              merged['googleMapKey'] = resData['googleMapKey'];
+            }
+            return merged;
+          }
+
           if (dataField is List) {
             return dataField
-                .map((item) => CommonChargesModel.fromJson(item as Map<String, dynamic>))
+                .whereType<Map>()
+                .map(
+                  (item) => CommonChargesModel.fromJson(
+                    mergeRootFields(Map<String, dynamic>.from(item)),
+                  ),
+                )
                 .toList();
           } else if (dataField is Map<String, dynamic>) {
-            return [CommonChargesModel.fromJson(dataField)];
+            return [CommonChargesModel.fromJson(mergeRootFields(dataField))];
           }
         } else if (resData is List) {
           return resData

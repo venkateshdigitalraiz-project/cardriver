@@ -16,6 +16,9 @@ import '../../data/models/d_to_d_booking_model.dart';
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
+import '../bloc/payment/booking_payment_bloc.dart';
+import '../bloc/payment/booking_payment_event.dart';
+import '../bloc/payment/booking_payment_state.dart';
 
 /// Screen for Driver-to-Driver Ride Booking.
 /// Designed with an ultra-clean, modern, executive mobile interface.
@@ -58,6 +61,10 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
   bool _rapidoChargesSelected = false;
   String? _selectedOutstationTransit; // 'bus', 'train', or null
   bool _foodAndRoomSelected = false;
+  String _selectedPaymentMethod = 'cash';
+  String? _pendingBookingId;
+  String? _pendingDriverPhone;
+  double? _pendingBookingPrice;
   final Set<String> _selectedReturnVehicles = <String>{};
 
   // Coordinates
@@ -283,7 +290,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
     );
   }
 
-  void _submitForm() {
+  DtoDBookingRequestModel? _validateAndBuildDtoDRequest() {
     FocusScope.of(context).unfocus();
 
     final isFormValid = _formKey.currentState?.validate() ?? false;
@@ -327,34 +334,34 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
           'Missing required fields: ${missingFields.join(", ")}',
         );
       }
-      return;
+      return null;
     }
 
     // Validate driver phone format
     if (driverPhone.length != 10 ||
         !RegExp(r'^\d{10}$').hasMatch(driverPhone)) {
       _showErrorSnackBar('Driver mobile number must be exactly 10 digits');
-      return;
+      return null;
     }
 
     // Validate location lengths
     if (pickupLocation.length < 3) {
       _showErrorSnackBar('Please enter a valid pickup location');
-      return;
+      return null;
     }
     if (dropLocation.length < 3) {
       _showErrorSnackBar('Please enter a valid destination location');
-      return;
+      return null;
     }
     if (pickupLocation.toLowerCase() == dropLocation.toLowerCase()) {
       _showErrorSnackBar('Pickup and drop locations cannot be identical');
-      return;
+      return null;
     }
 
     // Validate fare price
     if (price == null || price <= 0) {
       _showErrorSnackBar('Please enter a valid ride price greater than ₹0');
-      return;
+      return null;
     }
 
     // Validate duration
@@ -364,7 +371,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
             ? 'Duration hours must be a valid number greater than 0'
             : 'Duration days must be a valid number greater than 0',
       );
-      return;
+      return null;
     }
 
     // Validate pickup schedule
@@ -372,12 +379,12 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
       DateTime.now().subtract(const Duration(minutes: 5)),
     )) {
       _showErrorSnackBar('Pickup schedule time cannot be in the past');
-      return;
+      return null;
     }
 
     if (!isFormValid) {
       _showErrorSnackBar('Please correct highlighted fields');
-      return;
+      return null;
     }
 
     final bool isLocal = _serviceType.trim().toLowerCase() == 'local';
@@ -389,7 +396,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
         _showErrorSnackBar(
           'Please select the trip inclusions checkbox before confirming booking',
         );
-        return;
+        return null;
       }
     }
 
@@ -476,14 +483,265 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
       estimatedDistance: '',
       userNotes: _noteController.text.trim(),
     );
+    return request;
+  }
+
+  void _onPostDriverBookingPressed(BuildContext rootContext) {
+    FocusScope.of(context).unfocus();
+    final request = _validateAndBuildDtoDRequest();
+    if (request == null) return;
+    _showPaymentMethodSheet(rootContext, request);
+  }
+
+  void _showPaymentMethodSheet(
+    BuildContext rootContext,
+    DtoDBookingRequestModel request,
+  ) {
+    final charges =
+        (widget.homeBloc ?? rootContext.read<HomeBloc>())
+            .state
+            .currentCharges ??
+        CommonChargesCache.instance.currentCharges;
+    final paymentConfig = charges?.paymentConfig;
+    final bool isRazorpayEnabled =
+        paymentConfig != null &&
+        paymentConfig.isEnabled &&
+        paymentConfig.provider.toLowerCase() == 'razorpay' &&
+        paymentConfig.keyId.trim().isNotEmpty;
+
+    String tempSelected =
+        (_selectedPaymentMethod == 'razorpay' && isRazorpayEnabled)
+        ? 'razorpay'
+        : 'cash';
+
+    showModalBottomSheet<void>(
+      context: rootContext,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return SafeArea(
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Select Payment Method',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF1E1E24),
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Choose how you would like to pay',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.black54,
+                              ),
+                            ),
+                          ],
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            color: Colors.grey.shade600,
+                            size: 22,
+                          ),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    if (isRazorpayEnabled) ...[
+                      _buildPaymentRadioTile(
+                        value: 'razorpay',
+                        groupValue: tempSelected,
+                        title: 'Online Payment (Razorpay)',
+                        subtitle:
+                            'Pay online securely via UPI, Card or NetBanking',
+                        icon: Icons.account_balance_wallet_rounded,
+                        iconColor: const Color(0xFF4338CA),
+                        onChanged: (val) {
+                          setModalState(() => tempSelected = val);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    _buildPaymentRadioTile(
+                      value: 'cash',
+                      groupValue: tempSelected,
+                      title: 'Cash Payment',
+                      subtitle: 'Proceed with cash payment',
+                      icon: Icons.payments_rounded,
+                      iconColor: const Color(0xFF15803D),
+                      onChanged: (val) {
+                        setModalState(() => tempSelected = val);
+                      },
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.of(sheetContext).pop();
+                          setState(() {
+                            _selectedPaymentMethod = tempSelected;
+                          });
+                          _dispatchDtoDBooking(rootContext, request);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2563EB),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: Text(
+                          tempSelected == 'razorpay'
+                              ? 'Continue to Razorpay'
+                              : 'Confirm Cash Booking',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildPaymentRadioTile({
+    required String value,
+    required String groupValue,
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color iconColor,
+    required ValueChanged<String> onChanged,
+  }) {
+    final bool isSelected = value == groupValue;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => onChanged(value),
+        borderRadius: BorderRadius.circular(16),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? iconColor.withValues(alpha: 0.06)
+                : const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected ? iconColor : const Color(0xFFE2E8F0),
+              width: isSelected ? 1.6 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: iconColor, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Radio<String>(
+                value: value,
+                groupValue: groupValue,
+                activeColor: iconColor,
+                onChanged: (v) {
+                  if (v != null) onChanged(v);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _dispatchDtoDBooking(
+    BuildContext rootContext,
+    DtoDBookingRequestModel request,
+  ) {
+    final driverPhone = _phoneController.text.trim();
+    final price = double.tryParse(_priceController.text.trim()) ?? 0.0;
 
     log('======================================================');
     log('🚀 [BookingDriverPage] Submitting D-to-D Booking API:');
     log('📦 Payload: ${request.toJson()}');
     log('======================================================');
 
-    final messenger = ScaffoldMessenger.of(context);
-    final bloc = widget.homeBloc ?? context.read<HomeBloc>();
+    final bloc = widget.homeBloc ?? rootContext.read<HomeBloc>();
 
     bloc.add(
       CreateDtoDBookingEvent(
@@ -495,60 +753,41 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
             '✅ [BookingDriverPage] Booking successfully confirmed: ${booking.bookingId}',
           );
 
-          if (context.canPop()) {
-            context.pop();
-          } else {
-            Navigator.of(context).pop();
+          final charges =
+              bloc.state.currentCharges ??
+              CommonChargesCache.instance.currentCharges;
+          final paymentConfig = charges?.paymentConfig;
+
+          if (_selectedPaymentMethod == 'razorpay' &&
+              paymentConfig != null &&
+              paymentConfig.isEnabled &&
+              paymentConfig.provider.toLowerCase() == 'razorpay' &&
+              paymentConfig.keyId.trim().isNotEmpty &&
+              price > 0) {
+            _pendingBookingId = booking.bookingId;
+            _pendingDriverPhone = driverPhone;
+            _pendingBookingPrice = price;
+
+            rootContext.read<BookingPaymentBloc>().add(
+              StartRazorpayPaymentEvent(
+                keyId: paymentConfig.keyId,
+                amountInInr: price,
+                currency: paymentConfig.currency,
+                bookingId: booking.bookingId,
+                description: booking.bookingId.isNotEmpty
+                    ? 'Driver Booking #${booking.bookingId}'
+                    : 'Driver Booking Payment',
+                customerContact: driverPhone,
+              ),
+            );
+            return;
           }
 
-          messenger.hideCurrentSnackBar();
-          messenger.showSnackBar(
-            SnackBar(
-              content: Row(
-                children: [
-                  const Icon(
-                    Icons.check_circle_rounded,
-                    color: Colors.white,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          booking.bookingId.isNotEmpty
-                              ? 'Driver booking confirmed (#${booking.bookingId})!'
-                              : 'Driver booking posted successfully!',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Driver: +91 $driverPhone • ₹${price.toStringAsFixed(0)}',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w500,
-                            fontSize: 12,
-                            color: Colors.white.withValues(alpha: 0.9),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              backgroundColor: const Color(0xFF10B981),
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              margin: const EdgeInsets.all(16),
-              duration: const Duration(seconds: 4),
-            ),
+          _completeDtoDBookingSuccess(
+            rootContext,
+            bookingId: booking.bookingId,
+            driverPhone: driverPhone,
+            price: price,
           );
         },
         onError: (errorMessage) {
@@ -560,58 +799,153 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.lightBackground,
-      appBar: _buildAppBar(),
-      bottomNavigationBar: _buildBottomActionBar(),
-      body: SafeArea(
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onTap: () => FocusScope.of(context).unfocus(),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 28),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            physics: const BouncingScrollPhysics(),
-            child: Form(
-              key: _formKey,
+  void _completeDtoDBookingSuccess(
+    BuildContext context, {
+    required String bookingId,
+    required String driverPhone,
+    required double price,
+  }) {
+    final messenger = ScaffoldMessenger.of(context);
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      Navigator.of(context).pop();
+    }
+
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(
+              Icons.check_circle_rounded,
+              color: Colors.white,
+              size: 22,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Clean, Light Header Info Banner (NO black background)
-                  _buildHeaderInfoStrip(),
-
-                  const SizedBox(height: 12),
-
-                  // Section 1: Compact Route Card (Uber-style timeline)
-                  _buildRouteCard(),
-
-                  const SizedBox(height: 12),
-
-                  // Section 2: Service & Trip Journey Type
-                  _buildServiceAndTripTypeCard(),
-
-                  const SizedBox(height: 12),
-
-                  // Section 3: Compact Schedule & Duration (2-Column Space-Efficient Card)
-                  _buildScheduleAndDurationCard(),
-
-                  const SizedBox(height: 12),
-
-                  // Section 4: Compact Driver Mobile & Fare Details
-                  _buildDriverAndFareCard(),
-
-                  const SizedBox(height: 12),
-
-                  // Section 5: Vehicle & Transmission Options
-                  _buildVehicleAndTransmissionCard(),
-
-                  const SizedBox(height: 12),
-
-                  // Section 6: Trip Note
-                  _buildTripNoteCard(),
+                  Text(
+                    bookingId.isNotEmpty
+                        ? 'Driver booking confirmed (#$bookingId)!'
+                        : 'Driver booking posted successfully!',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Driver: +91 $driverPhone • ₹${price.toStringAsFixed(0)}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w500,
+                      fontSize: 12,
+                      color: Colors.white.withValues(alpha: 0.9),
+                    ),
+                  ),
                 ],
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: const Color(0xFF10B981),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 4),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider<BookingPaymentBloc>(
+      create: (_) => BookingPaymentBloc(),
+      child: BlocListener<BookingPaymentBloc, BookingPaymentState>(
+        listener: (context, paymentState) {
+          if (paymentState.status == BookingPaymentStatus.success) {
+            final bookingId = _pendingBookingId ?? paymentState.bookingId ?? '';
+            final driverPhone =
+                _pendingDriverPhone ?? _phoneController.text.trim();
+            final price =
+                _pendingBookingPrice ??
+                (double.tryParse(_priceController.text.trim()) ?? 0.0);
+            _pendingBookingId = null;
+            _pendingDriverPhone = null;
+            _pendingBookingPrice = null;
+
+            _completeDtoDBookingSuccess(
+              context,
+              bookingId: bookingId,
+              driverPhone: driverPhone,
+              price: price,
+            );
+          } else if (paymentState.status == BookingPaymentStatus.failure) {
+            _pendingBookingId = null;
+            _pendingDriverPhone = null;
+            _pendingBookingPrice = null;
+            _showErrorSnackBar(
+              paymentState.errorMessage ?? 'Payment failed. Please try again.',
+            );
+          }
+        },
+        child: Scaffold(
+          backgroundColor: AppColors.lightBackground,
+          appBar: _buildAppBar(),
+          bottomNavigationBar: _buildBottomActionBar(),
+          body: SafeArea(
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: () => FocusScope.of(context).unfocus(),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 28),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                physics: const BouncingScrollPhysics(),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Clean, Light Header Info Banner (NO black background)
+                      _buildHeaderInfoStrip(),
+
+                      const SizedBox(height: 12),
+
+                      // Section 1: Compact Route Card (Uber-style timeline)
+                      _buildRouteCard(),
+
+                      const SizedBox(height: 12),
+
+                      // Section 2: Service & Trip Journey Type
+                      _buildServiceAndTripTypeCard(),
+
+                      const SizedBox(height: 12),
+
+                      // Section 3: Compact Schedule & Duration (2-Column Space-Efficient Card)
+                      _buildScheduleAndDurationCard(),
+
+                      const SizedBox(height: 12),
+
+                      // Section 4: Compact Driver Mobile & Fare Details
+                      _buildDriverAndFareCard(),
+
+                      const SizedBox(height: 12),
+
+                      // Section 5: Vehicle & Transmission Options
+                      _buildVehicleAndTransmissionCard(),
+
+                      const SizedBox(height: 12),
+
+                      // Section 6: Trip Note
+                      _buildTripNoteCard(),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -2321,7 +2655,9 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
               width: double.infinity,
               height: 48,
               child: ElevatedButton(
-                onPressed: isSubmitting ? null : _submitForm,
+                onPressed: isSubmitting
+                    ? null
+                    : () => _onPostDriverBookingPressed(context),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF2563EB),
                   foregroundColor: Colors.white,

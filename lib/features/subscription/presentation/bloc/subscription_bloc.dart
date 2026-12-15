@@ -4,7 +4,6 @@ import '../../../../core/storage/local_storage_service.dart';
 import '../../../profile/domain/entities/driver_active_subscription_entity.dart';
 import '../../../profile/domain/entities/driver_profile_entity.dart';
 import '../../../profile/domain/usecases/get_driver_profile_usecase.dart';
-import '../../data/datasources/subscription_remote_data_source.dart';
 import '../../domain/usecases/activate_subscription_usecase.dart';
 import '../../domain/usecases/get_subscription_plans_usecase.dart';
 import 'subscription_event.dart';
@@ -22,10 +21,12 @@ class SubscriptionBloc extends Bloc<SubscriptionEvent, SubscriptionState> {
     this.getDriverProfileUseCase,
     this.driverToken,
     bool initialHasSubscription = false,
-  }) : super(SubscriptionState(
-          isLoading: true,
-          hasSubscription: initialHasSubscription,
-        )) {
+  }) : super(
+         SubscriptionState(
+           isLoading: true,
+           hasSubscription: initialHasSubscription,
+         ),
+       ) {
     on<LoadSubscriptionPlansEvent>(_onLoadSubscriptionPlans);
     on<SelectSubscriptionPlanEvent>(_onSelectSubscriptionPlan);
     on<RefreshSubscriptionPlansEvent>(_onRefreshSubscriptionPlans);
@@ -38,15 +39,18 @@ class SubscriptionBloc extends Bloc<SubscriptionEvent, SubscriptionState> {
     Emitter<SubscriptionState> emit,
   ) async {
     if (!event.silent) {
-      emit(state.copyWith(
-        isLoading: true,
-        clearError: true,
-        hasSubscription: event.hasSubscription ?? state.hasSubscription,
-      ));
+      emit(
+        state.copyWith(
+          isLoading: true,
+          clearError: true,
+          hasSubscription: event.hasSubscription ?? state.hasSubscription,
+        ),
+      );
     }
 
     try {
-      final token = event.token ??
+      final token =
+          event.token ??
           driverToken ??
           await LocalStorageService.getOrCollectToken();
 
@@ -69,7 +73,8 @@ class SubscriptionBloc extends Bloc<SubscriptionEvent, SubscriptionState> {
         }
       }
 
-      final bool hasSub = profile?.hasSubscription ??
+      final bool hasSub =
+          profile?.hasSubscription ??
           event.hasSubscription ??
           state.hasSubscription;
       final DriverActiveSubscriptionEntity? activeSub =
@@ -123,25 +128,30 @@ class SubscriptionBloc extends Bloc<SubscriptionEvent, SubscriptionState> {
     Emitter<SubscriptionState> emit,
   ) async {
     emit(state.copyWith(isRefreshing: true, clearError: true));
-    add(LoadSubscriptionPlansEvent(
-      token: event.token,
-      silent: true,
-      hasSubscription: event.hasSubscription,
-    ));
+    add(
+      LoadSubscriptionPlansEvent(
+        token: event.token,
+        silent: true,
+        hasSubscription: event.hasSubscription,
+      ),
+    );
   }
 
   Future<void> _onActivateSubscription(
     ActivateSubscriptionEvent event,
     Emitter<SubscriptionState> emit,
   ) async {
-    emit(state.copyWith(
-      isActivating: true,
-      clearActivationError: true,
-      clearActivationResult: true,
-    ));
+    emit(
+      state.copyWith(
+        isActivating: true,
+        clearActivationError: true,
+        clearActivationResult: true,
+      ),
+    );
 
     try {
-      final token = event.token ??
+      final token =
+          event.token ??
           driverToken ??
           await LocalStorageService.getOrCollectToken();
 
@@ -154,18 +164,22 @@ class SubscriptionBloc extends Bloc<SubscriptionEvent, SubscriptionState> {
       );
 
       // Once activation succeeds, hasSubscription is true so "Activate Pass" is disabled
-      emit(state.copyWith(
-        clearIsActivating: true,
-        activationResult: result,
-        hasSubscription: true,
-        clearActivationError: true,
-      ));
+      emit(
+        state.copyWith(
+          clearIsActivating: true,
+          activationResult: result,
+          hasSubscription: true,
+          clearActivationError: true,
+        ),
+      );
     } catch (e) {
       log('❌ [SubscriptionBloc] Activation error: $e');
-      emit(state.copyWith(
-        clearIsActivating: true,
-        activationErrorMessage: e.toString().replaceFirst('Exception: ', ''),
-      ));
+      emit(
+        state.copyWith(
+          clearIsActivating: true,
+          activationErrorMessage: e.toString().replaceFirst('Exception: ', ''),
+        ),
+      );
     }
   }
 
@@ -173,9 +187,8 @@ class SubscriptionBloc extends Bloc<SubscriptionEvent, SubscriptionState> {
     ClearSubscriptionActivationEvent event,
     Emitter<SubscriptionState> emit,
   ) {
-    emit(state.copyWith(
-      clearActivationResult: true,
-      clearActivationError: true,
-    ));
+    emit(
+      state.copyWith(clearActivationResult: true, clearActivationError: true),
+    );
   }
 }

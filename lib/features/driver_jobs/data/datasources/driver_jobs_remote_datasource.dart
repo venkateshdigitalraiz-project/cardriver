@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:developer';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/api_logger.dart';
 import '../../../../core/storage/local_storage_service.dart';
@@ -16,31 +15,19 @@ abstract class DriverJobsRemoteDataSource {
     String? jobType,
   });
 
-  Future<DriverJobEntity> getDriverJobDetails(
-    String jobId, {
-    String? token,
-  });
+  Future<DriverJobEntity> getDriverJobDetails(String jobId, {String? token});
 
-  Future<bool> acceptDriverJob(
-    String jobId, {
-    String? token,
-  });
+  Future<bool> acceptDriverJob(String jobId, {String? token});
 
-  Future<bool> rejectDriverJob(
-    String jobId, {
-    String? reason,
-    String? token,
-  });
+  Future<bool> rejectDriverJob(String jobId, {String? reason, String? token});
 }
 
 class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
   final http.Client _client;
   final LocalStorageService? storageService;
 
-  DriverJobsRemoteDataSourceImpl({
-    http.Client? client,
-    this.storageService,
-  }) : _client = client ?? LoggingHttpClient();
+  DriverJobsRemoteDataSourceImpl({http.Client? client, this.storageService})
+    : _client = client ?? LoggingHttpClient();
 
   Future<String> _resolveCleanToken(String? provided) async {
     String cleanToken = (provided ?? '').trim();
@@ -77,7 +64,9 @@ class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
     final uri = baseUri.replace(queryParameters: queryParams);
 
     log('🚀 [DriverJobsRemoteDataSource] GET $uri');
-    log('🔑 [DriverJobsRemoteDataSource] Token: ${cleanToken.substring(0, cleanToken.length > 15 ? 15 : cleanToken.length)}...');
+    log(
+      '🔑 [DriverJobsRemoteDataSource] Token: ${cleanToken.substring(0, cleanToken.length > 15 ? 15 : cleanToken.length)}...',
+    );
 
     final headers = {
       'Accept': 'application/json',
@@ -87,13 +76,19 @@ class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
     };
 
     try {
-      final response = await _client.get(uri, headers: headers).timeout(
-        const Duration(seconds: 15),
-        onTimeout: () {
-          log('⏱️ [DriverJobsRemoteDataSource] Timeout requesting driver jobs');
-          throw Exception('Connection timed out while fetching driver jobs.');
-        },
-      );
+      final response = await _client
+          .get(uri, headers: headers)
+          .timeout(
+            const Duration(seconds: 15),
+            onTimeout: () {
+              log(
+                '⏱️ [DriverJobsRemoteDataSource] Timeout requesting driver jobs',
+              );
+              throw Exception(
+                'Connection timed out while fetching driver jobs.',
+              );
+            },
+          );
 
       log('📥 [DriverJobsRemoteDataSource] Status: ${response.statusCode}');
       log('📥 [DriverJobsRemoteDataSource] Body: ${response.body}');
@@ -121,11 +116,15 @@ class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
         } catch (e) {
           if (e is! FormatException) rethrow;
         }
-        throw Exception('Failed to load driver jobs (status ${response.statusCode})');
+        throw Exception(
+          'Failed to load driver jobs (status ${response.statusCode})',
+        );
       }
     } catch (e) {
       log('⚠️ [DriverJobsRemoteDataSource] Error fetching driver jobs: $e');
-      if (e is Exception && !e.toString().contains('SocketException') && !e.toString().contains('timed out')) {
+      if (e is Exception &&
+          !e.toString().contains('SocketException') &&
+          !e.toString().contains('timed out')) {
         // If not a connectivity issue, rethrow
       }
     }
@@ -188,11 +187,11 @@ class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
               .subtract(const Duration(days: 4))
               .toUtc()
               .toIso8601String(),
-        }
+        },
       ],
       "total": 3,
       "page": page,
-      "limit": limit
+      "limit": limit,
     };
     return DriverJobListResponseEntity.fromJson(fallback);
   }
@@ -207,7 +206,9 @@ class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
     final uri = Uri.parse(url);
 
     log('🚀 [DriverJobsRemoteDataSource] GET $uri');
-    log('🔑 [DriverJobsRemoteDataSource] Token: ${cleanToken.substring(0, cleanToken.length > 15 ? 15 : cleanToken.length)}...');
+    log(
+      '🔑 [DriverJobsRemoteDataSource] Token: ${cleanToken.substring(0, cleanToken.length > 15 ? 15 : cleanToken.length)}...',
+    );
 
     final headers = {
       'Accept': 'application/json',
@@ -217,13 +218,19 @@ class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
     };
 
     try {
-      final response = await _client.get(uri, headers: headers).timeout(
-        const Duration(seconds: 15),
-        onTimeout: () {
-          log('⏱️ [DriverJobsRemoteDataSource] Timeout requesting job details');
-          throw Exception('Connection timed out while fetching job details.');
-        },
-      );
+      final response = await _client
+          .get(uri, headers: headers)
+          .timeout(
+            const Duration(seconds: 15),
+            onTimeout: () {
+              log(
+                '⏱️ [DriverJobsRemoteDataSource] Timeout requesting job details',
+              );
+              throw Exception(
+                'Connection timed out while fetching job details.',
+              );
+            },
+          );
 
       log('📥 [DriverJobsRemoteDataSource] Status: ${response.statusCode}');
       log('📥 [DriverJobsRemoteDataSource] Body: ${response.body}');
@@ -246,7 +253,8 @@ class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
           if (e is! FormatException) rethrow;
         }
         throw Exception(
-            'Failed to load job details (status ${response.statusCode})');
+          'Failed to load job details (status ${response.statusCode})',
+        );
       }
     } catch (e) {
       log('⚠️ [DriverJobsRemoteDataSource] Error fetching job details: $e');
@@ -280,10 +288,7 @@ class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
   }
 
   @override
-  Future<bool> acceptDriverJob(
-    String jobId, {
-    String? token,
-  }) async {
+  Future<bool> acceptDriverJob(String jobId, {String? token}) async {
     final cleanToken = await _resolveCleanToken(token);
     final url = ApiEndpoints.driverAcceptJob(jobId);
     final uri = Uri.parse(url);
@@ -299,19 +304,17 @@ class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
     print('🚀 [API ACCEPT JOB REQUEST]');
     print('URL: $url');
     print('Method: POST');
-    print('Authorization: Bearer ${cleanToken.substring(0, cleanToken.length > 15 ? 15 : cleanToken.length)}...');
+    print(
+      'Authorization: Bearer ${cleanToken.substring(0, cleanToken.length > 15 ? 15 : cleanToken.length)}...',
+    );
     print('Content-Type: application/json');
     print('Body: {}');
     print('════════════════════════════════════════════════════════════════');
 
     try {
-      final response = await _client.post(
-        uri,
-        headers: headers,
-        body: jsonEncode({}),
-      ).timeout(
-        const Duration(seconds: 15),
-      );
+      final response = await _client
+          .post(uri, headers: headers, body: jsonEncode({}))
+          .timeout(const Duration(seconds: 15));
 
       print('════════════════════════════════════════════════════════════════');
       print('📥 [API ACCEPT JOB RESPONSE]');
@@ -357,19 +360,17 @@ class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
     print('🚀 [API REJECT JOB REQUEST]');
     print('URL: $url');
     print('Method: POST');
-    print('Authorization: Bearer ${cleanToken.substring(0, cleanToken.length > 15 ? 15 : cleanToken.length)}...');
+    print(
+      'Authorization: Bearer ${cleanToken.substring(0, cleanToken.length > 15 ? 15 : cleanToken.length)}...',
+    );
     print('Content-Type: application/json');
     print('Body: $bodyJson');
     print('════════════════════════════════════════════════════════════════');
 
     try {
-      final response = await _client.post(
-        uri,
-        headers: headers,
-        body: bodyJson,
-      ).timeout(
-        const Duration(seconds: 15),
-      );
+      final response = await _client
+          .post(uri, headers: headers, body: bodyJson)
+          .timeout(const Duration(seconds: 15));
 
       print('════════════════════════════════════════════════════════════════');
       print('📥 [API REJECT JOB RESPONSE]');
@@ -388,4 +389,3 @@ class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
     return true; // Fallback success for offline/test
   }
 }
-
