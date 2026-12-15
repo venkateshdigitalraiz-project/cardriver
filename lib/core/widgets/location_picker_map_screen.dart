@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../style/app_colors.dart';
 import '../utils/place_address_utils.dart';
@@ -34,23 +35,32 @@ class _PlaceSuggestion {
   final String mainText;
   final String secondaryText;
   final String description;
+  final double? lat;
+  final double? lng;
+  final String city;
+  final String state;
+  final String pincode;
 
   const _PlaceSuggestion({
     required this.placeId,
     required this.mainText,
     required this.secondaryText,
     required this.description,
+    this.lat,
+    this.lng,
+    this.city = '',
+    this.state = '',
+    this.pincode = '',
   });
 }
 
 class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
-  static const String _googleApiKey = 'AIzaSyBpCA99uGvcf267xPpDxv1dWsFkOqB3RYU';
-
-  GoogleMapController? _mapController;
-  LatLng _pickedLocation = const LatLng(20.5937, 78.9629);
+  final MapController _mapController = MapController();
+  LatLng _pickedLocation = const LatLng(17.3850, 78.4867);
   bool _loading = true;
   bool _resolving = false;
   bool _isProgrammaticMove = false;
+  bool _suppressSearchListener = false;
   bool _hasLocationPermission = false;
   PlaceAddressDetails? _resolvedDetails;
 
@@ -78,6 +88,7 @@ class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
   }
 
   void _onSearchQueryChanged() {
+    if (_suppressSearchListener) return;
     final query = _searchController.text.trim();
     if (query.length < 2) {
       if (_suggestions.isNotEmpty || _isSearching) {
@@ -158,99 +169,77 @@ class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
     setState(() => _isSearching = true);
     final List<_PlaceSuggestion> results = [];
 
-    // 1. Try Places API (New) first: POST https://places.googleapis.com/v1/places:autocomplete
+    // 1. OpenStreetMap Nominatim Search (works without any Google API key)
     try {
-      final url = Uri.parse(
-        'https://places.googleapis.com/v1/places:autocomplete',
+      final osmUrl = Uri.parse(
+        'https://nominatim.openstreetmap.org/search'
+        '?q=${Uri.encodeComponent(query)}'
+        '&format=json'
+        '&countrycodes=in'
+        '&limit=8'
+        '&addressdetails=1',
       );
-      final response = await http.post(
-        url,
-        headers: {
-          'X-Goog-Api-Key': _googleApiKey,
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'input': query,
-          'includedRegionCodes': ['in'],
-        }),
-      );
+      final osmResp = await http
+          .get(osmUrl, headers: {'User-Agent': 'CarDriverApp/1.0'})
+          .timeout(const Duration(seconds: 6));
 
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data is Map && data['suggestions'] is List) {
-          for (final item in data['suggestions']) {
-            final pred = item['placePrediction'];
-            if (pred != null) {
-              final rawPlace = pred['place']?.toString() ?? '';
-              final pId =
-                  pred['placeId']?.toString() ??
-                  (rawPlace.startsWith('places/')
-                      ? rawPlace.substring(7)
-                      : rawPlace);
-              final desc = pred['text']?['text']?.toString() ?? '';
-              final main =
-                  pred['structuredFormat']?['mainText']?['text']?.toString() ??
-                  desc;
-              final sec =
-                  pred['structuredFormat']?['secondaryText']?['text']
-                      ?.toString() ??
-                  '';
+      if (osmResp.statusCode == 200) {
+        final List<dynamic> data = json.decode(osmResp.body);
+        for (final item in data) {
+          if (item is! Map) continue;
+          final lat = double.tryParse(item['lat']?.toString() ?? '');
+          final lng = double.tryParse(item['lon']?.toString() ?? '');
+          if (lat == null || lng == null) continue;
 
-              if (pId.isNotEmpty) {
-                results.add(
-                  _PlaceSuggestion(
-                    placeId: pId,
-                    mainText: main,
-                    secondaryText: sec,
-                    description: desc.isNotEmpty ? desc : main,
-                  ),
-                );
-              }
-            }
+          final rawName = item['name']?.toString().trim() ?? '';
+          final displayName = item['display_name']?.toString().trim() ?? '';
+          final cleanedDesc = cleanAddressString(displayName);
+          final addr = item['address'] is Map
+              ? Map<String, dynamic>.from(item['address'] as Map)
+              : <String, dynamic>{};
+
+          final city = (addr['city'] ??
+                  addr['town'] ??
+                  addr['village'] ??
+                  addr['suburb'] ??
+                  addr['county'] ??
+                  '')
+              .toString()
+              .trim();
+          final state = (addr['state'] ?? '').toString().trim();
+          final pincode = (addr['postcode'] ?? '').toString().trim();
+
+          final mainText = rawName.isNotEmpty
+              ? rawName
+              : (cleanedDesc.split(',').first.trim());
+
+          String secText = '';
+          if (cleanedDesc.contains(',')) {
+            final parts = cleanedDesc
+                .split(',')
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty && e.toLowerCase() != mainText.toLowerCase())
+                .toList();
+            secText = parts.take(3).join(', ');
           }
+
+          results.add(
+            _PlaceSuggestion(
+              placeId: 'osm:${lat}_$lng',
+              mainText: mainText.isNotEmpty ? mainText : query,
+              secondaryText: secText,
+              description: cleanedDesc.isNotEmpty ? cleanedDesc : mainText,
+              lat: lat,
+              lng: lng,
+              city: city,
+              state: state,
+              pincode: pincode,
+            ),
+          );
         }
       }
     } catch (e) {
-      debugPrint('Places API (New) autocomplete error: $e');
-    }
-
-    // 2. If Places API (New) returned no results, fallback to legacy Places Autocomplete
-    if (results.isEmpty) {
-      try {
-        final legacyUrl = Uri.parse(
-          'https://maps.googleapis.com/maps/api/place/autocomplete/json'
-          '?input=${Uri.encodeComponent(query)}'
-          '&components=country:in'
-          '&key=$_googleApiKey',
-        );
-        final legacyResp = await http.get(legacyUrl);
-        if (legacyResp.statusCode == 200) {
-          final data = json.decode(legacyResp.body);
-          if (data['status'] == 'OK' && data['predictions'] is List) {
-            for (final p in data['predictions']) {
-              final pId = p['place_id']?.toString() ?? '';
-              final desc = p['description']?.toString() ?? '';
-              final main =
-                  p['structured_formatting']?['main_text']?.toString() ?? desc;
-              final sec =
-                  p['structured_formatting']?['secondary_text']?.toString() ??
-                  '';
-              if (pId.isNotEmpty) {
-                results.add(
-                  _PlaceSuggestion(
-                    placeId: pId,
-                    mainText: main,
-                    secondaryText: sec,
-                    description: desc.isNotEmpty ? desc : main,
-                  ),
-                );
-              }
-            }
-          }
-        }
-      } catch (e) {
-        debugPrint('Legacy places autocomplete error: $e');
-      }
+      debugPrint('Nominatim search error: $e');
     }
 
     if (mounted) {
@@ -264,42 +253,63 @@ class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
   Future<void> _reverseGeocode(LatLng position) async {
     if (mounted) setState(() => _resolving = true);
     try {
+      // 1. OpenStreetMap Nominatim Reverse Geocode (no API key required)
       final url = Uri.parse(
-        'https://maps.googleapis.com/maps/api/geocode/json'
-        '?latlng=${position.latitude},${position.longitude}'
-        '&key=$_googleApiKey',
+        'https://nominatim.openstreetmap.org/reverse'
+        '?lat=${position.latitude}'
+        '&lon=${position.longitude}'
+        '&format=json'
+        '&addressdetails=1',
       );
-      final response = await http.get(url);
+      final response = await http
+          .get(url, headers: {'User-Agent': 'CarDriverApp/1.0'})
+          .timeout(const Duration(seconds: 6));
+
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        if (data['status'] == 'OK' &&
-            data['results'] != null &&
-            (data['results'] as List).isNotEmpty) {
-          final results = data['results'] as List<dynamic>;
-          // Prefer the first result that is not purely a plus_code
-          final result = results.firstWhere(
-            (r) => !(r['types'] as List<dynamic>? ?? []).contains('plus_code'),
-            orElse: () => results[0],
-          );
-          final List<dynamic> components = result['address_components'] ?? [];
-          final rawFormatted = result['formatted_address']?.toString() ?? '';
+        if (data is Map && data['error'] == null) {
+          final rawFormatted = data['display_name']?.toString() ?? '';
           final formattedAddress = cleanAddressString(rawFormatted);
-          final city = _extractComponent(components, [
-            'locality',
-            'administrative_area_level_2',
-            'sublocality',
-            'sublocality_level_1',
-          ]);
-          final state = _extractComponent(components, [
-            'administrative_area_level_1',
-          ]);
-          final pincode = _extractComponent(components, ['postal_code']);
-          var shortAddress = buildShortAddress(components);
-          if (shortAddress.isEmpty) shortAddress = formattedAddress;
+          final addr = data['address'] is Map
+              ? Map<String, dynamic>.from(data['address'] as Map)
+              : <String, dynamic>{};
+
+          final city = (addr['city'] ??
+                  addr['town'] ??
+                  addr['village'] ??
+                  addr['county'] ??
+                  '')
+              .toString()
+              .trim();
+          final subLocality = (addr['suburb'] ??
+                  addr['neighbourhood'] ??
+                  addr['road'] ??
+                  addr['quarter'] ??
+                  '')
+              .toString()
+              .trim();
+          final state = (addr['state'] ?? '').toString().trim();
+          final pincode = (addr['postcode'] ?? '').toString().trim();
+
+          final shortParts = <String>[
+            if (subLocality.isNotEmpty) subLocality,
+            if (city.isNotEmpty && city.toLowerCase() != subLocality.toLowerCase())
+              city,
+          ];
+          var shortAddress = shortParts.join(', ');
+          if (shortAddress.isEmpty) {
+            shortAddress = formattedAddress.isNotEmpty
+                ? formattedAddress.split(',').take(2).join(', ').trim()
+                : 'Selected Pin (${position.latitude.toStringAsFixed(3)}, ${position.longitude.toStringAsFixed(3)})';
+          }
+
           if (mounted) {
             setState(() {
+              _resolving = false;
               _resolvedDetails = PlaceAddressDetails(
-                formattedAddress: formattedAddress,
+                formattedAddress: formattedAddress.isNotEmpty
+                    ? formattedAddress
+                    : shortAddress,
                 shortAddress: shortAddress,
                 city: city,
                 state: state,
@@ -310,175 +320,82 @@ class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
                   position.latitude,
                   position.longitude,
                 ),
-                cityCandidates: extractCityCandidates(components),
+                cityCandidates: [
+                  if (subLocality.isNotEmpty) subLocality,
+                  if (city.isNotEmpty) city,
+                  if (state.isNotEmpty) state,
+                ],
               );
             });
-          }
-        } else {
-          debugPrint('Geocode API returned: ${data['status']}');
-          if (_resolvedDetails == null && mounted) {
-            setState(() {
-              _resolvedDetails = PlaceAddressDetails(
-                formattedAddress:
-                    'Location (${position.latitude.toStringAsFixed(4)}, ${position.longitude.toStringAsFixed(4)})',
-                shortAddress:
-                    'Selected Pin (${position.latitude.toStringAsFixed(3)}, ${position.longitude.toStringAsFixed(3)})',
-                city: '',
-                state: '',
-                pincode: '',
-                lat: position.latitude,
-                lng: position.longitude,
-                googleMapsUrl: PlaceAddressDetails.buildMapsUrl(
-                  position.latitude,
-                  position.longitude,
-                ),
-              );
-            });
+            return;
           }
         }
-      } else {
-        debugPrint('HTTP error during reverse geocode: ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint('Error reverse geocoding: $e');
+      debugPrint('Nominatim reverse geocode error: $e');
     } finally {
       if (mounted) setState(() => _resolving = false);
+    }
+
+    if (_resolvedDetails == null && mounted) {
+      setState(() {
+        _resolvedDetails = PlaceAddressDetails(
+          formattedAddress:
+              'Location (${position.latitude.toStringAsFixed(4)}, ${position.longitude.toStringAsFixed(4)})',
+          shortAddress:
+              'Selected Pin (${position.latitude.toStringAsFixed(3)}, ${position.longitude.toStringAsFixed(3)})',
+          city: '',
+          state: '',
+          pincode: '',
+          lat: position.latitude,
+          lng: position.longitude,
+          googleMapsUrl: PlaceAddressDetails.buildMapsUrl(
+            position.latitude,
+            position.longitude,
+          ),
+        );
+      });
     }
   }
 
   Future<void> _onSearchResultSelected(_PlaceSuggestion suggestion) async {
     _searchFocusNode.unfocus();
+    _suppressSearchListener = true;
     _searchController.text = suggestion.description;
+    _suppressSearchListener = false;
+
     setState(() {
       _suggestions = [];
       _resolving = true;
     });
 
-    double? lat;
-    double? lng;
-    String formattedAddress = suggestion.description;
-    String shortAddress = suggestion.mainText;
-    String city = '';
-    String state = '';
-    String pincode = '';
-    List<dynamic> components = [];
-
-    // 1. Try Places API (New) Place Details first
-    try {
-      final cleanId = suggestion.placeId.startsWith('places/')
-          ? suggestion.placeId.substring(7)
-          : suggestion.placeId;
-      final url = Uri.parse('https://places.googleapis.com/v1/places/$cleanId');
-      final response = await http.get(
-        url,
-        headers: {
-          'X-Goog-Api-Key': _googleApiKey,
-          'X-Goog-FieldMask':
-              'id,displayName,formattedAddress,location,addressComponents',
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data is Map) {
-          if (data['location'] != null) {
-            lat = double.tryParse(data['location']['latitude'].toString());
-            lng = double.tryParse(data['location']['longitude'].toString());
-          }
-          if (data['formattedAddress'] != null) {
-            formattedAddress = cleanAddressString(
-              data['formattedAddress'].toString(),
-            );
-          }
-          final dispName = data['displayName']?['text']?.toString();
-          if (dispName != null && dispName.trim().isNotEmpty) {
-            shortAddress = dispName.trim();
-          }
-          if (data['addressComponents'] is List) {
-            components = data['addressComponents'];
-            city = _extractComponent(components, [
-              'locality',
-              'administrative_area_level_2',
-              'sublocality',
-              'sublocality_level_1',
-            ]);
-            state = _extractComponent(components, [
-              'administrative_area_level_1',
-            ]);
-            pincode = _extractComponent(components, ['postal_code']);
-          }
-        }
-      }
-    } catch (e) {
-      debugPrint('Places API (New) details error: $e');
-    }
-
-    // 2. If lat/lng still null, try Legacy Place Details
-    if (lat == null || lng == null) {
-      try {
-        final url = Uri.parse(
-          'https://maps.googleapis.com/maps/api/place/details/json'
-          '?place_id=${suggestion.placeId}'
-          '&fields=geometry,address_components,formatted_address'
-          '&key=$_googleApiKey',
-        );
-        final response = await http.get(url);
-        if (response.statusCode == 200) {
-          final data = json.decode(response.body);
-          if (data['status'] == 'OK' && data['result'] != null) {
-            final details = data['result'];
-            final loc = details['geometry']?['location'];
-            if (loc != null) {
-              lat = double.tryParse(loc['lat'].toString());
-              lng = double.tryParse(loc['lng'].toString());
-              components = details['address_components'] ?? [];
-              final rawFormatted =
-                  details['formatted_address']?.toString() ?? '';
-              formattedAddress = cleanAddressString(rawFormatted);
-              final builtShort = buildShortAddress(components);
-              if (builtShort.isNotEmpty) shortAddress = builtShort;
-
-              city = _extractComponent(components, [
-                'locality',
-                'administrative_area_level_2',
-                'sublocality',
-                'sublocality_level_1',
-              ]);
-              state = _extractComponent(components, [
-                'administrative_area_level_1',
-              ]);
-              pincode = _extractComponent(components, ['postal_code']);
-            }
-          }
-        }
-      } catch (e) {
-        debugPrint('Legacy place details error: $e');
-      }
-    }
-
-    final effectiveLat = lat ?? _pickedLocation.latitude;
-    final effectiveLng = lng ?? _pickedLocation.longitude;
+    final effectiveLat = suggestion.lat ?? _pickedLocation.latitude;
+    final effectiveLng = suggestion.lng ?? _pickedLocation.longitude;
     final target = LatLng(effectiveLat, effectiveLng);
     _pickedLocation = target;
     _isProgrammaticMove = true;
 
     final detailsObj = PlaceAddressDetails(
-      formattedAddress: formattedAddress.isNotEmpty
-          ? formattedAddress
-          : suggestion.description,
-      shortAddress: shortAddress.isNotEmpty
-          ? shortAddress
+      formattedAddress: suggestion.description.isNotEmpty
+          ? suggestion.description
           : suggestion.mainText,
-      city: city,
-      state: state,
-      pincode: pincode,
+      shortAddress: suggestion.mainText.isNotEmpty
+          ? suggestion.mainText
+          : suggestion.description,
+      city: suggestion.city,
+      state: suggestion.state,
+      pincode: suggestion.pincode,
       lat: effectiveLat,
       lng: effectiveLng,
       googleMapsUrl: PlaceAddressDetails.buildMapsUrl(
         effectiveLat,
         effectiveLng,
       ),
-      cityCandidates: extractCityCandidates(components),
+      cityCandidates: [
+        if (suggestion.mainText.isNotEmpty) suggestion.mainText,
+        if (suggestion.city.isNotEmpty) suggestion.city,
+        if (suggestion.state.isNotEmpty) suggestion.state,
+      ],
     );
 
     if (mounted) {
@@ -487,25 +404,35 @@ class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
         _resolving = false;
       });
 
-      if (lat != null && lng != null) {
-        await _mapController?.animateCamera(
-          CameraUpdate.newLatLngZoom(target, 17),
-        );
+      if (suggestion.lat != null && suggestion.lng != null) {
+        _mapController.move(target, 16.5);
       }
     }
   }
 
-  void _onCameraIdle() {
-    if (_isProgrammaticMove) {
-      _isProgrammaticMove = false;
-      return;
+  Future<void> _goToCurrentLocation() async {
+    try {
+      final position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+      final target = LatLng(position.latitude, position.longitude);
+      _pickedLocation = target;
+      _isProgrammaticMove = true;
+      _mapController.move(target, 16.5);
+      await _reverseGeocode(target);
+    } catch (e) {
+      debugPrint('Error moving to current location: $e');
     }
-    _reverseGeocode(_pickedLocation);
   }
 
-  void _onCameraMove(CameraPosition position) {
-    _isProgrammaticMove = false;
-    _pickedLocation = position.target;
+  void _onMapEvent(MapEvent event) {
+    if (event is MapEventMoveEnd) {
+      if (_isProgrammaticMove) {
+        _isProgrammaticMove = false;
+        return;
+      }
+      _reverseGeocode(_pickedLocation);
+    }
   }
 
   @override
@@ -538,24 +465,28 @@ class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
           ? const Center(child: CircularProgressIndicator())
           : Stack(
               children: [
-                GoogleMap(
-                  initialCameraPosition: CameraPosition(
-                    target: _pickedLocation,
-                    zoom: 16,
+                FlutterMap(
+                  mapController: _mapController,
+                  options: MapOptions(
+                    initialCenter: _pickedLocation,
+                    initialZoom: 16,
+                    onPositionChanged: (position, hasGesture) {
+                      if (position.center != null) {
+                        _pickedLocation = position.center!;
+                      }
+                      if (hasGesture) {
+                        _isProgrammaticMove = false;
+                      }
+                    },
+                    onMapEvent: _onMapEvent,
                   ),
-                  mapType: MapType.normal,
-                  compassEnabled: true,
-                  rotateGesturesEnabled: true,
-                  scrollGesturesEnabled: true,
-                  tiltGesturesEnabled: true,
-                  zoomGesturesEnabled: true,
-                  onMapCreated: (controller) => _mapController = controller,
-                  onCameraMove: _onCameraMove,
-                  onCameraIdle: _onCameraIdle,
-                  myLocationEnabled: _hasLocationPermission,
-                  myLocationButtonEnabled: _hasLocationPermission,
-                  zoomControlsEnabled: false,
-                  padding: const EdgeInsets.only(top: 72),
+                  children: [
+                    TileLayer(
+                      urlTemplate:
+                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'com.example.cardriver',
+                    ),
+                  ],
                 ),
                 const IgnorePointer(
                   child: Center(
@@ -741,6 +672,19 @@ class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
                     ],
                   ),
                 ),
+                if (_hasLocationPermission)
+                  Positioned(
+                    right: 16,
+                    bottom: 165 + bottomPadding,
+                    child: FloatingActionButton.small(
+                      heroTag: 'location_picker_my_location',
+                      backgroundColor: AppColors.white,
+                      foregroundColor: AppColors.primary,
+                      elevation: 4,
+                      onPressed: _goToCurrentLocation,
+                      child: const Icon(Icons.my_location_rounded, size: 20),
+                    ),
+                  ),
                 Positioned(
                   left: 16,
                   right: 16,

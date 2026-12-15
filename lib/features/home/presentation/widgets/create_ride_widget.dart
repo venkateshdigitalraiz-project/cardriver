@@ -497,20 +497,14 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
     BuildContext rootContext,
     DtoDBookingRequestModel request,
   ) {
-    final charges =
-        (widget.homeBloc ?? rootContext.read<HomeBloc>())
-            .state
-            .currentCharges ??
-        CommonChargesCache.instance.currentCharges;
-    final paymentConfig = charges?.paymentConfig;
-    final bool isRazorpayEnabled =
-        paymentConfig != null &&
-        paymentConfig.isEnabled &&
-        paymentConfig.provider.toLowerCase() == 'razorpay' &&
-        paymentConfig.keyId.trim().isNotEmpty;
+    final bloc = widget.homeBloc ?? rootContext.read<HomeBloc>();
+    if ((bloc.state.currentCharges ??
+            CommonChargesCache.instance.currentCharges) ==
+        null) {
+      bloc.add(LoadCommonChargesEvent(token: widget.customer?.token));
+    }
 
-    String tempSelected =
-        (_selectedPaymentMethod == 'razorpay' && isRazorpayEnabled)
+    String tempSelected = _selectedPaymentMethod == 'razorpay'
         ? 'razorpay'
         : 'cash';
 
@@ -583,21 +577,19 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                       ],
                     ),
                     const SizedBox(height: 18),
-                    if (isRazorpayEnabled) ...[
-                      _buildPaymentRadioTile(
-                        value: 'razorpay',
-                        groupValue: tempSelected,
-                        title: 'Online Payment (Razorpay)',
-                        subtitle:
-                            'Pay online securely via UPI, Card or NetBanking',
-                        icon: Icons.account_balance_wallet_rounded,
-                        iconColor: const Color(0xFF4338CA),
-                        onChanged: (val) {
-                          setModalState(() => tempSelected = val);
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                    ],
+                    _buildPaymentRadioTile(
+                      value: 'razorpay',
+                      groupValue: tempSelected,
+                      title: 'Online Payment (Razorpay)',
+                      subtitle:
+                          'Pay online securely via UPI, Card or NetBanking',
+                      icon: Icons.account_balance_wallet_rounded,
+                      iconColor: const Color(0xFF4338CA),
+                      onChanged: (val) {
+                        setModalState(() => tempSelected = val);
+                      },
+                    ),
+                    const SizedBox(height: 12),
                     _buildPaymentRadioTile(
                       value: 'cash',
                       groupValue: tempSelected,
@@ -758,27 +750,31 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
               CommonChargesCache.instance.currentCharges;
           final paymentConfig = charges?.paymentConfig;
 
-          if (_selectedPaymentMethod == 'razorpay' &&
-              paymentConfig != null &&
-              paymentConfig.isEnabled &&
-              paymentConfig.provider.toLowerCase() == 'razorpay' &&
-              paymentConfig.keyId.trim().isNotEmpty &&
-              price > 0) {
-            _pendingBookingId = booking.bookingId;
-            _pendingDriverPhone = driverPhone;
-            _pendingBookingPrice = price;
+          if (_selectedPaymentMethod == 'razorpay' && price > 0) {
+            if (paymentConfig != null &&
+                paymentConfig.isEnabled &&
+                paymentConfig.provider.toLowerCase() == 'razorpay' &&
+                paymentConfig.keyId.trim().isNotEmpty) {
+              _pendingBookingId = booking.bookingId;
+              _pendingDriverPhone = driverPhone;
+              _pendingBookingPrice = price;
 
-            rootContext.read<BookingPaymentBloc>().add(
-              StartRazorpayPaymentEvent(
-                keyId: paymentConfig.keyId,
-                amountInInr: price,
-                currency: paymentConfig.currency,
-                bookingId: booking.bookingId,
-                description: booking.bookingId.isNotEmpty
-                    ? 'Driver Booking #${booking.bookingId}'
-                    : 'Driver Booking Payment',
-                customerContact: driverPhone,
-              ),
+              rootContext.read<BookingPaymentBloc>().add(
+                StartRazorpayPaymentEvent(
+                  keyId: paymentConfig.keyId,
+                  amountInInr: price,
+                  currency: paymentConfig.currency,
+                  bookingId: booking.bookingId,
+                  description: booking.bookingId.isNotEmpty
+                      ? 'Driver Booking #${booking.bookingId}'
+                      : 'Driver Booking Payment',
+                  customerContact: driverPhone,
+                ),
+              );
+              return;
+            }
+            _showErrorSnackBar(
+              'Razorpay is not configured on this server (/api/common/charges).',
             );
             return;
           }

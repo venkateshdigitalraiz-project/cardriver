@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/cache/common_charges_cache.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/style/app_colors.dart';
 import '../../../../injection_container.dart';
+import '../../../home/presentation/bloc/payment/booking_payment_bloc.dart';
+import '../../../home/presentation/bloc/payment/booking_payment_event.dart';
+import '../../../home/presentation/bloc/payment/booking_payment_state.dart';
 import '../../../profile/domain/entities/driver_active_subscription_entity.dart';
 import '../../domain/entities/subscription_activation_entity.dart';
 import '../../domain/entities/subscription_plan_entity.dart';
@@ -20,26 +24,76 @@ class SubscriptionPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) =>
-          InjectionContainer.createSubscriptionBloc(
-            driverToken: driverToken,
-            initialHasSubscription: hasSubscription ?? false,
-          )..add(
-            LoadSubscriptionPlansEvent(
-              token: driverToken,
-              hasSubscription: hasSubscription,
-            ),
-          ),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (context) =>
+              InjectionContainer.createSubscriptionBloc(
+                driverToken: driverToken,
+                initialHasSubscription: hasSubscription ?? false,
+              )..add(
+                LoadSubscriptionPlansEvent(
+                  token: driverToken,
+                  hasSubscription: hasSubscription,
+                ),
+              ),
+        ),
+        BlocProvider(create: (_) => BookingPaymentBloc()),
+      ],
       child: _SubscriptionScaffold(driverToken: driverToken),
     );
   }
 }
 
-class _SubscriptionScaffold extends StatelessWidget {
+class _SubscriptionScaffold extends StatefulWidget {
   final String? driverToken;
 
   const _SubscriptionScaffold({this.driverToken});
+
+  @override
+  State<_SubscriptionScaffold> createState() => _SubscriptionScaffoldState();
+}
+
+class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
+  SubscriptionPlanEntity? _pendingPlan;
+  String? _pendingPaymentMethod;
+
+  String? get driverToken => widget.driverToken;
+
+  void _handleConfirmPlan(
+    BuildContext context,
+    SubscriptionPlanEntity plan,
+    String selectedMethod,
+  ) {
+    final paymentConfig =
+        CommonChargesCache.instance.currentCharges?.paymentConfig;
+    if (paymentConfig != null &&
+        paymentConfig.isEnabled &&
+        paymentConfig.provider.toLowerCase() == 'razorpay' &&
+        paymentConfig.keyId.trim().isNotEmpty &&
+        plan.price > 0) {
+      _pendingPlan = plan;
+      _pendingPaymentMethod = selectedMethod;
+      context.read<BookingPaymentBloc>().add(
+        StartRazorpayPaymentEvent(
+          keyId: paymentConfig.keyId,
+          amountInInr: plan.price,
+          currency: paymentConfig.currency,
+          bookingId: plan.id,
+          description: '${plan.name} Subscription Pass',
+        ),
+      );
+      return;
+    }
+
+    context.read<SubscriptionBloc>().add(
+      ActivateSubscriptionEvent(
+        planId: plan.id,
+        paymentMethod: selectedMethod,
+        token: driverToken,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +149,39 @@ class _SubscriptionScaffold extends StatelessWidget {
           const SizedBox(width: 4),
         ],
       ),
-      body: BlocConsumer<SubscriptionBloc, SubscriptionState>(
+      body: BlocListener<BookingPaymentBloc, BookingPaymentState>(
+        listener: (context, paymentState) {
+          if (paymentState.status == BookingPaymentStatus.success) {
+            final plan = _pendingPlan;
+            final method = _pendingPaymentMethod ?? 'UPI';
+            _pendingPlan = null;
+            _pendingPaymentMethod = null;
+            if (plan != null) {
+              context.read<SubscriptionBloc>().add(
+                ActivateSubscriptionEvent(
+                  planId: plan.id,
+                  paymentMethod: method,
+                  token: driverToken,
+                ),
+              );
+            }
+          } else if (paymentState.status == BookingPaymentStatus.failure) {
+            _pendingPlan = null;
+            _pendingPaymentMethod = null;
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  paymentState.errorMessage ??
+                      'Payment failed. Please try again.',
+                ),
+                backgroundColor: AppColors.error,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+        },
+        child: BlocConsumer<SubscriptionBloc, SubscriptionState>(
         listenWhen: (previous, current) =>
             (current.errorMessage != null &&
                 previous.errorMessage != current.errorMessage) ||
@@ -254,7 +340,12 @@ class _SubscriptionScaffold extends StatelessWidget {
           );
         },
       ),
-      bottomNavigationBar: _BottomSubscribeBar(driverToken: driverToken),
+      ),
+      bottomNavigationBar: _BottomSubscribeBar(
+        driverToken: driverToken,
+        onConfirmPlan: (plan, method) =>
+            _handleConfirmPlan(context, plan, method),
+      ),
     );
   }
 
@@ -960,8 +1051,13 @@ class _PlanCard extends StatelessWidget {
 
 class _BottomSubscribeBar extends StatelessWidget {
   final String? driverToken;
+  final void Function(SubscriptionPlanEntity plan, String paymentMethod)
+  onConfirmPlan;
 
-  const _BottomSubscribeBar({this.driverToken});
+  const _BottomSubscribeBar({
+    this.driverToken,
+    required this.onConfirmPlan,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1187,13 +1283,7 @@ class _BottomSubscribeBar extends StatelessWidget {
           plan: plan,
           driverToken: driverToken,
           onConfirm: (selectedMethod) {
-            context.read<SubscriptionBloc>().add(
-              ActivateSubscriptionEvent(
-                planId: plan.id,
-                paymentMethod: selectedMethod,
-                token: driverToken,
-              ),
-            );
+            onConfirmPlan(plan, selectedMethod);
           },
         );
       },
