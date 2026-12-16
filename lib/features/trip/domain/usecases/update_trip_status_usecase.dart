@@ -13,6 +13,9 @@ class UpdateTripStatusUseCase {
       action: params.action,
       otp: params.otp,
       actualDistance: params.actualDistance,
+      latitude: params.latitude,
+      longitude: params.longitude,
+      selfiePath: params.selfiePath,
       token: params.token,
     );
   }
@@ -23,6 +26,9 @@ class UpdateTripStatusParams extends Equatable {
   final String action;
   final String? otp;
   final double? actualDistance;
+  final double? latitude;
+  final double? longitude;
+  final String? selfiePath;
   final String? token;
 
   const UpdateTripStatusParams({
@@ -30,9 +36,21 @@ class UpdateTripStatusParams extends Equatable {
     required this.action,
     this.otp,
     this.actualDistance,
+    this.latitude,
+    this.longitude,
+    this.selfiePath,
     this.token,
   });
 
   @override
-  List<Object?> get props => [bookingId, action, otp, actualDistance, token];
+  List<Object?> get props => [
+    bookingId,
+    action,
+    otp,
+    actualDistance,
+    latitude,
+    longitude,
+    selfiePath,
+    token,
+  ];
 }

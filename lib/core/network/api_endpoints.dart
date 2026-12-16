@@ -1,16 +1,24 @@
+import '../cache/common_charges_cache.dart';
+
 class ApiEndpoints {
   // Main Application Server
   // current Live Host  http://194.238.19.189:2200
   // current Test Host  http://192.168.0.161:3000
-  //static const String _host = 'https://drivonix.co.in';
+  // static const String _host = 'https://drivonix.co.in';
   // static const String _host = 'http://201.18.205.130:3000';
   //static const String _host = 'http://192.168.0.161:3000';
   static const String _host = 'http://192.168.0.116:3000';
   // static const String _host = 'http://194.238.19.189:2200';
   static const String baseUrl = '$_host/api';
 
-  // Google Maps / Places API Key
-  static const String googleApiKey = 'AIzaSyBpCA99uGvcf267xPpDxv1dWsFkOqB3RYU';
+  // Dynamic Google Maps / Places API Key from GET /api/common/charges
+  static const String _fallbackGoogleApiKey =
+      'AIzaSyDvjufL6vVnwEuCwfwOigSjZXBHL6VbFJc';
+  static String get googleApiKey {
+    final dynamicKey =
+        CommonChargesCache.instance.currentCharges?.googleMapKey.trim() ?? '';
+    return dynamicKey.isNotEmpty ? dynamicKey : _fallbackGoogleApiKey;
+  }
 
   // Socket.IO server root (no /api prefix)
   static const String socketUrl = _host;
@@ -34,6 +42,7 @@ class ApiEndpoints {
   static String driverBookingDetails(String bookingId) =>
       '$driverBookings/$bookingId';
   static const String driverTripStatus = '$driverBookings/trip-status';
+  static const String driverCheckRadius = '$driverBookings/check-radius';
   static const String driverDtoDBookings = '$baseUrl/driver/d-to-d-bookings';
 
   // Driver Subscriptions

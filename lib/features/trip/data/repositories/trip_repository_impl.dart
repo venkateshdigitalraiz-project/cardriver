@@ -1,3 +1,4 @@
+import '../../domain/entities/check_radius_result.dart';
 import '../../domain/entities/trip_entity.dart';
 import '../../domain/entities/trip_status_update_result.dart';
 import '../../domain/repositories/trip_repository.dart';
@@ -30,6 +31,9 @@ class TripRepositoryImpl implements TripRepository {
     required String action,
     String? otp,
     double? actualDistance,
+    double? latitude,
+    double? longitude,
+    String? selfiePath,
     String? token,
   }) async {
     return await remoteDataSource.updateTripStatus(
@@ -37,6 +41,24 @@ class TripRepositoryImpl implements TripRepository {
       action: action,
       otp: otp,
       actualDistance: actualDistance,
+      latitude: latitude,
+      longitude: longitude,
+      selfiePath: selfiePath,
+      token: token,
+    );
+  }
+
+  @override
+  Future<CheckRadiusResult?> checkRadius({
+    required String bookingId,
+    required double latitude,
+    required double longitude,
+    String? token,
+  }) async {
+    return await remoteDataSource.checkRadius(
+      bookingId: bookingId,
+      latitude: latitude,
+      longitude: longitude,
       token: token,
     );
   }

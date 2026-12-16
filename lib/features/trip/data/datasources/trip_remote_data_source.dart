@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/api_logger.dart';
 import '../../../../core/storage/local_storage_service.dart';
+import '../../domain/entities/check_radius_result.dart';
 import '../../domain/entities/trip_entity.dart';
 import '../../domain/entities/trip_status_update_result.dart';
 
@@ -18,6 +19,15 @@ abstract class TripRemoteDataSource {
     required String action,
     String? otp,
     double? actualDistance,
+    double? latitude,
+    double? longitude,
+    String? selfiePath,
+    String? token,
+  });
+  Future<CheckRadiusResult?> checkRadius({
+    required String bookingId,
+    required double latitude,
+    required double longitude,
     String? token,
   });
 }
@@ -163,34 +173,87 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
     required String action,
     String? otp,
     double? actualDistance,
+    double? latitude,
+    double? longitude,
+    String? selfiePath,
     String? token,
   }) async {
     final effectiveToken = await _resolveCleanToken(token);
+    if (selfiePath != null && selfiePath.isNotEmpty) {
+      log('📸 [TripRemoteDataSource] Verified driver selfie path: $selfiePath');
+    }
 
     final uri = Uri.parse(ApiEndpoints.driverTripStatus);
-    log('🚀 [TripRemoteDataSource] POST $uri body={"bookingId": "$bookingId", "action": "$action", "otp": "$otp", "actualDistance": $actualDistance}');
+    final Map<String, dynamic> requestBody = {
+      'bookingId': bookingId,
+      'action': action,
+      if (otp != null && otp.isNotEmpty) 'otp': otp,
+      if (actualDistance != null) 'actualDistance': actualDistance,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+    };
+    log('🚀 [TripRemoteDataSource] POST $uri body=${jsonEncode(requestBody)}');
 
     try {
-      final response = await _client.post(
-        uri,
-        headers: {
-          'Authorization': 'Bearer $effectiveToken',
-          'Cookie': 'driver_token=$effectiveToken',
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'bookingId': bookingId,
-          'action': action,
-          if (otp != null && otp.isNotEmpty) 'otp': otp,
-          'actualDistance': ?actualDistance,
-        }),
-      ).timeout(
-        const Duration(seconds: 15),
-        onTimeout: () {
-          log('⏱️ [TripRemoteDataSource] Trip status update timed out');
-          throw Exception('Connection timed out while updating trip status.');
-        },
-      );
+      final http.Response response;
+      if (selfiePath != null && selfiePath.isNotEmpty) {
+        final multipartRequest = http.MultipartRequest('POST', uri)
+          ..headers['Authorization'] = 'Bearer $effectiveToken'
+          ..headers['Cookie'] = 'driver_token=$effectiveToken'
+          ..headers['Accept'] = 'application/json'
+          ..fields['bookingId'] = bookingId
+          ..fields['action'] = action;
+
+        if (otp != null && otp.isNotEmpty) {
+          multipartRequest.fields['otp'] = otp;
+        }
+        if (actualDistance != null) {
+          multipartRequest.fields['actualDistance'] = actualDistance.toString();
+        }
+        if (latitude != null) {
+          multipartRequest.fields['latitude'] = latitude.toString();
+        }
+        if (longitude != null) {
+          multipartRequest.fields['longitude'] = longitude.toString();
+        }
+
+        multipartRequest.files.add(
+          await http.MultipartFile.fromPath('startTripPhoto', selfiePath),
+        );
+
+        log(
+          '📸 [TripRemoteDataSource] Sending multipart POST $uri with startTripPhoto=$selfiePath, fields=${multipartRequest.fields}',
+        );
+
+        final streamedResponse = await _client
+            .send(multipartRequest)
+            .timeout(
+              const Duration(seconds: 20),
+              onTimeout: () {
+                log('⏱️ [TripRemoteDataSource] Multipart trip status timed out');
+                throw Exception(
+                  'Connection timed out while uploading start trip photo.',
+                );
+              },
+            );
+        response = await http.Response.fromStream(streamedResponse);
+      } else {
+        response = await _client.post(
+          uri,
+          headers: {
+            'Authorization': 'Bearer $effectiveToken',
+            'Cookie': 'driver_token=$effectiveToken',
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode(requestBody),
+        ).timeout(
+          const Duration(seconds: 15),
+          onTimeout: () {
+            log('⏱️ [TripRemoteDataSource] Trip status update timed out');
+            throw Exception('Connection timed out while updating trip status.');
+          },
+        );
+      }
 
       log('📥 [TripRemoteDataSource] Trip status update response (${response.statusCode}): ${response.body}');
 
@@ -216,5 +279,52 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
       log('❌ [TripRemoteDataSource] Error updating trip status: $e');
       rethrow;
     }
+  }
+
+  @override
+  Future<CheckRadiusResult?> checkRadius({
+    required String bookingId,
+    required double latitude,
+    required double longitude,
+    String? token,
+  }) async {
+    final effectiveToken = await _resolveCleanToken(token);
+    final uri = Uri.parse(ApiEndpoints.driverCheckRadius);
+    final Map<String, dynamic> requestBody = {
+      'bookingId': bookingId,
+      'latitude': latitude,
+      'longitude': longitude,
+    };
+    log('📡 [TripRemoteDataSource] POST $uri body=${jsonEncode(requestBody)}');
+
+    try {
+      final response = await _client
+          .post(
+            uri,
+            headers: {
+              'Authorization': 'Bearer $effectiveToken',
+              'Cookie': 'driver_token=$effectiveToken',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(requestBody),
+          )
+          .timeout(const Duration(seconds: 10));
+
+      log(
+        '📥 [TripRemoteDataSource] check-radius response (${response.statusCode}): ${response.body}',
+      );
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map) {
+          return CheckRadiusResult.fromJson(
+            Map<String, dynamic>.from(decoded),
+          );
+        }
+      }
+    } catch (e) {
+      log('⚠️ [TripRemoteDataSource] check-radius error: $e');
+    }
+    return null;
   }
 }

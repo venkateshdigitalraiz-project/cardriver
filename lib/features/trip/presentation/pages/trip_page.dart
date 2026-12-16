@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/style/app_colors.dart';
 import '../../../../core/style/app_typography.dart';
 import '../../../../injection_container.dart';
+import '../../domain/entities/check_radius_result.dart';
 import '../../domain/entities/trip_entity.dart';
 import '../../domain/entities/trip_status_update_result.dart';
 import '../bloc/trip_bloc.dart';
@@ -115,7 +117,9 @@ class _TripViewState extends State<_TripView> {
             (current.statusErrorMessage != null &&
                 previous.statusErrorMessage != current.statusErrorMessage) ||
             (current.statusSuccessMessage != null &&
-                previous.statusSuccessMessage != current.statusSuccessMessage),
+                previous.statusSuccessMessage != current.statusSuccessMessage) ||
+            (current.radiusAlertResult != null &&
+                previous.radiusAlertResult != current.radiusAlertResult),
         listener: (context, state) {
           if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
             ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -155,6 +159,10 @@ class _TripViewState extends State<_TripView> {
                   state.lastCompletedTripResult!.bookingId) {
             _shownCompletedBookingId = state.lastCompletedTripResult!.bookingId;
             _showTripCompletionDialog(context, state.lastCompletedTripResult!);
+          }
+          if (state.radiusAlertResult != null &&
+              state.radiusAlertResult!.crossedRadius) {
+            _showRadiusCrossedDialog(context, state.radiusAlertResult!);
           }
         },
         builder: (context, state) {
@@ -227,192 +235,289 @@ class _TripViewState extends State<_TripView> {
 
   // ================= Trip Completed Summary Dialog =================
 
+  void _showRadiusCrossedDialog(
+    BuildContext context,
+    CheckRadiusResult result,
+  ) {
+    final tripBloc = context.read<TripBloc>();
+    final String detailsMsg = result.message.isNotEmpty
+        ? result.message
+        : 'You have crossed the local station radius (${result.distanceKm.toStringAsFixed(2)} km).';
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF3C7),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.warning_amber_rounded,
+                color: Color(0xFFD97706),
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                'Radius Crossed Alert',
+                style: TextStyle(
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'Driver crossed the local radius (${result.distanceKm.toStringAsFixed(2)} km). $detailsMsg',
+          style: const TextStyle(
+            fontSize: 13.5,
+            color: Color(0xFF334155),
+            height: 1.4,
+          ),
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(dialogCtx).pop();
+              tripBloc.add(const DismissRadiusAlertEvent());
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              elevation: 0,
+            ),
+            child: const Text(
+              'OK',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showTripCompletionDialog(
     BuildContext context,
     TripStatusUpdateResult result,
   ) {
-    showDialog(
+    final tripBloc = context.read<TripBloc>();
+    final amountStr = result.totalAmount != null
+        ? (result.totalAmount! % 1 == 0
+              ? '₹${result.totalAmount!.toInt()}'
+              : '₹${result.totalAmount!.toStringAsFixed(1)}')
+        : '₹0';
+    final distStr = result.actualDistance != null
+        ? '${result.actualDistance!.toStringAsFixed(1)} km'
+        : '';
+
+    String formatTime(String? raw) {
+      if (raw == null || raw.isEmpty) return '';
+      try {
+        final dt = DateTime.parse(raw).toLocal();
+        final hour = dt.hour == 0
+            ? 12
+            : (dt.hour > 12 ? dt.hour - 12 : dt.hour);
+        final period = dt.hour >= 12 ? 'PM' : 'AM';
+        final minute = dt.minute.toString().padLeft(2, '0');
+        return '$hour:$minute $period';
+      } catch (_) {
+        return raw;
+      }
+    }
+
+    final startedStr = formatTime(result.tripStartedAt);
+    final completedStr = formatTime(result.tripCompletedAt);
+
+    String durationStr = '';
+    if (result.tripStartedAt != null && result.tripCompletedAt != null) {
+      try {
+        final start = DateTime.parse(result.tripStartedAt!);
+        final end = DateTime.parse(result.tripCompletedAt!);
+        final mins = end.difference(start).inMinutes;
+        if (mins < 60) {
+          durationStr = '$mins min${mins == 1 ? '' : 's'}';
+        } else {
+          durationStr = '${mins ~/ 60}h ${mins % 60}m';
+        }
+      } catch (_) {}
+    }
+
+    showModalBottomSheet<void>(
       context: context,
-      barrierDismissible: false,
-      builder: (dialogCtx) {
-        final amountStr = result.totalAmount != null
-            ? (result.totalAmount! % 1 == 0
-                  ? '₹${result.totalAmount!.toInt()}'
-                  : '₹${result.totalAmount!.toStringAsFixed(1)}')
-            : '₹0';
-        final distStr = result.actualDistance != null
-            ? '${result.actualDistance!.toStringAsFixed(1)} km'
-            : '';
-
-        String startedStr = '';
-        if (result.tripStartedAt != null && result.tripStartedAt!.isNotEmpty) {
-          try {
-            final dt = DateTime.parse(result.tripStartedAt!).toLocal();
-            final hour = dt.hour == 0
-                ? 12
-                : (dt.hour > 12 ? dt.hour - 12 : dt.hour);
-            final period = dt.hour >= 12 ? 'PM' : 'AM';
-            final minute = dt.minute.toString().padLeft(2, '0');
-            startedStr = '$hour:$minute $period';
-          } catch (_) {
-            startedStr = result.tripStartedAt!;
-          }
-        }
-
-        String completedStr = '';
-        if (result.tripCompletedAt != null &&
-            result.tripCompletedAt!.isNotEmpty) {
-          try {
-            final dt = DateTime.parse(result.tripCompletedAt!).toLocal();
-            final hour = dt.hour == 0
-                ? 12
-                : (dt.hour > 12 ? dt.hour - 12 : dt.hour);
-            final period = dt.hour >= 12 ? 'PM' : 'AM';
-            final minute = dt.minute.toString().padLeft(2, '0');
-            completedStr = '$hour:$minute $period';
-          } catch (_) {
-            completedStr = result.tripCompletedAt!;
-          }
-        }
-
-        String durationStr = '';
-        if (result.tripStartedAt != null && result.tripCompletedAt != null) {
-          try {
-            final start = DateTime.parse(result.tripStartedAt!);
-            final end = DateTime.parse(result.tripCompletedAt!);
-            final mins = end.difference(start).inMinutes;
-            if (mins < 60) {
-              durationStr = '$mins min${mins == 1 ? '' : 's'}';
-            } else {
-              durationStr = '${mins ~/ 60}h ${mins % 60}m';
-            }
-          } catch (_) {}
-        }
-
+      isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetCtx) {
         return PopScope(
-          canPop: true,
-          onPopInvokedWithResult: (didPop, _) {
-            if (didPop) {
-              context.read<TripBloc>().add(
-                const DismissTripCompletionDialogEvent(),
-              );
-            }
-          },
-          child: Dialog(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
-            ),
-            insetPadding: const EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: 24,
-            ),
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.all(22),
+          canPop: false,
+          child: SafeArea(
+            child: Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Header row with Close (X) icon
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const SizedBox(width: 36),
-                        Container(
-                          width: 60,
-                          height: 60,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFECFDF5),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: const Color(
-                                0xFF10B981,
-                              ).withValues(alpha: 0.2),
-                              width: 2,
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.check_circle_rounded,
-                            color: Color(0xFF10B981),
-                            size: 36,
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close_rounded, size: 22),
-                          color: Colors.grey.shade600,
-                          splashRadius: 20,
-                          onPressed: () {
-                            Navigator.of(dialogCtx).pop();
-                            context.read<TripBloc>().add(
-                              const DismissTripCompletionDialogEvent(),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Title & Message
-                    Text(
-                      result.message.isNotEmpty
-                          ? result.message
-                          : 'Trip Completed Successfully!',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimaryLight,
+                    Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                    if (result.bookingId.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          '#${result.bookingId}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontFamily: 'monospace',
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimaryLight,
-                          ),
-                        ),
-                      ),
-                    ],
                     const SizedBox(height: 16),
 
-                    // Total Fare Highlight Box
+                    // Success Gradient Banner
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF059669), Color(0xFF10B981)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(
+                              0xFF10B981,
+                            ).withValues(alpha: 0.28),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
                       ),
                       child: Column(
                         children: [
-                          Text(
-                            'Total Fare',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.grey.shade600,
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.verified_rounded,
+                                      color: Colors.white,
+                                      size: 14,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      result.bookingId.isNotEmpty
+                                          ? '#${result.bookingId}'
+                                          : 'TRIP COMPLETED',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 0.4,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              InkWell(
+                                onTap: () {
+                                  Navigator.of(sheetCtx).pop();
+                                  tripBloc.add(
+                                    const DismissTripCompletionDialogEvent(),
+                                  );
+                                },
+                                borderRadius: BorderRadius.circular(20),
+                                child: Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.18),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.close_rounded,
+                                    color: Colors.white,
+                                    size: 18,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          Container(
+                            width: 54,
+                            height: 54,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.1),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.check_rounded,
+                              color: Color(0xFF059669),
+                              size: 32,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 10),
+                          Text(
+                            result.message.isNotEmpty
+                                ? result.message
+                                : 'Trip Completed Successfully!',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
                           Text(
                             amountStr,
                             style: const TextStyle(
-                              fontSize: 28,
+                              fontSize: 30,
                               fontWeight: FontWeight.w900,
-                              color: AppColors.primary,
+                              color: Colors.white,
+                              letterSpacing: -0.5,
+                            ),
+                          ),
+                          Text(
+                            'Total Fare',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white.withValues(alpha: 0.85),
                             ),
                           ),
                         ],
@@ -420,71 +525,81 @@ class _TripViewState extends State<_TripView> {
                     ),
                     const SizedBox(height: 14),
 
-                    // Metrics List (Actual Distance, Duration, Started, Completed)
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFAFAFA),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.grey.shade200),
+                    // Trip Metrics Card
+                    if (distStr.isNotEmpty ||
+                        durationStr.isNotEmpty ||
+                        startedStr.isNotEmpty ||
+                        completedStr.isNotEmpty) ...[
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Column(
+                          children: [
+                            if (distStr.isNotEmpty) ...[
+                              _buildSummaryItem(
+                                icon: Icons.straighten_rounded,
+                                label: 'Actual Distance',
+                                value: distStr,
+                              ),
+                              if (durationStr.isNotEmpty ||
+                                  startedStr.isNotEmpty ||
+                                  completedStr.isNotEmpty)
+                                const Divider(height: 14, thickness: 0.5),
+                            ],
+                            if (durationStr.isNotEmpty) ...[
+                              _buildSummaryItem(
+                                icon: Icons.timer_outlined,
+                                label: 'Trip Duration',
+                                value: durationStr,
+                              ),
+                              if (startedStr.isNotEmpty ||
+                                  completedStr.isNotEmpty)
+                                const Divider(height: 14, thickness: 0.5),
+                            ],
+                            if (startedStr.isNotEmpty) ...[
+                              _buildSummaryItem(
+                                icon: Icons.play_arrow_outlined,
+                                label: 'Started At',
+                                value: startedStr,
+                              ),
+                              if (completedStr.isNotEmpty)
+                                const Divider(height: 14, thickness: 0.5),
+                            ],
+                            if (completedStr.isNotEmpty)
+                              _buildSummaryItem(
+                                icon: Icons.flag_outlined,
+                                label: 'Completed At',
+                                value: completedStr,
+                              ),
+                          ],
+                        ),
                       ),
-                      child: Column(
-                        children: [
-                          if (distStr.isNotEmpty) ...[
-                            _buildSummaryItem(
-                              icon: Icons.straighten_rounded,
-                              label: 'Actual Distance',
-                              value: distStr,
-                            ),
-                            const Divider(height: 14, thickness: 0.5),
-                          ],
-                          if (durationStr.isNotEmpty) ...[
-                            _buildSummaryItem(
-                              icon: Icons.timer_outlined,
-                              label: 'Trip Duration',
-                              value: durationStr,
-                            ),
-                            const Divider(height: 14, thickness: 0.5),
-                          ],
-                          if (startedStr.isNotEmpty) ...[
-                            _buildSummaryItem(
-                              icon: Icons.play_arrow_outlined,
-                              label: 'Started At',
-                              value: startedStr,
-                            ),
-                            const Divider(height: 14, thickness: 0.5),
-                          ],
-                          if (completedStr.isNotEmpty) ...[
-                            _buildSummaryItem(
-                              icon: Icons.flag_outlined,
-                              label: 'Completed At',
-                              value: completedStr,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
+                      const SizedBox(height: 18),
+                    ],
 
                     // View in Completed Bookings button
                     SizedBox(
                       width: double.infinity,
+                      height: 50,
                       child: ElevatedButton(
                         onPressed: () {
-                          Navigator.of(dialogCtx).pop();
-                          context.read<TripBloc>().add(
+                          Navigator.of(sheetCtx).pop();
+                          tripBloc.add(
                             const DismissTripCompletionDialogEvent(),
                           );
-                          context.read<TripBloc>().add(
+                          tripBloc.add(
                             const FilterTripsEvent('Completed'),
                           );
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF10B981),
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(14),
                           ),
                           elevation: 0,
                         ),
@@ -492,25 +607,23 @@ class _TripViewState extends State<_TripView> {
                           'View in Completed Bookings',
                           style: TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
                     ),
                     const SizedBox(height: 8),
-
-                    // Close button
                     SizedBox(
                       width: double.infinity,
                       child: TextButton(
                         onPressed: () {
-                          Navigator.of(dialogCtx).pop();
-                          context.read<TripBloc>().add(
+                          Navigator.of(sheetCtx).pop();
+                          tripBloc.add(
                             const DismissTripCompletionDialogEvent(),
                           );
                         },
                         style: TextButton.styleFrom(
-                          foregroundColor: Colors.grey.shade700,
+                          foregroundColor: Colors.grey.shade600,
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
                         child: const Text(
@@ -863,6 +976,8 @@ class _TripCardWidget extends StatefulWidget {
 }
 
 class _TripCardWidgetState extends State<_TripCardWidget> {
+  bool _isPreparingStart = false;
+
   Future<void> _callCustomer(BuildContext context, String rawPhone) async {
     final phone = rawPhone.trim();
     if (phone.isEmpty) {
@@ -949,7 +1064,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
     }
   }
 
-  void _onStartTripPressed() {
+  Future<void> _onStartTripPressed() async {
     final otp = _otpControllers.map((c) => c.text.trim()).join();
     if (otp.length < 4) {
       setState(() {
@@ -966,7 +1081,35 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
 
     setState(() {
       _otpError = null;
+      _isPreparingStart = true;
     });
+
+    XFile? selfieFile;
+    try {
+      selfieFile = await ImagePicker().pickImage(
+        source: ImageSource.camera,
+        preferredCameraDevice: CameraDevice.front,
+        imageQuality: 75,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isPreparingStart = false;
+        _otpError = 'Unable to open camera for selfie: $e';
+      });
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _isPreparingStart = false;
+    });
+    if (selfieFile == null) {
+      setState(() {
+        _otpError = 'Selfie capture is required before starting the trip';
+      });
+      return;
+    }
 
     final bookingId = widget.trip.bookingId.isNotEmpty
         ? widget.trip.bookingId
@@ -977,6 +1120,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
         bookingId: bookingId,
         action: 'start',
         otp: otp,
+        selfiePath: selfieFile.path,
         token: widget.driverToken,
       ),
     );
@@ -1006,9 +1150,16 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
     final trip = widget.trip;
     final state = widget.state;
     final bookingId = trip.bookingId.isNotEmpty ? trip.bookingId : trip.id;
-    final isUpdatingThisTrip = state.updatingBookingId == bookingId;
     final isArrived = trip.isDriverArrived;
     final isTripStarted = trip.isTripStarted;
+    final String currentAction = isTripStarted
+        ? 'end'
+        : (isArrived ? 'start' : 'reached');
+    final isUpdatingThisTrip =
+        (state.updatingBookingId == bookingId &&
+            (state.updatingAction == null ||
+                state.updatingAction == currentAction)) ||
+        (currentAction == 'start' && _isPreparingStart);
     final isUpcoming = trip.status == 'Upcoming';
     final isCompleted = trip.status == 'Completed';
     final isCancelled = trip.status == 'Cancelled';
@@ -1917,63 +2068,100 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                     if (isUpcoming) ...[
                       Expanded(
                         flex: 3,
-                        child: ElevatedButton.icon(
-                          onPressed: isUpdatingThisTrip
-                              ? null
-                              : () {
-                                  if (isTripStarted) {
-                                    _onEndTripPressed();
-                                  } else if (isArrived) {
-                                    _onStartTripPressed();
-                                  } else {
-                                    // Call API to mark status as reached via BLoC
-                                    context.read<TripBloc>().add(
-                                      UpdateTripStatusEvent(
-                                        bookingId: bookingId,
-                                        action: 'reached',
-                                        token: widget.driverToken,
-                                      ),
-                                    );
-                                  }
-                                },
-                          icon: isUpdatingThisTrip
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.white,
-                                    ),
-                                  ),
-                                )
-                              : Icon(
-                                  isTripStarted
-                                      ? Icons.stop_circle_rounded
-                                      : (isArrived
-                                            ? Icons.play_arrow_rounded
-                                            : Icons.navigation_rounded),
-                                  size: 18,
-                                ),
-                          label: Text(
-                            isTripStarted
-                                ? 'End'
-                                : (isArrived ? 'Start' : 'Reached'),
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: isTripStarted
+                        child: BlocBuilder<TripBloc, TripState>(
+                          builder: (context, liveState) {
+                            final bool isLoadingThisButton =
+                                (liveState.updatingBookingId == bookingId &&
+                                    (liveState.updatingAction == null ||
+                                        liveState.updatingAction ==
+                                            currentAction)) ||
+                                (currentAction == 'start' &&
+                                    _isPreparingStart);
+
+                            final Color activeBgColor = isTripStarted
                                 ? const Color(0xFFEF4444)
                                 : (isArrived
                                       ? const Color(0xFF10B981)
-                                      : AppColors.primary),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            elevation: 0,
-                          ),
+                                      : AppColors.primary);
+
+                            final Color indicatorColor =
+                                (!isTripStarted && !isArrived)
+                                ? const Color(0xFF0F172A)
+                                : Colors.white;
+
+                            return ElevatedButton(
+                              onPressed: isLoadingThisButton
+                                  ? null
+                                  : () {
+                                      if (isTripStarted) {
+                                        _onEndTripPressed();
+                                      } else if (isArrived) {
+                                        _onStartTripPressed();
+                                      } else {
+                                        // Call API to mark status as reached via BLoC
+                                        context.read<TripBloc>().add(
+                                          UpdateTripStatusEvent(
+                                            bookingId: bookingId,
+                                            action: 'reached',
+                                            token: widget.driverToken,
+                                          ),
+                                        );
+                                      }
+                                    },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: activeBgColor,
+                                foregroundColor: Colors.white,
+                                disabledBackgroundColor: activeBgColor
+                                    .withValues(alpha: 0.78),
+                                disabledForegroundColor: indicatorColor,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                elevation: 0,
+                              ),
+                              child: isLoadingThisButton
+                                  ? SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.4,
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                              indicatorColor,
+                                            ),
+                                      ),
+                                    )
+                                  : Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          isTripStarted
+                                              ? Icons.stop_circle_rounded
+                                              : (isArrived
+                                                    ? Icons.play_arrow_rounded
+                                                    : Icons.navigation_rounded),
+                                          size: 18,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          isTripStarted
+                                              ? 'End'
+                                              : (isArrived
+                                                    ? 'Start'
+                                                    : 'Reached'),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                            );
+                          },
                         ),
                       ),
                       const SizedBox(width: 10),

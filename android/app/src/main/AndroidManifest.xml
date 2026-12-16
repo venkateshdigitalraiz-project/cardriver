@@ -62,7 +62,7 @@
             
         <meta-data 
             android:name="com.google.android.geo.API_KEY" 
-            android:value="AIzaSyBpCA99uGvcf267xPpDxv1dWsFkOqB3RYU"/>
+            android:value="AIzaSyDvjufL6vVnwEuCwfwOigSjZXBHL6VbFJc"/>
 
         <!-- Firebase Cloud Messaging default channel -->
         <meta-data

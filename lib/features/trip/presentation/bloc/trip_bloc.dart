@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:developer';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:geolocator/geolocator.dart';
 import '../../../../core/services/socket_service.dart';
 import '../../data/datasources/trip_remote_data_source.dart';
+import '../../domain/entities/check_radius_result.dart';
 import '../../domain/entities/trip_entity.dart';
 import '../../domain/entities/trip_status_update_result.dart';
 import '../../domain/repositories/trip_repository.dart';
+import '../../domain/usecases/check_trip_radius_usecase.dart';
 import '../../domain/usecases/get_driver_bookings_usecase.dart';
 import '../../domain/usecases/update_trip_status_usecase.dart';
 import 'trip_event.dart';
@@ -14,6 +17,7 @@ import 'trip_state.dart';
 class TripBloc extends Bloc<TripEvent, TripState> {
   final GetDriverBookingsUseCase? getDriverBookingsUseCase;
   final UpdateTripStatusUseCase? updateTripStatusUseCase;
+  final CheckTripRadiusUseCase? checkTripRadiusUseCase;
   final TripRepository? tripRepository;
   final TripRemoteDataSource _remoteDataSource;
   final SocketService _socketService;
@@ -23,10 +27,14 @@ class TripBloc extends Bloc<TripEvent, TripState> {
   StreamSubscription<dynamic>? _rideNewAvailableSubscription;
   StreamSubscription<dynamic>? _tripUpdatedSubscription;
   DateTime? _lastSocketRefresh;
+  Timer? _checkRadiusTimer;
+  bool _isCheckingRadius = false;
+  final Set<String> _radiusAlertedBookings = <String>{};
 
   TripBloc({
     this.getDriverBookingsUseCase,
     this.updateTripStatusUseCase,
+    this.checkTripRadiusUseCase,
     this.tripRepository,
     TripRemoteDataSource? remoteDataSource,
     SocketService? socketService,
@@ -40,6 +48,8 @@ class TripBloc extends Bloc<TripEvent, TripState> {
     on<SearchTripsEvent>(_onSearchTrips);
     on<UpdateTripStatusEvent>(_onUpdateTripStatus);
     on<DismissTripCompletionDialogEvent>(_onDismissTripCompletionDialog);
+    on<RadiusCrossedEvent>(_onRadiusCrossed);
+    on<DismissRadiusAlertEvent>(_onDismissRadiusAlert);
 
     _connectedSubscription = _socketService.onConnected.listen((_) {
       _triggerSilentRefresh();
@@ -68,10 +78,92 @@ class TripBloc extends Bloc<TripEvent, TripState> {
 
   @override
   Future<void> close() async {
+    _stopCheckRadiusPolling();
     await _connectedSubscription?.cancel();
     await _rideNewAvailableSubscription?.cancel();
     await _tripUpdatedSubscription?.cancel();
     return super.close();
+  }
+
+  void _startCheckRadiusPolling({
+    required String bookingId,
+    String? token,
+  }) {
+    _stopCheckRadiusPolling();
+    _executeCheckRadius(bookingId: bookingId, token: token);
+    _checkRadiusTimer = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => _executeCheckRadius(bookingId: bookingId, token: token),
+    );
+  }
+
+  void _stopCheckRadiusPolling() {
+    _checkRadiusTimer?.cancel();
+    _checkRadiusTimer = null;
+  }
+
+  void _onRadiusCrossed(
+    RadiusCrossedEvent event,
+    Emitter<TripState> emit,
+  ) {
+    emit(state.copyWith(radiusAlertResult: event.result));
+  }
+
+  void _onDismissRadiusAlert(
+    DismissRadiusAlertEvent event,
+    Emitter<TripState> emit,
+  ) {
+    emit(state.copyWith(clearRadiusAlert: true));
+  }
+
+  Future<void> _executeCheckRadius({
+    required String bookingId,
+    String? token,
+  }) async {
+    if (isClosed || _isCheckingRadius) return;
+    _isCheckingRadius = true;
+    try {
+      final coords = await _resolveCurrentCoordinates();
+      if (coords.latitude == null || coords.longitude == null) return;
+
+      CheckRadiusResult? result;
+      if (checkTripRadiusUseCase != null) {
+        result = await checkTripRadiusUseCase!(
+          CheckTripRadiusParams(
+            bookingId: bookingId,
+            latitude: coords.latitude!,
+            longitude: coords.longitude!,
+            token: token,
+          ),
+        );
+      } else if (tripRepository != null) {
+        result = await tripRepository!.checkRadius(
+          bookingId: bookingId,
+          latitude: coords.latitude!,
+          longitude: coords.longitude!,
+          token: token,
+        );
+      } else {
+        result = await _remoteDataSource.checkRadius(
+          bookingId: bookingId,
+          latitude: coords.latitude!,
+          longitude: coords.longitude!,
+          token: token,
+        );
+      }
+
+      if (result != null &&
+          result.crossedRadius &&
+          !_radiusAlertedBookings.contains(bookingId) &&
+          !isClosed) {
+        _radiusAlertedBookings.add(bookingId);
+        add(RadiusCrossedEvent(result));
+      }
+    } catch (e) {
+      log('⚠️ [TripBloc] check-radius tick error: $e');
+    } finally {
+      _isCheckingRadius = false;
+    }
   }
 
   Future<void> _onLoadTrips(
@@ -231,6 +323,46 @@ class TripBloc extends Bloc<TripEvent, TripState> {
     return result;
   }
 
+  Future<({double? latitude, double? longitude})> _resolveCurrentCoordinates({
+    double? providedLat,
+    double? providedLng,
+  }) async {
+    if (providedLat != null && providedLng != null) {
+      return (latitude: providedLat, longitude: providedLng);
+    }
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        final lastKnown = await Geolocator.getLastKnownPosition();
+        return (latitude: lastKnown?.latitude, longitude: lastKnown?.longitude);
+      }
+
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        final lastKnown = await Geolocator.getLastKnownPosition();
+        return (latitude: lastKnown?.latitude, longitude: lastKnown?.longitude);
+      }
+
+      final pos = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+        timeLimit: const Duration(seconds: 4),
+      );
+      return (latitude: pos.latitude, longitude: pos.longitude);
+    } catch (e) {
+      log('⚠️ [TripBloc] Unable to fetch current GPS, falling back to last known: $e');
+      try {
+        final lastKnown = await Geolocator.getLastKnownPosition();
+        return (latitude: lastKnown?.latitude, longitude: lastKnown?.longitude);
+      } catch (_) {
+        return (latitude: null, longitude: null);
+      }
+    }
+  }
+
   Future<void> _onUpdateTripStatus(
     UpdateTripStatusEvent event,
     Emitter<TripState> emit,
@@ -238,12 +370,20 @@ class TripBloc extends Bloc<TripEvent, TripState> {
     emit(
       state.copyWith(
         updatingBookingId: event.bookingId,
+        updatingAction: event.action,
         clearStatusMessages: true,
       ),
     );
 
     try {
       final token = event.token ?? driverToken;
+      if (event.action == 'end') {
+        _stopCheckRadiusPolling();
+      }
+      final coords = await _resolveCurrentCoordinates(
+        providedLat: event.latitude,
+        providedLng: event.longitude,
+      );
       TripStatusUpdateResult result;
       if (updateTripStatusUseCase != null) {
         result = await updateTripStatusUseCase!(
@@ -252,6 +392,9 @@ class TripBloc extends Bloc<TripEvent, TripState> {
             action: event.action,
             otp: event.otp,
             actualDistance: event.actualDistance,
+            latitude: coords.latitude,
+            longitude: coords.longitude,
+            selfiePath: event.selfiePath,
             token: token,
           ),
         );
@@ -261,6 +404,9 @@ class TripBloc extends Bloc<TripEvent, TripState> {
           action: event.action,
           otp: event.otp,
           actualDistance: event.actualDistance,
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          selfiePath: event.selfiePath,
           token: token,
         );
       } else {
@@ -269,6 +415,9 @@ class TripBloc extends Bloc<TripEvent, TripState> {
           action: event.action,
           otp: event.otp,
           actualDistance: event.actualDistance,
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          selfiePath: event.selfiePath,
           token: token,
         );
       }
@@ -278,6 +427,12 @@ class TripBloc extends Bloc<TripEvent, TripState> {
           : (event.action == 'start'
               ? 'trip_started'
               : (event.action == 'end' ? 'trip_completed' : 'driver_arrived'));
+
+      if (event.action == 'end') {
+        _stopCheckRadiusPolling();
+      } else {
+        _startCheckRadiusPolling(bookingId: event.bookingId, token: token);
+      }
 
       // Update the target trip at that index position without altering other items
       final updatedTrips = state.trips.map((trip) {

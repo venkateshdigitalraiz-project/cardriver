@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../domain/entities/check_radius_result.dart';
 
 abstract class TripEvent extends Equatable {
   const TripEvent();
@@ -49,6 +50,9 @@ class UpdateTripStatusEvent extends TripEvent {
   final String action;
   final String? otp;
   final double? actualDistance;
+  final double? latitude;
+  final double? longitude;
+  final String? selfiePath;
   final String? token;
 
   const UpdateTripStatusEvent({
@@ -56,15 +60,43 @@ class UpdateTripStatusEvent extends TripEvent {
     required this.action,
     this.otp,
     this.actualDistance,
+    this.latitude,
+    this.longitude,
+    this.selfiePath,
     this.token,
   });
 
   @override
-  List<Object?> get props => [bookingId, action, otp, actualDistance, token];
+  List<Object?> get props => [
+    bookingId,
+    action,
+    otp,
+    actualDistance,
+    latitude,
+    longitude,
+    selfiePath,
+    token,
+  ];
 }
 
 class DismissTripCompletionDialogEvent extends TripEvent {
   const DismissTripCompletionDialogEvent();
+
+  @override
+  List<Object?> get props => [];
+}
+
+class RadiusCrossedEvent extends TripEvent {
+  final CheckRadiusResult result;
+
+  const RadiusCrossedEvent(this.result);
+
+  @override
+  List<Object?> get props => [result];
+}
+
+class DismissRadiusAlertEvent extends TripEvent {
+  const DismissRadiusAlertEvent();
 
   @override
   List<Object?> get props => [];

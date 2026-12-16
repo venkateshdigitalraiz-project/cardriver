@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../domain/entities/check_radius_result.dart';
 import '../../domain/entities/trip_entity.dart';
 import '../../domain/entities/trip_status_update_result.dart';
 
@@ -11,9 +12,11 @@ class TripState extends Equatable {
   final String searchQuery;
   final String? errorMessage;
   final String? updatingBookingId;
+  final String? updatingAction;
   final String? statusSuccessMessage;
   final String? statusErrorMessage;
   final TripStatusUpdateResult? lastCompletedTripResult;
+  final CheckRadiusResult? radiusAlertResult;
 
   const TripState({
     this.isLoading = false,
@@ -24,9 +27,11 @@ class TripState extends Equatable {
     this.searchQuery = '',
     this.errorMessage,
     this.updatingBookingId,
+    this.updatingAction,
     this.statusSuccessMessage,
     this.statusErrorMessage,
     this.lastCompletedTripResult,
+    this.radiusAlertResult,
   });
 
   // Category counts
@@ -45,12 +50,15 @@ class TripState extends Equatable {
     String? errorMessage,
     bool clearError = false,
     String? updatingBookingId,
+    String? updatingAction,
     bool clearUpdatingBookingId = false,
     String? statusSuccessMessage,
     String? statusErrorMessage,
     bool clearStatusMessages = false,
     TripStatusUpdateResult? lastCompletedTripResult,
     bool clearLastCompletedTripResult = false,
+    CheckRadiusResult? radiusAlertResult,
+    bool clearRadiusAlert = false,
   }) {
     return TripState(
       isLoading: isLoading ?? this.isLoading,
@@ -63,6 +71,9 @@ class TripState extends Equatable {
       updatingBookingId: clearUpdatingBookingId
           ? null
           : (updatingBookingId ?? this.updatingBookingId),
+      updatingAction: clearUpdatingBookingId
+          ? null
+          : (updatingAction ?? this.updatingAction),
       statusSuccessMessage: clearStatusMessages
           ? null
           : (statusSuccessMessage ?? this.statusSuccessMessage),
@@ -72,6 +83,9 @@ class TripState extends Equatable {
       lastCompletedTripResult: clearLastCompletedTripResult
           ? null
           : (lastCompletedTripResult ?? this.lastCompletedTripResult),
+      radiusAlertResult: clearRadiusAlert
+          ? null
+          : (radiusAlertResult ?? this.radiusAlertResult),
     );
   }
 
@@ -85,8 +99,10 @@ class TripState extends Equatable {
         searchQuery,
         errorMessage,
         updatingBookingId,
+        updatingAction,
         statusSuccessMessage,
         statusErrorMessage,
         lastCompletedTripResult,
+        radiusAlertResult,
       ];
 }

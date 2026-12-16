@@ -60,7 +60,7 @@ class LocationAutocompleteService {
   final http.Client _client;
 
   /// Default API key configured for Google Places across the project
-  static const String defaultApiKey = ApiEndpoints.googleApiKey;
+  static String get defaultApiKey => ApiEndpoints.googleApiKey;
 
   LocationAutocompleteService({String? apiKey, http.Client? client})
     : apiKey = (apiKey != null && apiKey.isNotEmpty) ? apiKey : defaultApiKey,

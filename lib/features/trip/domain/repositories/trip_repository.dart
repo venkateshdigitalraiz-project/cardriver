@@ -1,3 +1,4 @@
+import '../entities/check_radius_result.dart';
 import '../entities/trip_entity.dart';
 import '../entities/trip_status_update_result.dart';
 
@@ -17,6 +18,17 @@ abstract class TripRepository {
     required String action,
     String? otp,
     double? actualDistance,
+    double? latitude,
+    double? longitude,
+    String? selfiePath,
+    String? token,
+  });
+
+  /// Checks driver radius via POST /api/driver/bookings/check-radius
+  Future<CheckRadiusResult?> checkRadius({
+    required String bookingId,
+    required double latitude,
+    required double longitude,
     String? token,
   });
 }
