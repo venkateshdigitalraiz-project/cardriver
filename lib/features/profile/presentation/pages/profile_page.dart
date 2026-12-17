@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/style/app_colors.dart';
 import '../../../../injection_container.dart';
 import '../bloc/profile_bloc.dart';
 import '../bloc/profile_event.dart';
@@ -120,14 +121,14 @@ class _ProfileView extends StatelessWidget {
             : false;
 
         return Container(
-          color: const Color(0xFF0066FF), // Dark blue background for header
+          color: AppColors.darkSurface,
           child: RefreshIndicator(
             onRefresh: () async {
               context.read<ProfileBloc>().add(
                 RefreshProfileEvent(token: driverToken),
               );
             },
-            color: const Color(0xFF0066FF),
+            color: AppColors.primary,
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               child: Column(
@@ -190,20 +191,20 @@ class _ProfileView extends StatelessWidget {
                                 Container(
                                   padding: const EdgeInsets.all(3),
                                   decoration: const BoxDecoration(
-                                    color: Colors.white,
+                                    color: AppColors.primary,
                                     shape: BoxShape.circle,
                                   ),
                                   child: CircleAvatar(
                                     radius: 30,
-                                    backgroundColor: const Color(0xFFE2E8F0),
+                                    backgroundColor: AppColors.lightInputFill,
                                     backgroundImage: avatarUrl.isNotEmpty
                                         ? NetworkImage(avatarUrl)
                                         : null,
                                     child: avatarUrl.isEmpty
                                         ? const Icon(
                                             Icons.person_rounded,
-                                            size: 42,
-                                            color: Color(0xFF1E3A8A),
+                                            size: 36,
+                                            color: AppColors.primaryDark,
                                           )
                                         : null,
                                   ),
@@ -348,7 +349,7 @@ class _ProfileView extends StatelessWidget {
                                               ),
                                           leading: Icon(
                                             item.icon,
-                                            color: const Color(0xFF0066FF),
+                                            color: AppColors.primaryDark,
                                           ),
                                           title: Text(
                                             item.title,
@@ -550,8 +551,7 @@ class _ProfileView extends StatelessWidget {
                             _buildActionCard(
                               Icons.description_rounded,
                               'Terms &\nConditions',
-                              Colors.blue,
-
+                              AppColors.primaryDark,
                               onTap: () {
                                 context.push(
                                   AppRoutes.legal,
@@ -931,7 +931,7 @@ class _ProfileView extends StatelessWidget {
   Widget _buildActionCard(
     IconData icon,
     String label,
-    MaterialColor color, {
+    Color color, {
     VoidCallback? onTap,
   }) {
     return GestureDetector(
@@ -951,7 +951,7 @@ class _ProfileView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: color.shade50,
+                color: color.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, color: color, size: 20),
