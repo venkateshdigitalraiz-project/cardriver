@@ -49,14 +49,17 @@ class DriverProfileModel extends DriverProfileEntity {
           .toList();
     }
 
-    final hasSubVal = json['hasSubscription'];
+    final hasSubVal =
+        json['hasActiveSub'] ??
+        json['hasSubscription'] ??
+        json['hasActiveSubscription'];
     bool parsedHasSub = false;
     if (hasSubVal is bool) {
       parsedHasSub = hasSubVal;
     } else if (hasSubVal != null) {
       parsedHasSub = hasSubVal.toString().toLowerCase() == 'true';
     } else if (parsedActiveSub != null) {
-      parsedHasSub = true;
+      parsedHasSub = parsedActiveSub.isActive;
     }
 
     final topLicense = (json['licenseNumber'] ?? '').toString().trim();

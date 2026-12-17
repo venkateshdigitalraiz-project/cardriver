@@ -33,9 +33,7 @@ class CustomerModel extends CustomerEntity {
       name: computedName,
       email: json['email'] as String? ?? '',
       phone: json['phone'] as String? ?? '',
-      avatarUrl:
-          json['avatarUrl'] as String? ??
-          'https://i.pravatar.cc/300?u=customer',
+      avatarUrl: json['avatarUrl'] as String? ?? '',
       rating: (json['rating'] as num?)?.toDouble() ?? 5.0,
       totalRides: json['totalRides'] as int? ?? 0,
       preferredPayment: _paymentFromString(

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../injection_container.dart';
 import '../bloc/profile_bloc.dart';
@@ -12,7 +13,6 @@ import '../bloc/profile_state.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../legal/presentation/pages/legal_page.dart';
-import '../../../rating/presentation/pages/rating_page.dart';
 
 class ProfilePage extends StatelessWidget {
   final String userName;
@@ -175,35 +175,51 @@ class _ProfileView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Avatar with Camera icon
-                        Stack(
-                          alignment: Alignment.bottomRight,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(3),
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const CircleAvatar(
-                                radius: 40,
-                                backgroundImage: NetworkImage(
-                                  'https://randomuser.me/api/portraits/men/32.jpg',
+                        Builder(
+                          builder: (context) {
+                            final rawSelfie = profile?.documents?.selfie ?? '';
+                            final avatarUrl = ApiEndpoints.resolveImageUrl(
+                              rawSelfie,
+                            );
+                            return Stack(
+                              alignment: Alignment.bottomRight,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: const BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: CircleAvatar(
+                                    radius: 40,
+                                    backgroundColor: const Color(0xFFE2E8F0),
+                                    backgroundImage: avatarUrl.isNotEmpty
+                                        ? NetworkImage(avatarUrl)
+                                        : null,
+                                    child: avatarUrl.isEmpty
+                                        ? const Icon(
+                                            Icons.person_rounded,
+                                            size: 42,
+                                            color: Color(0xFF1E3A8A),
+                                          )
+                                        : null,
+                                  ),
                                 ),
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF10B981), // Green
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.camera_alt,
-                                color: Colors.white,
-                                size: 14,
-                              ),
-                            ),
-                          ],
+                                Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFF10B981), // Green
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.camera_alt,
+                                    color: Colors.white,
+                                    size: 14,
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
                         ),
                         const SizedBox(width: 16),
                         Expanded(
@@ -294,11 +310,14 @@ class _ProfileView extends StatelessWidget {
                         // Menu List (BlocBuilder)
                         BlocBuilder<ProfileBloc, ProfileState>(
                           builder: (context, menuState) {
-                            final items = (menuState is ProfileLoaded)
+                            final rawItems = (menuState is ProfileLoaded)
                                 ? menuState.menuItems
                                 : (state is ProfileLoaded)
                                 ? state.menuItems
                                 : const [];
+                            final items = rawItems
+                                .where((item) => item.title != 'Review')
+                                .toList();
 
                             if (items.isNotEmpty) {
                               return Column(
@@ -347,20 +366,7 @@ class _ProfileView extends StatelessWidget {
                                             color: Colors.grey,
                                           ),
                                           onTap: () {
-                                            if (item.title == 'Review') {
-                                              context.push(
-                                                AppRoutes.rateTrip,
-                                                extra: RatingPageArgs(
-                                                  bookingId: '',
-                                                  customerName: 'Customer',
-                                                  pickupAddress: 'Recent Ride',
-                                                  dropAddress: '',
-                                                  totalFare: '',
-                                                  driverToken: driverToken,
-                                                ),
-                                              );
-                                            } else if (item.title ==
-                                                'Refer & Earn') {
+                                            if (item.title == 'Refer & Earn') {
                                               context.push(
                                                 AppRoutes.referAndEarn,
                                                 extra: driverToken,
@@ -542,12 +548,12 @@ class _ProfileView extends StatelessWidget {
                               Icons.description_rounded,
                               'Terms &\nConditions',
                               Colors.blue,
-                              
+
                               onTap: () {
-                                 context.push(
-                                                AppRoutes.legal,
-                                                extra: LegalPageType.terms,
-                                              );
+                                context.push(
+                                  AppRoutes.legal,
+                                  extra: LegalPageType.terms,
+                                );
                               },
                             ),
                             _buildActionCard(
@@ -555,10 +561,10 @@ class _ProfileView extends StatelessWidget {
                               'Privacy\nPolicy',
                               Colors.purple,
                               onTap: () {
-                                 context.push(
-                                                AppRoutes.legal,
-                                                extra: LegalPageType.privacy,
-                                              );
+                                context.push(
+                                  AppRoutes.legal,
+                                  extra: LegalPageType.privacy,
+                                );
                               },
                             ),
                             _buildActionCard(

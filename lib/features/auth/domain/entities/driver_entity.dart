@@ -27,6 +27,7 @@ class DriverEntity extends Equatable {
   final String? passportPath;
   final String? profilePicPath;
   final String? driverId;
+  final bool isRegistered;
 
   const DriverEntity({
     required this.id,
@@ -52,6 +53,7 @@ class DriverEntity extends Equatable {
     this.passportPath,
     this.profilePicPath,
     this.driverId,
+    this.isRegistered = true,
   });
 
   DriverEntity copyWith({

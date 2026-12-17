@@ -199,6 +199,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           otp: event.otp,
         ),
       );
+      if (!driver.isRegistered) {
+        emit(
+          state.copyWith(
+            status: AuthStatus.registrationRequired,
+            driver: driver,
+          ),
+        );
+        return;
+      }
+
       // Connect socket using the token received from the API safely.
       if (driver.token.isNotEmpty) {
         try {

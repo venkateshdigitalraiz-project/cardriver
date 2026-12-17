@@ -23,7 +23,11 @@ class RegisterPage extends StatefulWidget {
 }
 
 class _RegisterPageState extends State<RegisterPage> {
-  final _formKey = GlobalKey<FormState>();
+  final _pageController = PageController();
+  final _step1FormKey = GlobalKey<FormState>();
+  final _step2FormKey = GlobalKey<FormState>();
+  final _step3FormKey = GlobalKey<FormState>();
+  int _currentStep = 0;
 
   // Personal Controllers
   final _firstNameController = TextEditingController();
@@ -39,6 +43,13 @@ class _RegisterPageState extends State<RegisterPage> {
   final _panController = TextEditingController();
   final _pvcController = TextEditingController();
 
+  // Bank & Payout Controllers
+  final _bankNameController = TextEditingController();
+  final _accountHolderNameController = TextEditingController();
+  final _accountNumberController = TextEditingController();
+  final _ifscCodeController = TextEditingController();
+  final _upiIdController = TextEditingController();
+
   // Attached Document Files
   File? _profilePicFile;
   File? _aadharFrontFile;
@@ -52,7 +63,17 @@ class _RegisterPageState extends State<RegisterPage> {
   bool _termsAgreed = true;
 
   @override
+  void initState() {
+    super.initState();
+    final verifiedPhone = context.read<AuthBloc>().state.driver?.phone ?? '';
+    if (verifiedPhone.isNotEmpty && _phoneController.text.isEmpty) {
+      _phoneController.text = verifiedPhone;
+    }
+  }
+
+  @override
   void dispose() {
+    _pageController.dispose();
     _firstNameController.dispose();
     _lastNameController.dispose();
     _phoneController.dispose();
@@ -63,6 +84,11 @@ class _RegisterPageState extends State<RegisterPage> {
     _aadharController.dispose();
     _panController.dispose();
     _pvcController.dispose();
+    _bankNameController.dispose();
+    _accountHolderNameController.dispose();
+    _accountNumberController.dispose();
+    _ifscCodeController.dispose();
+    _upiIdController.dispose();
     super.dispose();
   }
 
@@ -92,12 +118,130 @@ class _RegisterPageState extends State<RegisterPage> {
       selfie: _profilePicFile?.path,
       passport: _pvcFile?.path,
       pvc: _pvcFile?.path,
+      bankName: _bankNameController.text.trim(),
+      accountHolderName: _accountHolderNameController.text.trim(),
+      accountNumber: _accountNumberController.text.trim(),
+      ifscCode: _ifscCodeController.text.trim().toUpperCase(),
+      upiId: _upiIdController.text.trim(),
       //  password: _passwordController.text,
     );
   }
 
   /// Request body map representation for inspection, logging, or debugging matching the cURL spec
   Map<String, dynamic> get apiRequestBody => _buildApiRequestBody().toMap();
+
+  bool _validatePersonalStep() {
+    final isStepValid = _step1FormKey.currentState?.validate() ?? true;
+
+    final firstNameErr = InputValidators.validateFirstName(
+      _firstNameController.text,
+    );
+    if (firstNameErr != null) {
+      AppSnackBar.showError(context, firstNameErr);
+      return false;
+    }
+
+    final lastNameErr = InputValidators.validateLastName(
+      _lastNameController.text,
+    );
+    if (lastNameErr != null) {
+      AppSnackBar.showError(context, lastNameErr);
+      return false;
+    }
+
+    final phoneErr = InputValidators.validatePhone(_phoneController.text);
+    if (phoneErr != null) {
+      AppSnackBar.showError(context, phoneErr);
+      return false;
+    }
+
+    final emailErr = InputValidators.validateEmail(_emailController.text);
+    if (emailErr != null) {
+      AppSnackBar.showError(context, emailErr);
+      return false;
+    }
+
+    final addressErr = InputValidators.validateAddress(_addressController.text);
+    if (addressErr != null) {
+      AppSnackBar.showError(context, addressErr);
+      return false;
+    }
+
+    if (!isStepValid) {
+      AppSnackBar.showError(
+        context,
+        'Please fill in all personal details accurately.',
+      );
+      return false;
+    }
+    return true;
+  }
+
+  bool _validateDocumentsStep() {
+    final isStepValid = _step2FormKey.currentState?.validate() ?? true;
+
+    final licenseErr = InputValidators.validateLicenseNumber(
+      _licenseNumberController.text,
+    );
+    if (licenseErr != null) {
+      AppSnackBar.showError(context, licenseErr);
+      return false;
+    }
+
+    final aadharErr = InputValidators.validateAadhar(_aadharController.text);
+    if (aadharErr != null) {
+      AppSnackBar.showError(context, aadharErr);
+      return false;
+    }
+
+    final pvcErr = InputValidators.validatePvc(
+      _pvcController.text,
+      isRequired: true,
+    );
+    if (pvcErr != null) {
+      AppSnackBar.showError(context, pvcErr);
+      return false;
+    }
+
+    if (!isStepValid) {
+      AppSnackBar.showError(
+        context,
+        'Please fill in all required legal & document fields.',
+      );
+      return false;
+    }
+    return true;
+  }
+
+  void _goToPage(int pageIndex) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _currentStep = pageIndex;
+    });
+    _pageController.animateToPage(
+      pageIndex,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _onNextStep() {
+    if (_currentStep == 0) {
+      if (_validatePersonalStep()) {
+        _goToPage(1);
+      }
+    } else if (_currentStep == 1) {
+      if (_validateDocumentsStep()) {
+        _goToPage(2);
+      }
+    }
+  }
+
+  void _onPreviousStep() {
+    if (_currentStep > 0) {
+      _goToPage(_currentStep - 1);
+    }
+  }
 
   void _onRegisterSubmit() {
     if (context.read<AuthBloc>().state.isLoading) return;
@@ -109,88 +253,21 @@ class _RegisterPageState extends State<RegisterPage> {
       return;
     }
 
-    // Trigger form validation to highlight errors on screen
-    final isFormValid = _formKey.currentState?.validate() ?? false;
-
-    // Explicit validation check in sequence for clear feedback
-    final firstNameErr = InputValidators.validateFirstName(
-      _firstNameController.text,
-    );
-    if (firstNameErr != null) {
-      AppSnackBar.showError(context, firstNameErr);
+    if (!_validatePersonalStep()) {
+      _goToPage(0);
       return;
     }
 
-    final lastNameErr = InputValidators.validateLastName(
-      _lastNameController.text,
-    );
-    if (lastNameErr != null) {
-      AppSnackBar.showError(context, lastNameErr);
+    if (!_validateDocumentsStep()) {
+      _goToPage(1);
       return;
     }
 
-    final emailErr = InputValidators.validateEmail(_emailController.text);
-    if (emailErr != null) {
-      AppSnackBar.showError(context, emailErr);
-      return;
-    }
-
-    final phoneErr = InputValidators.validatePhone(_phoneController.text);
-    if (phoneErr != null) {
-      AppSnackBar.showError(context, phoneErr);
-      return;
-    }
-
-    // final passwordErr = InputValidators.validatePassword(
-    //   //  _passwordController.text,
-    // );
-    // if (passwordErr != null) {
-    //   AppSnackBar.showError(context, passwordErr);
-    //   return;
-    // }
-
-    final addressErr = InputValidators.validateAddress(_addressController.text);
-    if (addressErr != null) {
-      AppSnackBar.showError(context, addressErr);
-      return;
-    }
-
-    final licenseErr = InputValidators.validateLicenseNumber(
-      _licenseNumberController.text,
-    );
-    if (licenseErr != null) {
-      AppSnackBar.showError(context, licenseErr);
-      return;
-    }
-
-    final aadharErr = InputValidators.validateAadhar(_aadharController.text);
-    if (aadharErr != null) {
-      AppSnackBar.showError(context, aadharErr);
-      return;
-    }
-
-    final panErr = InputValidators.validatePan(
-      _panController.text,
-      isRequired: true,
-    );
-    if (panErr != null) {
-      AppSnackBar.showError(context, panErr);
-      return;
-    }
-
-    final pvcErr = InputValidators.validatePvc(
-      _pvcController.text,
-      isRequired: true,
-    );
-    if (pvcErr != null) {
-      AppSnackBar.showError(context, pvcErr);
-      return;
-    }
-
-    if (!isFormValid) {
+    final isStep3Valid = _step3FormKey.currentState?.validate() ?? true;
+    if (!isStep3Valid) {
       AppSnackBar.showError(
         context,
-        'Please fill in all mandatory fields with valid information.',
+        'Please verify your bank details before submitting.',
       );
       return;
     }
@@ -515,745 +592,1004 @@ class _RegisterPageState extends State<RegisterPage> {
 
         return Scaffold(
           backgroundColor: AppColors.darkBackground,
-          body: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            child: Stack(
-              children: [
-                // Top Hero Banner
-                SizedBox(
-                  height: size.height * 0.32,
-                  width: double.infinity,
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      image: DecorationImage(
-                        image: AssetImage('assets/images/car_driver.jpg'),
-                        fit: BoxFit.cover,
-                        alignment: Alignment.topCenter,
-                      ),
+          body: Column(
+            children: [
+              // Compact Hero Banner
+              Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  image: DecorationImage(
+                    image: AssetImage('assets/images/car_driver.jpg'),
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                  ),
+                ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.78),
+                        Colors.black.withValues(alpha: 0.45),
+                        AppColors.darkBackground.withValues(alpha: 0.96),
+                      ],
                     ),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.black.withValues(alpha: 0.75),
-                            Colors.black.withValues(alpha: 0.35),
-                            AppColors.darkBackground.withValues(alpha: 0.95),
-                          ],
-                        ),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 50,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  ),
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    MediaQuery.of(context).padding.top + 12,
+                    20,
+                    18,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          // Back Button
                           GestureDetector(
-                            onTap: () => context.safePop(fallbackRoute: AppRoutes.login),
+                            onTap: () {
+                              if (_currentStep > 0) {
+                                _onPreviousStep();
+                              } else {
+                                context.safePop(fallbackRoute: AppRoutes.login);
+                              }
+                            },
                             child: Container(
-                              width: 42,
-                              height: 42,
+                              width: 40,
+                              height: 40,
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.2),
+                                color: Colors.white.withValues(alpha: 0.16),
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.3),
+                                  color: Colors.white.withValues(alpha: 0.25),
                                 ),
                               ),
                               child: const Icon(
                                 Icons.arrow_back_ios_new_rounded,
                                 color: Colors.white,
-                                size: 18,
+                                size: 17,
                               ),
                             ),
                           ),
-                          const Spacer(),
-                          Row(
-                            children: [
-                              Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.3,
-                                      ),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                child: Center(
-                                  child: Stack(
-                                    children: [
-                                      Container(
-                                        width: 18,
-                                        height: 18,
-                                        decoration: const BoxDecoration(
-                                          color: Color(0xFFE94E34),
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                      Positioned(
-                                        left: 8,
-                                        child: Container(
-                                          width: 18,
-                                          height: 18,
-                                          decoration: BoxDecoration(
-                                            color: const Color(
-                                              0xFFF2A33A,
-                                            ).withValues(alpha: 0.9),
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFB800).withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: const Color(0xFFFFB800).withValues(alpha: 0.6),
                               ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'Driver Registration',
-                                      style: TextStyle(
-                                        fontSize: 26,
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Enter details & upload verification documents',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: Colors.white.withValues(
-                                          alpha: 0.85,
-                                        ),
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                            ),
+                            child: Text(
+                              'Step ${_currentStep + 1} of 3',
+                              style: const TextStyle(
+                                color: Color(0xFFFFD043),
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12,
                               ),
-                            ],
+                            ),
                           ),
-                          const SizedBox(height: 12),
                         ],
                       ),
-                    ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.3),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Center(
+                              child: Stack(
+                                children: [
+                                  Container(
+                                    width: 17,
+                                    height: 17,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFE94E34),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  Positioned(
+                                    left: 7,
+                                    child: Container(
+                                      width: 17,
+                                      height: 17,
+                                      decoration: BoxDecoration(
+                                        color: const Color(
+                                          0xFFF2A33A,
+                                        ).withValues(alpha: 0.9),
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Driver Registration',
+                                  style: TextStyle(
+                                    fontSize: 22,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _currentStep == 0
+                                      ? 'Step 1: Enter your personal details'
+                                      : _currentStep == 1
+                                      ? 'Step 2: Upload verification documents'
+                                      : 'Step 3: Add bank & payout details',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: Colors.white.withValues(alpha: 0.85),
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
+              ),
 
-                // Form Content Card
-                Container(
-                  margin: EdgeInsets.only(top: size.height * 0.28),
-                  constraints: BoxConstraints(minHeight: size.height * 0.72),
+              // Main White Card with Stepper + PageView
+              Expanded(
+                child: Container(
                   width: double.infinity,
                   decoration: const BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(32),
+                      top: Radius.circular(28),
                     ),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black26,
                         blurRadius: 24,
-                        offset: Offset(0, -10),
+                        offset: Offset(0, -8),
                       ),
                     ],
                   ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 28,
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+                        child: _buildStepIndicator(),
+                      ),
+                      const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                      Expanded(
+                        child: PageView(
+                          controller: _pageController,
+                          physics: const NeverScrollableScrollPhysics(),
+                          onPageChanged: (index) {
+                            if (_currentStep != index) {
+                              setState(() {
+                                _currentStep = index;
+                              });
+                            }
+                          },
+                          children: [
+                            _buildPersonalDetailsPage(),
+                            _buildDocumentsPage(
+                              aadharFrontMissing: aadharFrontMissing,
+                              aadharBackMissing: aadharBackMissing,
+                              licenseFileMissing: licenseFileMissing,
+                            ),
+                            _buildBankDetailsPage(state),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // --- Profile Picture Section ---
-                        Center(
-                          child: Stack(
-                            alignment: Alignment.bottomRight,
-                            children: [
-                              GestureDetector(
-                                onTap: () => _showDocumentSourcePicker(
-                                  title: 'Profile Picture',
-                                  currentFile: _profilePicFile,
-                                  onFileSelected: (f) => _profilePicFile = f,
-                                ),
-                                child: Container(
-                                  width: 94,
-                                  height: 94,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: const Color(0xFFFFB800),
-                                      width: 2.5,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withValues(
-                                          alpha: 0.08,
-                                        ),
-                                        blurRadius: 10,
-                                        offset: const Offset(0, 4),
-                                      ),
-                                    ],
-                                  ),
-                                  child: ClipOval(
-                                    child: _profilePicFile != null
-                                        ? Image.file(
-                                            _profilePicFile!,
-                                            width: 94,
-                                            height: 94,
-                                            fit: BoxFit.cover,
-                                          )
-                                        : Container(
-                                            color: const Color(0xFFF1F5F9),
-                                            child: const Icon(
-                                              Icons.person_rounded,
-                                              size: 52,
-                                              color: Color(0xFFCBD5E1),
-                                            ),
-                                          ),
-                                  ),
-                                ),
-                              ),
-                              Positioned(
-                                bottom: 0,
-                                right: 0,
-                                child: GestureDetector(
-                                  onTap: () => _showDocumentSourcePicker(
-                                    title: 'Profile Picture',
-                                    currentFile: _profilePicFile,
-                                    onFileSelected: (f) => _profilePicFile = f,
-                                  ),
-                                  child: Container(
-                                    padding: const EdgeInsets.all(7),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFFB800),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white,
-                                        width: 2,
-                                      ),
-                                    ),
-                                    child: const Icon(
-                                      Icons.camera_alt_rounded,
-                                      size: 15,
-                                      color: Colors.black87,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildStepIndicator() {
+    const steps = [
+      {'title': 'Personal', 'icon': Icons.person_outline_rounded},
+      {'title': 'Documents', 'icon': Icons.badge_outlined},
+      {'title': 'Bank', 'icon': Icons.account_balance_outlined},
+    ];
+
+    return Row(
+      children: List.generate(steps.length * 2 - 1, (i) {
+        if (i.isOdd) {
+          final stepBefore = i ~/ 2;
+          final isDone = _currentStep > stepBefore;
+          return Expanded(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              height: 3,
+              margin: const EdgeInsets.symmetric(horizontal: 6),
+              decoration: BoxDecoration(
+                color: isDone
+                    ? const Color(0xFF10B981)
+                    : const Color(0xFFE2E8F0),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          );
+        }
+
+        final stepIndex = i ~/ 2;
+        final isActive = _currentStep == stepIndex;
+        final isCompleted = _currentStep > stepIndex;
+        final title = steps[stepIndex]['title'] as String;
+
+        return GestureDetector(
+          onTap: () {
+            if (stepIndex < _currentStep) {
+              _goToPage(stepIndex);
+            }
+          },
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isCompleted
+                      ? const Color(0xFF10B981)
+                      : isActive
+                      ? const Color(0xFFFFB800)
+                      : const Color(0xFFF1F5F9),
+                  border: Border.all(
+                    color: isCompleted
+                        ? const Color(0xFF10B981)
+                        : isActive
+                        ? const Color(0xFFE5A600)
+                        : const Color(0xFFCBD5E1),
+                    width: 1.5,
+                  ),
+                ),
+                child: Center(
+                  child: isCompleted
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 16,
+                          color: Colors.white,
+                        )
+                      : Text(
+                          '${stepIndex + 1}',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: isActive
+                                ? Colors.black87
+                                : const Color(0xFF64748B),
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        const Center(
-                          child: Text(
-                            'Profile Picture (Optional)',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.black54,
-                            ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: isActive || isCompleted
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                  color: isCompleted
+                      ? const Color(0xFF059669)
+                      : isActive
+                      ? const Color(0xFF0F172A)
+                      : const Color(0xFF64748B),
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _buildPersonalDetailsPage() {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 28),
+      child: Form(
+        key: _step1FormKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // --- Profile Picture Section ---
+            Center(
+              child: Stack(
+                alignment: Alignment.bottomRight,
+                children: [
+                  GestureDetector(
+                    onTap: () => _showDocumentSourcePicker(
+                      title: 'Profile Picture',
+                      currentFile: _profilePicFile,
+                      onFileSelected: (f) => _profilePicFile = f,
+                    ),
+                    child: Container(
+                      width: 92,
+                      height: 92,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFFFFB800),
+                          width: 2.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.08),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
                           ),
-                        ),
-                        const SizedBox(height: 24),
-
-                        // Section 1: Personal Details Header
-                        _buildSectionHeader(
-                          icon: Icons.person_outline_rounded,
-                          title: 'Personal Information',
-                        ),
-                        const SizedBox(height: 14),
-
-                        // First Name & Last Name (Side by Side)
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _buildTextField(
-                                controller: _firstNameController,
-                                labelText: 'First Name *',
-                                hintText: 'David',
-                                prefixIcon: Icons.person_outline_rounded,
-                                validator: InputValidators.validateFirstName,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _buildTextField(
-                                controller: _lastNameController,
-                                labelText: 'Last Name *',
-                                hintText: 'Miller',
-                                prefixIcon: Icons.person_outline_rounded,
-                                validator: InputValidators.validateLastName,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Phone Number
-                        _buildTextField(
-                          controller: _phoneController,
-                          labelText: 'Phone Number *',
-                          hintText: '1234567890',
-                          prefixIcon: Icons.phone_outlined,
-                          keyboardType: TextInputType.phone,
-                          maxLength: 10,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                            LengthLimitingTextInputFormatter(10),
-                          ],
-                          validator: InputValidators.validatePhone,
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Email Address
-                        _buildTextField(
-                          controller: _emailController,
-                          labelText: 'Email Address *',
-                          hintText: 'driver@cardriver.com',
-                          prefixIcon: Icons.email_outlined,
-                          keyboardType: TextInputType.emailAddress,
-                          validator: InputValidators.validateEmail,
-                        ),
-                        const SizedBox(height: 16),
-                        // // Password
-                        // _buildTextField(
-                        //   controller: _passwordController,
-                        //   labelText: 'Password *',
-                        //   hintText: '••••••••',
-                        //   prefixIcon: Icons.lock_outline_rounded,
-                        //   obscureText: _obscurePassword,
-                        //   suffixIcon: IconButton(
-                        //     icon: Icon(
-                        //       _obscurePassword
-                        //           ? Icons.visibility_off_outlined
-                        //           : Icons.visibility_outlined,
-                        //       color: Colors.grey[600],
-                        //       size: 20,
-                        //     ),
-                        //     onPressed: () {
-                        //       setState(() {
-                        //         _obscurePassword = !_obscurePassword;
-                        //       });
-                        //     },
-                        //   ),
-                        //   validator: InputValidators.validatePassword,
-                        // ),
-                        // const SizedBox(height: 16),
-
-                        // Address
-                        _buildTextField(
-                          controller: _addressController,
-                          labelText: 'Address *',
-                          hintText: 'e.g. 123 Main Street, Bangalore',
-                          prefixIcon: Icons.location_on_outlined,
-                          maxLines: 1,
-                          validator: InputValidators.validateAddress,
-                        ),
-                        const SizedBox(height: 28),
-
-                        // Section 2: Identity & Legal Numbers
-                        _buildSectionHeader(
-                          icon: Icons.badge_outlined,
-                          title: 'Identity & Legal Numbers',
-                        ),
-                        const SizedBox(height: 14),
-
-                        // Driving License Number
-                        _buildTextField(
-                          controller: _licenseNumberController,
-                          labelText: 'Driving License Number *',
-                          hintText: 'e.g. DL-1420110012345',
-                          prefixIcon: Icons.drive_eta_outlined,
-                          textCapitalization: TextCapitalization.characters,
-                          validator: InputValidators.validateLicenseNumber,
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Aadhaar Number *
-                        _buildTextField(
-                          controller: _aadharController,
-                          labelText: 'Aadhaar Number *',
-                          hintText: '12-digit Aadhaar number',
-                          prefixIcon: Icons.fingerprint_rounded,
-                          keyboardType: TextInputType.number,
-                          maxLength: 12,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                            LengthLimitingTextInputFormatter(12),
-                          ],
-                          validator: InputValidators.validateAadhar,
-                        ),
-                        const SizedBox(height: 16),
-
-                        // PAN Card Number *
-                        _buildTextField(
-                          controller: _panController,
-                          labelText: 'PAN Card Number *',
-                          hintText: 'e.g. ABCDE1234F',
-                          prefixIcon: Icons.credit_card_rounded,
-                          textCapitalization: TextCapitalization.characters,
-                          maxLength: 10,
-                          inputFormatters: [
-                            LengthLimitingTextInputFormatter(10),
-                          ],
-                          validator: (val) => InputValidators.validatePan(
-                            val,
-                            isRequired: true,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // PVC Number (Police Verification) *
-                        _buildTextField(
-                          controller: _pvcController,
-                          labelText: 'PVC Number (Police Verification)',
-                          hintText: 'e.g. PVC12345678',
-                          prefixIcon: Icons.verified_user_rounded,
-                          textCapitalization: TextCapitalization.characters,
-                          maxLength: 20,
-                          validator: (val) => InputValidators.validatePvc(
-                            val,
-                            isRequired: true,
-                          ),
-                        ),
-                        const SizedBox(height: 28),
-
-                        // Section 3: Document Attachments
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            _buildSectionHeader(
-                              icon: Icons.attach_file_rounded,
-                              title: 'Verification Documents',
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(
-                                  0xFFFFB800,
-                                ).withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: const Text(
-                                '3 Required',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFFB45309),
+                        ],
+                      ),
+                      child: ClipOval(
+                        child: _profilePicFile != null
+                            ? Image.file(
+                                _profilePicFile!,
+                                width: 92,
+                                height: 92,
+                                fit: BoxFit.cover,
+                              )
+                            : Container(
+                                color: const Color(0xFFF1F5F9),
+                                child: const Icon(
+                                  Icons.person_rounded,
+                                  size: 50,
+                                  color: Color(0xFFCBD5E1),
                                 ),
                               ),
-                            ),
-                          ],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: GestureDetector(
+                      onTap: () => _showDocumentSourcePicker(
+                        title: 'Profile Picture',
+                        currentFile: _profilePicFile,
+                        onFileSelected: (f) => _profilePicFile = f,
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.all(7),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFB800),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2),
                         ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Upload original photos or scans. Ensure all 4 corners and text are clearly visible.',
-                          style: TextStyle(fontSize: 12, color: Colors.black54),
+                        child: const Icon(
+                          Icons.camera_alt_rounded,
+                          size: 15,
+                          color: Colors.black87,
                         ),
-                        const SizedBox(height: 16),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Center(
+              child: Text(
+                'Profile Picture (Optional)',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black54,
+                ),
+              ),
+            ),
+            const SizedBox(height: 22),
 
-                        // 1. Aadhaar Card Front *
-                        DocumentUploadTile(
-                          title: 'Aadhaar Card (Front)',
-                          subtitle: 'Upload photo of front side with photo',
-                          isRequired: true,
-                          file: _aadharFrontFile,
-                          icon: Icons.badge_outlined,
-                          hasError: aadharFrontMissing,
-                          errorMessage: 'Aadhaar front document is required',
-                          onTap: () => _showDocumentSourcePicker(
-                            title: 'Aadhaar Card (Front)',
-                            currentFile: _aadharFrontFile,
-                            onFileSelected: (f) => _aadharFrontFile = f,
-                          ),
-                          onRemove: () => setState(() {
-                            _aadharFrontFile = null;
-                          }),
-                          onPreview: _aadharFrontFile != null
-                              ? () => _showImagePreview(
-                                  _aadharFrontFile!,
-                                  'Aadhaar Card (Front)',
-                                )
-                              : null,
-                        ),
-                        const SizedBox(height: 12),
+            _buildSectionHeader(
+              icon: Icons.person_outline_rounded,
+              title: 'Personal Information',
+            ),
+            const SizedBox(height: 14),
 
-                        // 2. Aadhaar Card Back *
-                        DocumentUploadTile(
-                          title: 'Aadhaar Card (Back)',
-                          subtitle: 'Upload photo of back side with address',
-                          isRequired: true,
-                          file: _aadharBackFile,
-                          icon: Icons.badge_outlined,
-                          hasError: aadharBackMissing,
-                          errorMessage: 'Aadhaar back document is required',
-                          onTap: () => _showDocumentSourcePicker(
-                            title: 'Aadhaar Card (Back)',
-                            currentFile: _aadharBackFile,
-                            onFileSelected: (f) => _aadharBackFile = f,
-                          ),
-                          onRemove: () => setState(() {
-                            _aadharBackFile = null;
-                          }),
-                          onPreview: _aadharBackFile != null
-                              ? () => _showImagePreview(
-                                  _aadharBackFile!,
-                                  'Aadhaar Card (Back)',
-                                )
-                              : null,
-                        ),
-                        const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildTextField(
+                    controller: _firstNameController,
+                    labelText: 'First Name *',
+                    hintText: 'David',
+                    prefixIcon: Icons.person_outline_rounded,
+                    validator: InputValidators.validateFirstName,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildTextField(
+                    controller: _lastNameController,
+                    labelText: 'Last Name *',
+                    hintText: 'Miller',
+                    prefixIcon: Icons.person_outline_rounded,
+                    validator: InputValidators.validateLastName,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
 
-                        // 3. Driving License *
-                        DocumentUploadTile(
-                          title: 'Driving Licence',
-                          subtitle:
-                              'Upload clear photo of valid driving licence',
-                          isRequired: true,
-                          file: _drivingLicenseFile,
-                          icon: Icons.drive_eta_rounded,
-                          hasError: licenseFileMissing,
-                          errorMessage: 'Driving licence document is required',
-                          onTap: () => _showDocumentSourcePicker(
-                            title: 'Driving Licence',
-                            currentFile: _drivingLicenseFile,
-                            onFileSelected: (f) => _drivingLicenseFile = f,
-                          ),
-                          onRemove: () => setState(() {
-                            _drivingLicenseFile = null;
-                          }),
-                          onPreview: _drivingLicenseFile != null
-                              ? () => _showImagePreview(
-                                  _drivingLicenseFile!,
-                                  'Driving Licence',
-                                )
-                              : null,
-                        ),
-                        const SizedBox(height: 12),
+            _buildTextField(
+              controller: _phoneController,
+              labelText: 'Phone Number *',
+              hintText: '1234567890',
+              prefixIcon: Icons.phone_outlined,
+              keyboardType: TextInputType.phone,
+              maxLength: 10,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(10),
+              ],
+              validator: InputValidators.validatePhone,
+            ),
+            const SizedBox(height: 16),
 
-                        // 4. PAN Card (Optional)
-                        DocumentUploadTile(
-                          title: 'PAN Card',
-                          subtitle: 'Upload photo of PAN card (optional)',
-                          isRequired: false,
-                          file: _panCardFile,
-                          icon: Icons.credit_card_rounded,
-                          onTap: () => _showDocumentSourcePicker(
-                            title: 'PAN Card',
-                            currentFile: _panCardFile,
-                            onFileSelected: (f) => _panCardFile = f,
-                          ),
-                          onRemove: () => setState(() {
-                            _panCardFile = null;
-                          }),
-                          onPreview: _panCardFile != null
-                              ? () =>
-                                    _showImagePreview(_panCardFile!, 'PAN Card')
-                              : null,
-                        ),
-                        const SizedBox(height: 12),
+            _buildTextField(
+              controller: _emailController,
+              labelText: 'Email Address *',
+              hintText: 'driver@cardriver.com',
+              prefixIcon: Icons.email_outlined,
+              keyboardType: TextInputType.emailAddress,
+              validator: InputValidators.validateEmail,
+            ),
+            const SizedBox(height: 16),
 
-                        // 5. Police Verification Certificate (PVC)
-                        DocumentUploadTile(
-                          title: 'Police Verification (PVC)',
-                          subtitle: 'Upload Police Verification Certificate / PVC',
-                          isRequired: false,
-                          file: _pvcFile,
-                          icon: Icons.verified_user_rounded,
-                          onTap: () => _showDocumentSourcePicker(
-                            title: 'Police Verification (PVC)',
-                            currentFile: _pvcFile,
-                            onFileSelected: (f) => _pvcFile = f,
-                          ),
-                          onRemove: () => setState(() {
-                            _pvcFile = null;
-                          }),
-                          onPreview: _pvcFile != null
-                              ? () => _showImagePreview(
-                                  _pvcFile!,
-                                  'Police Verification (PVC)',
-                                )
-                              : null,
-                        ),
-                        const SizedBox(height: 24),
+            _buildTextField(
+              controller: _addressController,
+              labelText: 'Address *',
+              hintText: 'e.g. 123 Main Street, Bangalore',
+              prefixIcon: Icons.location_on_outlined,
+              maxLines: 2,
+              validator: InputValidators.validateAddress,
+            ),
+            const SizedBox(height: 26),
 
-                        // Terms & Conditions Checkbox
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            SizedBox(
-                              height: 22,
-                              width: 22,
-                              child: Checkbox(
-                                value: _termsAgreed,
-                                activeColor: const Color(0xFFFFB800),
-                                checkColor: Colors.black87,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                side: BorderSide(
-                                  color: Colors.grey[400]!,
-                                  width: 1.5,
-                                ),
-                                onChanged: (val) {
-                                  setState(() {
-                                    _termsAgreed = val ?? true;
-                                  });
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () {
-                                  setState(() {
-                                    _termsAgreed = !_termsAgreed;
-                                  });
-                                },
-                                child: const Text(
-                                  'I agree to the Terms of Service & Privacy Policy',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: Color(0xFF475569),
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 24),
+            _buildPrimaryGradientButton(
+              label: 'Next: Documents',
+              icon: Icons.arrow_forward_rounded,
+              onPressed: _onNextStep,
+            ),
+            const SizedBox(height: 18),
+            _buildLoginFooter(),
+          ],
+        ),
+      ),
+    );
+  }
 
-                        // Register Submit Button
-                        Container(
-                          height: 52,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(16),
-                            gradient: state.isLoading
-                                ? null
-                                : const LinearGradient(
-                                    colors: [
-                                      Color(0xFFFFB800),
-                                      Color(0xFFFF9800),
-                                    ],
-                                    begin: Alignment.centerLeft,
-                                    end: Alignment.centerRight,
-                                  ),
-                            color: state.isLoading ? Colors.grey[300] : null,
-                            boxShadow: state.isLoading
-                                ? null
-                                : [
-                                    BoxShadow(
-                                      color: const Color(
-                                        0xFFFFB800,
-                                      ).withValues(alpha: 0.35),
-                                      blurRadius: 16,
-                                      offset: const Offset(0, 6),
-                                    ),
-                                  ],
-                          ),
-                          child: ElevatedButton(
-                            onPressed: state.isLoading
-                                ? null
-                                : _onRegisterSubmit,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.transparent,
-                              shadowColor: Colors.transparent,
-                              disabledBackgroundColor: Colors.transparent,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                            ),
-                            child: state.isLoading
-                                ? const SizedBox(
-                                    height: 22,
-                                    width: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.5,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                        Colors.black87,
-                                      ),
-                                    ),
-                                  )
-                                : const Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        'Submit Registration',
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.black87,
-                                        ),
-                                      ),
-                                      SizedBox(width: 8),
-                                      Icon(
-                                        Icons.arrow_forward_rounded,
-                                        size: 20,
-                                        color: Colors.black87,
-                                      ),
-                                    ],
-                                  ),
-                          ),
-                        ),
-                        const SizedBox(height: 24),
+  Widget _buildDocumentsPage({
+    required bool aadharFrontMissing,
+    required bool aadharBackMissing,
+    required bool licenseFileMissing,
+  }) {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 28),
+      child: Form(
+        key: _step2FormKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildSectionHeader(
+              icon: Icons.badge_outlined,
+              title: 'Identity & Legal Numbers',
+            ),
+            const SizedBox(height: 14),
 
-                        // Already have an account? Login
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Text(
-                              'Already have an account? ',
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: Color(0xFF64748B),
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            GestureDetector(
-                              onTap: () => context.safePop(fallbackRoute: AppRoutes.login),
-                              child: const Text(
-                                'Login',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Color(0xFFE5A600),
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                      ],
+            _buildTextField(
+              controller: _licenseNumberController,
+              labelText: 'Driving License Number *',
+              hintText: 'e.g. DL-1420110012345',
+              prefixIcon: Icons.drive_eta_outlined,
+              textCapitalization: TextCapitalization.characters,
+              validator: InputValidators.validateLicenseNumber,
+            ),
+            const SizedBox(height: 16),
+
+            _buildTextField(
+              controller: _aadharController,
+              labelText: 'Aadhaar Number *',
+              hintText: '12-digit Aadhaar number',
+              prefixIcon: Icons.fingerprint_rounded,
+              keyboardType: TextInputType.number,
+              maxLength: 12,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(12),
+              ],
+              validator: InputValidators.validateAadhar,
+            ),
+            const SizedBox(height: 16),
+
+            _buildTextField(
+              controller: _panController,
+              labelText: 'PAN Card Number (Optional)',
+              hintText: 'e.g. ABCDE1234F',
+              prefixIcon: Icons.credit_card_rounded,
+              textCapitalization: TextCapitalization.characters,
+              maxLength: 10,
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(10),
+              ],
+              isRequired: false,
+            ),
+            const SizedBox(height: 16),
+
+            _buildTextField(
+              controller: _pvcController,
+              labelText: 'PVC Number (Police Verification)',
+              hintText: 'e.g. PVC12345678',
+              prefixIcon: Icons.verified_user_rounded,
+              textCapitalization: TextCapitalization.characters,
+              maxLength: 20,
+              validator: (val) => InputValidators.validatePvc(
+                val,
+                isRequired: true,
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _buildSectionHeader(
+                  icon: Icons.attach_file_rounded,
+                  title: 'Verification Documents',
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFB800).withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Text(
+                    '3 Required',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFFB45309),
                     ),
                   ),
                 ),
               ],
             ),
+            const SizedBox(height: 6),
+            const Text(
+              'Upload original photos or scans. Ensure all 4 corners and text are clearly visible.',
+              style: TextStyle(fontSize: 12, color: Colors.black54),
+            ),
+            const SizedBox(height: 14),
+
+            DocumentUploadTile(
+              title: 'Aadhaar Card (Front)',
+              subtitle: 'Upload photo of front side with photo',
+              isRequired: true,
+              file: _aadharFrontFile,
+              icon: Icons.badge_outlined,
+              hasError: aadharFrontMissing,
+              errorMessage: 'Aadhaar front document is required',
+              onTap: () => _showDocumentSourcePicker(
+                title: 'Aadhaar Card (Front)',
+                currentFile: _aadharFrontFile,
+                onFileSelected: (f) => _aadharFrontFile = f,
+              ),
+              onRemove: () => setState(() {
+                _aadharFrontFile = null;
+              }),
+              onPreview: _aadharFrontFile != null
+                  ? () => _showImagePreview(
+                      _aadharFrontFile!,
+                      'Aadhaar Card (Front)',
+                    )
+                  : null,
+            ),
+            const SizedBox(height: 12),
+
+            DocumentUploadTile(
+              title: 'Aadhaar Card (Back)',
+              subtitle: 'Upload photo of back side with address',
+              isRequired: true,
+              file: _aadharBackFile,
+              icon: Icons.badge_outlined,
+              hasError: aadharBackMissing,
+              errorMessage: 'Aadhaar back document is required',
+              onTap: () => _showDocumentSourcePicker(
+                title: 'Aadhaar Card (Back)',
+                currentFile: _aadharBackFile,
+                onFileSelected: (f) => _aadharBackFile = f,
+              ),
+              onRemove: () => setState(() {
+                _aadharBackFile = null;
+              }),
+              onPreview: _aadharBackFile != null
+                  ? () => _showImagePreview(
+                      _aadharBackFile!,
+                      'Aadhaar Card (Back)',
+                    )
+                  : null,
+            ),
+            const SizedBox(height: 12),
+
+            DocumentUploadTile(
+              title: 'Driving Licence',
+              subtitle: 'Upload clear photo of valid driving licence',
+              isRequired: true,
+              file: _drivingLicenseFile,
+              icon: Icons.drive_eta_rounded,
+              hasError: licenseFileMissing,
+              errorMessage: 'Driving licence document is required',
+              onTap: () => _showDocumentSourcePicker(
+                title: 'Driving Licence',
+                currentFile: _drivingLicenseFile,
+                onFileSelected: (f) => _drivingLicenseFile = f,
+              ),
+              onRemove: () => setState(() {
+                _drivingLicenseFile = null;
+              }),
+              onPreview: _drivingLicenseFile != null
+                  ? () => _showImagePreview(
+                      _drivingLicenseFile!,
+                      'Driving Licence',
+                    )
+                  : null,
+            ),
+            const SizedBox(height: 12),
+
+            DocumentUploadTile(
+              title: 'PAN Card',
+              subtitle: 'Upload photo of PAN card (optional)',
+              isRequired: false,
+              file: _panCardFile,
+              icon: Icons.credit_card_rounded,
+              onTap: () => _showDocumentSourcePicker(
+                title: 'PAN Card',
+                currentFile: _panCardFile,
+                onFileSelected: (f) => _panCardFile = f,
+              ),
+              onRemove: () => setState(() {
+                _panCardFile = null;
+              }),
+              onPreview: _panCardFile != null
+                  ? () => _showImagePreview(_panCardFile!, 'PAN Card')
+                  : null,
+            ),
+            const SizedBox(height: 12),
+
+            DocumentUploadTile(
+              title: 'Police Verification (PVC)',
+              subtitle: 'Upload Police Verification Certificate / PVC',
+              isRequired: false,
+              file: _pvcFile,
+              icon: Icons.verified_user_rounded,
+              onTap: () => _showDocumentSourcePicker(
+                title: 'Police Verification (PVC)',
+                currentFile: _pvcFile,
+                onFileSelected: (f) => _pvcFile = f,
+              ),
+              onRemove: () => setState(() {
+                _pvcFile = null;
+              }),
+              onPreview: _pvcFile != null
+                  ? () => _showImagePreview(
+                      _pvcFile!,
+                      'Police Verification (PVC)',
+                    )
+                  : null,
+            ),
+            const SizedBox(height: 24),
+
+            Row(
+              children: [
+                Expanded(
+                  flex: 4,
+                  child: _buildPreviousButton(onPressed: _onPreviousStep),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 6,
+                  child: _buildPrimaryGradientButton(
+                    label: 'Next: Bank',
+                    icon: Icons.arrow_forward_rounded,
+                    onPressed: _onNextStep,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBankDetailsPage(AuthState state) {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 28),
+      child: Form(
+        key: _step3FormKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildSectionHeader(
+              icon: Icons.account_balance_rounded,
+              title: 'Bank & Payout Details',
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Add your bank account or UPI ID for fast ride earnings payouts.',
+              style: TextStyle(fontSize: 12.5, color: Colors.black54),
+            ),
+            const SizedBox(height: 18),
+
+            _buildTextField(
+              controller: _bankNameController,
+              labelText: 'Bank Name',
+              hintText: 'e.g. HDFC Bank',
+              prefixIcon: Icons.account_balance_outlined,
+              isRequired: false,
+            ),
+            const SizedBox(height: 16),
+
+            _buildTextField(
+              controller: _accountHolderNameController,
+              labelText: 'Account Holder Name',
+              hintText: 'e.g. David Miller',
+              prefixIcon: Icons.person_pin_outlined,
+              isRequired: false,
+            ),
+            const SizedBox(height: 16),
+
+            _buildTextField(
+              controller: _accountNumberController,
+              labelText: 'Account Number',
+              hintText: 'e.g. 50100123456789',
+              prefixIcon: Icons.numbers_rounded,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              isRequired: false,
+            ),
+            const SizedBox(height: 16),
+
+            _buildTextField(
+              controller: _ifscCodeController,
+              labelText: 'IFSC Code',
+              hintText: 'e.g. HDFC0001234',
+              prefixIcon: Icons.qr_code_rounded,
+              textCapitalization: TextCapitalization.characters,
+              isRequired: false,
+            ),
+            const SizedBox(height: 16),
+
+            _buildTextField(
+              controller: _upiIdController,
+              labelText: 'UPI ID',
+              hintText: 'e.g. driver@okhdfcbank',
+              prefixIcon: Icons.payments_outlined,
+              isRequired: false,
+            ),
+            const SizedBox(height: 22),
+
+            // Terms & Conditions Checkbox
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SizedBox(
+                  height: 22,
+                  width: 22,
+                  child: Checkbox(
+                    value: _termsAgreed,
+                    activeColor: const Color(0xFFFFB800),
+                    checkColor: Colors.black87,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    side: BorderSide(color: Colors.grey[400]!, width: 1.5),
+                    onChanged: (val) {
+                      setState(() {
+                        _termsAgreed = val ?? true;
+                      });
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _termsAgreed = !_termsAgreed;
+                      });
+                    },
+                    child: const Text(
+                      'I agree to the Terms of Service & Privacy Policy',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF475569),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+
+            Row(
+              children: [
+                Expanded(
+                  flex: 4,
+                  child: _buildPreviousButton(
+                    onPressed: state.isLoading ? null : _onPreviousStep,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 6,
+                  child: _buildPrimaryGradientButton(
+                    label: 'Submit',
+                    icon: Icons.check_circle_rounded,
+                    isLoading: state.isLoading,
+                    onPressed: state.isLoading ? null : _onRegisterSubmit,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            _buildLoginFooter(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPreviousButton({VoidCallback? onPressed}) {
+    return SizedBox(
+      height: 52,
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: const Icon(Icons.arrow_back_rounded, size: 18),
+        label: const Text(
+          'Previous',
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
+        ),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: const Color(0xFF0F172A),
+          side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.5),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
           ),
-        );
-      },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPrimaryGradientButton({
+    required String label,
+    required IconData icon,
+    VoidCallback? onPressed,
+    bool isLoading = false,
+  }) {
+    return Container(
+      height: 52,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: isLoading
+            ? null
+            : const LinearGradient(
+                colors: [Color(0xFFFFB800), Color(0xFFFF9800)],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ),
+        color: isLoading ? Colors.grey[300] : null,
+        boxShadow: isLoading
+            ? null
+            : [
+                BoxShadow(
+                  color: const Color(0xFFFFB800).withValues(alpha: 0.35),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+      ),
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          disabledBackgroundColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        child: isLoading
+            ? const SizedBox(
+                height: 22,
+                width: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.black87),
+                ),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(icon, size: 19, color: Colors.black87),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _buildLoginFooter() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const Text(
+          'Already have an account? ',
+          style: TextStyle(
+            fontSize: 14,
+            color: Color(0xFF64748B),
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        GestureDetector(
+          onTap: () => context.safePop(fallbackRoute: AppRoutes.login),
+          child: const Text(
+            'Login',
+            style: TextStyle(
+              fontSize: 14,
+              color: Color(0xFFE5A600),
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ],
     );
   }
 

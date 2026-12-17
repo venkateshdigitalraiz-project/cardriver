@@ -9,7 +9,10 @@ import '../../domain/entities/trip_entity.dart';
 import '../../domain/entities/trip_status_update_result.dart';
 
 abstract class TripRemoteDataSource {
-  Future<List<TripEntity>> getDriverBookings({String? token});
+  Future<List<TripEntity>> getDriverBookings({
+    String? token,
+    String? bookingStatus,
+  });
   Future<TripEntity> getDriverBookingDetails({
     required String bookingId,
     String? token,
@@ -46,10 +49,22 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
   }
 
   @override
-  Future<List<TripEntity>> getDriverBookings({String? token}) async {
+  Future<List<TripEntity>> getDriverBookings({
+    String? token,
+    String? bookingStatus,
+  }) async {
     final effectiveToken = await _resolveCleanToken(token);
 
-    final uri = Uri.parse(ApiEndpoints.driverBookings);
+    final baseUri = Uri.parse(ApiEndpoints.driverBookings);
+    final trimmedStatus = bookingStatus?.trim() ?? '';
+    final uri = trimmedStatus.isNotEmpty
+        ? baseUri.replace(
+            queryParameters: {
+              ...baseUri.queryParameters,
+              'bookingStatus': trimmedStatus,
+            },
+          )
+        : baseUri;
     log('🚀 [TripRemoteDataSource] GET $uri with Bearer token');
 
     try {

@@ -4,11 +4,11 @@ import '../entities/profile_menu_item.dart';
 class GetProfileMenuUseCase {
   List<ProfileMenuItem> execute() {
     return const [
-      ProfileMenuItem(
-        title: 'Review',
-        subtitle: 'Rating Customer | Trip Experience',
-        icon: Icons.star_rounded,
-      ),
+      // ProfileMenuItem(
+      //   title: 'Review',
+      //   subtitle: 'Rating Customer | Trip Experience',
+      //   icon: Icons.star_rounded,
+      // ),
       ProfileMenuItem(
         title: 'Refer & Earn',
         subtitle: 'Invite driver & friends to earn wallet',

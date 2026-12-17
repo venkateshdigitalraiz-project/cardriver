@@ -200,7 +200,7 @@ class _TripViewState extends State<_TripView> {
                 const SliverToBoxAdapter(child: SizedBox(height: 8)),
 
                 // 3. Body Content
-                if (state.isLoading && state.trips.isEmpty)
+                if (state.isLoading)
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: _buildLoadingSkeleton(),
@@ -875,24 +875,10 @@ class _TripViewState extends State<_TripView> {
   // ================= Loading & Empty States =================
 
   Widget _buildLoadingSkeleton() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Column(
-        children: List.generate(
-          3,
-          (index) => Container(
-            margin: const EdgeInsets.only(bottom: 16),
-            height: 180,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.grey.shade200),
-            ),
-            child: const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
-            ),
-          ),
-        ),
+    return const Center(
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 48),
+        child: CircularProgressIndicator(color: AppColors.primary),
       ),
     );
   }
@@ -1167,23 +1153,28 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
     Color statusColor;
     Color statusBgColor;
     IconData statusIcon;
+    List<Color> ribbonGradientColors;
 
     if (isCompleted) {
       statusColor = const Color(0xFF10B981);
       statusBgColor = const Color(0xFFECFDF5);
       statusIcon = Icons.check_circle_rounded;
+      ribbonGradientColors = const [Color(0xFF065F46), Color(0xFF10B981)];
     } else if (isCancelled) {
       statusColor = AppColors.error;
       statusBgColor = const Color(0xFFFEF2F2);
       statusIcon = Icons.cancel_rounded;
+      ribbonGradientColors = const [Color(0xFF991B1B), Color(0xFFDC2626)];
     } else if (isTripStarted) {
       statusColor = const Color(0xFF8B5CF6);
       statusBgColor = const Color(0xFFF5F3FF);
       statusIcon = Icons.local_taxi_rounded;
+      ribbonGradientColors = const [Color(0xFF5B21B6), Color(0xFF8B5CF6)];
     } else {
       statusColor = const Color(0xFF2563EB);
       statusBgColor = const Color(0xFFEFF6FF);
       statusIcon = Icons.access_time_filled_rounded;
+      ribbonGradientColors = const [Color(0xFF1E3A8A), Color(0xFF2563EB)];
     }
 
     return BlocListener<TripBloc, TripState>(
@@ -1200,19 +1191,18 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Color.alphaBlend(
+            statusColor.withValues(alpha: 0.04),
+            Colors.white,
+          ),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: trip.isDriverToDriver
-                ? const Color(0xFF6366F1).withValues(alpha: 0.45)
-                : const Color(0xFF10B981).withValues(alpha: 0.35),
-            width: trip.isDriverToDriver ? 1.6 : 1.3,
+            color: statusColor.withValues(alpha: 0.45),
+            width: 1.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: trip.isDriverToDriver
-                  ? const Color(0xFF4F46E5).withValues(alpha: 0.08)
-                  : const Color(0xFF0F766E).withValues(alpha: 0.05),
+              color: statusColor.withValues(alpha: 0.09),
               blurRadius: 14,
               offset: const Offset(0, 4),
             ),
@@ -1223,7 +1213,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top Distinct Ribbon: Driver-to-Driver vs Customer Booking
+              // Top Status-Colored Ribbon
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -1231,9 +1221,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                 ),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: trip.isDriverToDriver
-                        ? const [Color(0xFF312E81), Color(0xFF4F46E5)]
-                        : const [Color(0xFF065F46), Color(0xFF059669)],
+                    colors: ribbonGradientColors,
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                   ),

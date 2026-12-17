@@ -73,6 +73,16 @@ class ClearAcceptedRideEvent extends HomeEvent {}
 /// Clears the rejected ride notification indicator state.
 class ClearRejectedRideEvent extends HomeEvent {}
 
+/// Checks subscription plans and active subscription status when HomePage opens or goes online.
+class LoadSubscriptionStatusEvent extends HomeEvent {
+  final String? token;
+
+  const LoadSubscriptionStatusEvent({this.token});
+
+  @override
+  List<Object?> get props => [token];
+}
+
 /// Dispatched when a ride is accepted by another driver or no longer available.
 class RemoveRideEvent extends HomeEvent {
   final String rideId;
@@ -120,21 +130,21 @@ class CreateManualRideEvent extends HomeEvent {
 
   @override
   List<Object?> get props => [
-        userName,
-        mobileNumber,
-        fromAddress,
-        toAddress,
-        price,
-        dateTime,
-        pickupLat,
-        pickupLng,
-        dropLat,
-        dropLng,
-        serviceType,
-        tripType,
-        duration,
-        vehicleType,
-      ];
+    userName,
+    mobileNumber,
+    fromAddress,
+    toAddress,
+    price,
+    dateTime,
+    pickupLat,
+    pickupLng,
+    dropLat,
+    dropLng,
+    serviceType,
+    tripType,
+    duration,
+    vehicleType,
+  ];
 }
 
 /// Dispatched when the driver taps the WhatsApp support icon in the HomePage AppBar.
@@ -182,4 +192,3 @@ class LoadCommonChargesEvent extends HomeEvent {
 
 /// Dispatched to clear general error message from HomeState.
 class ClearHomeErrorEvent extends HomeEvent {}
-

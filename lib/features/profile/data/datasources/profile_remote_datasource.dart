@@ -9,6 +9,10 @@ import '../models/driver_profile_model.dart';
 
 abstract class ProfileRemoteDataSource {
   Future<DriverProfileModel> getDriverProfile({String? token});
+  Future<DriverProfileModel> updateDriverProfile({
+    required Map<String, dynamic> body,
+    String? token,
+  });
 }
 
 class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
@@ -65,13 +69,23 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
         final map = Map<String, dynamic>.from(decoded);
         final dynamic data = map['data'] ?? map['driver'] ?? map;
         if (data is Map) {
-          final model = DriverProfileModel.fromJson(
-            Map<String, dynamic>.from(data),
-          );
+          final merged = Map<String, dynamic>.from(data);
+          for (final key in const [
+            'hasActiveSub',
+            'hasSubscription',
+            'hasActiveSubscription',
+            'activeSubscription',
+            'allSubscriptions',
+          ]) {
+            if (merged[key] == null && map[key] != null) {
+              merged[key] = map[key];
+            }
+          }
+          final model = DriverProfileModel.fromJson(merged);
 
           // Also optionally persist updated details to local storage
           if (storageService != null) {
-            storageService!.saveLoginData(
+            await storageService!.saveLoginData(
               token: cleanToken,
               id: model.id,
               firstName: model.firstName,
@@ -131,5 +145,83 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
         statusCode: response.statusCode,
       );
     }
+  }
+
+  @override
+  Future<DriverProfileModel> updateDriverProfile({
+    required Map<String, dynamic> body,
+    String? token,
+  }) async {
+    final cleanToken = await _resolveCleanToken(token);
+    final uri = Uri.parse(ApiEndpoints.driverProfile);
+    log('🚀 [ProfileRemoteDataSource] PUT $uri | body=$body');
+
+    final headers = {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer $cleanToken',
+      'Cookie': 'driver_token=$cleanToken',
+    };
+
+    final response = await _client
+        .put(uri, headers: headers, body: jsonEncode(body))
+        .timeout(
+          const Duration(seconds: 15),
+          onTimeout: () {
+            throw Exception('Connection timed out while updating profile.');
+          },
+        );
+
+    log('📥 [ProfileRemoteDataSource] PUT Status: ${response.statusCode}');
+    log('📥 [ProfileRemoteDataSource] PUT Body: ${response.body}');
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      final dynamic decoded = jsonDecode(response.body);
+      if (decoded is Map) {
+        final map = Map<String, dynamic>.from(decoded);
+        final dynamic data = map['data'] ?? map['driver'] ?? map;
+        if (data is Map) {
+          final merged = Map<String, dynamic>.from(data);
+          for (final key in const [
+            'hasActiveSub',
+            'hasSubscription',
+            'hasActiveSubscription',
+            'activeSubscription',
+            'allSubscriptions',
+          ]) {
+            if (merged[key] == null && map[key] != null) {
+              merged[key] = map[key];
+            }
+          }
+          final model = DriverProfileModel.fromJson(merged);
+          if (storageService != null) {
+            await storageService!.saveLoginData(
+              token: cleanToken,
+              id: model.id,
+              firstName: model.firstName,
+              lastName: model.lastName,
+              phone: model.phone,
+              email: model.email,
+              driverId: model.driverId,
+            );
+          }
+          return model;
+        }
+      }
+      return getDriverProfile(token: cleanToken);
+    }
+
+    String serverMessage = 'Failed to update profile.';
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map && decoded['message'] != null) {
+        serverMessage = decoded['message'].toString().trim();
+      }
+    } catch (_) {}
+
+    throw ServerException(
+      message: serverMessage,
+      statusCode: response.statusCode,
+    );
   }
 }

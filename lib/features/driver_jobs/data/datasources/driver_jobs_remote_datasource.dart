@@ -122,78 +122,10 @@ class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
       }
     } catch (e) {
       log('⚠️ [DriverJobsRemoteDataSource] Error fetching driver jobs: $e');
-      if (e is Exception &&
-          !e.toString().contains('SocketException') &&
-          !e.toString().contains('timed out')) {
-        // If not a connectivity issue, rethrow
-      }
+      rethrow;
     }
 
-    // Fallback verified mock structure for offline/testing development
-    final fallback = {
-      "success": true,
-      "message": "Driver jobs fetched successfully",
-      "data": [
-        {
-          "_id": "6ad35c93b64f600579719bc3",
-          "jobId": "JOB-910245",
-          "title": "Private Chauffeur for Luxury Sedan",
-          "monthlySalary": 25000,
-          "joiningDate": "2026-12-01T00:00:00.000Z",
-          "description":
-              "Looking for a punctual, well-mannered private driver for daily office commute and occasional weekend family trips. Minimum 3 years experience with luxury sedans.",
-          "location": "Jubilee Hills, Hyderabad",
-          "jobType": "full_time",
-          "status": "active",
-          "customerName": "Suresh Reddy",
-          "customerPhone": "+91 9876543210",
-          "createdAt": DateTime.now()
-              .subtract(const Duration(days: 1))
-              .toUtc()
-              .toIso8601String(),
-        },
-        {
-          "_id": "6ad35c93b64f600579719bc4",
-          "jobId": "JOB-910246",
-          "title": "Corporate Driver for Executive SUV",
-          "monthlySalary": 28000,
-          "joiningDate": "2026-11-20T00:00:00.000Z",
-          "description":
-              "Driver required for corporate management commute between Hitech City and Financial District. Clean driving record required.",
-          "location": "Gachibowli, Hyderabad",
-          "jobType": "full_time",
-          "status": "active",
-          "customerName": "Apex Technologies",
-          "customerPhone": "+91 9123456780",
-          "createdAt": DateTime.now()
-              .subtract(const Duration(days: 3))
-              .toUtc()
-              .toIso8601String(),
-        },
-        {
-          "_id": "6ad35c93b64f600579719bc5",
-          "jobId": "JOB-910247",
-          "title": "Part-Time Driver for Evening Shifts",
-          "monthlySalary": 14000,
-          "joiningDate": "2026-11-15T00:00:00.000Z",
-          "description":
-              "Looking for a safe driver for daily school pickup and evening commute (4 PM - 9 PM, Mon to Fri).",
-          "location": "Banjara Hills, Hyderabad",
-          "jobType": "part_time",
-          "status": "active",
-          "customerName": "Meenakshi Rao",
-          "customerPhone": "+91 9988776655",
-          "createdAt": DateTime.now()
-              .subtract(const Duration(days: 4))
-              .toUtc()
-              .toIso8601String(),
-        },
-      ],
-      "total": 3,
-      "page": page,
-      "limit": limit,
-    };
-    return DriverJobListResponseEntity.fromJson(fallback);
+    throw Exception('Failed to load driver jobs.');
   }
 
   @override
@@ -258,33 +190,10 @@ class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
       }
     } catch (e) {
       log('⚠️ [DriverJobsRemoteDataSource] Error fetching job details: $e');
-      if (e is Exception &&
-          !e.toString().contains('SocketException') &&
-          !e.toString().contains('timed out')) {
-        // Continue to fallback
-      }
+      rethrow;
     }
 
-    // Fallback verified mock structure for offline/testing development
-    final fallback = {
-      "_id": "6ad35c93b64f600579719bc3",
-      "jobId": jobId.isNotEmpty ? jobId : "JOB-910245",
-      "title": "Private Chauffeur for Luxury Sedan",
-      "monthlySalary": 25000,
-      "joiningDate": "2026-12-01T00:00:00.000Z",
-      "description":
-          "Looking for a punctual, well-mannered private driver for daily office commute and occasional weekend family trips. Minimum 3 years experience with luxury sedans.",
-      "location": "Jubilee Hills, Hyderabad",
-      "jobType": "full_time",
-      "status": "active",
-      "customerName": "Suresh Reddy",
-      "customerPhone": "+91 9876543210",
-      "createdAt": DateTime.now()
-          .subtract(const Duration(days: 1))
-          .toUtc()
-          .toIso8601String(),
-    };
-    return DriverJobEntity.fromJson(fallback);
+    throw Exception('Failed to load job details.');
   }
 
   @override
@@ -326,11 +235,20 @@ class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return true;
       }
+      try {
+        final dynamic errorJson = jsonDecode(response.body);
+        if (errorJson is Map && errorJson['message'] != null) {
+          throw Exception(errorJson['message'].toString());
+        }
+      } catch (e) {
+        if (e is! FormatException) rethrow;
+      }
+      throw Exception('Failed to accept job (status ${response.statusCode})');
     } catch (e) {
       print('❌ [API ACCEPT JOB ERROR]: $e');
       log('⚠️ [DriverJobsRemoteDataSource] Accept job error: $e');
+      rethrow;
     }
-    return true; // Fallback success for offline/test
   }
 
   @override
@@ -382,10 +300,19 @@ class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return true;
       }
+      try {
+        final dynamic errorJson = jsonDecode(response.body);
+        if (errorJson is Map && errorJson['message'] != null) {
+          throw Exception(errorJson['message'].toString());
+        }
+      } catch (e) {
+        if (e is! FormatException) rethrow;
+      }
+      throw Exception('Failed to reject job (status ${response.statusCode})');
     } catch (e) {
       print('❌ [API REJECT JOB ERROR]: $e');
       log('⚠️ [DriverJobsRemoteDataSource] Reject job error: $e');
+      rethrow;
     }
-    return true; // Fallback success for offline/test
   }
 }

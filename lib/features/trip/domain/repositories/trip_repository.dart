@@ -4,7 +4,10 @@ import '../entities/trip_status_update_result.dart';
 
 abstract class TripRepository {
   /// Fetches driver bookings from GET /api/driver/bookings
-  Future<List<TripEntity>> getDriverBookings({String? token});
+  Future<List<TripEntity>> getDriverBookings({
+    String? token,
+    String? bookingStatus,
+  });
 
   /// Fetches single booking details from GET /api/driver/bookings/{bookingId}
   Future<TripEntity> getDriverBookingDetails({

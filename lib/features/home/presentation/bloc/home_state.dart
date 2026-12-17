@@ -30,6 +30,10 @@ class HomeState extends Equatable {
   final List<CommonChargesEntity> commonChargesList;
   final String? commonChargesError;
 
+  // Subscription status fields
+  final bool isCheckingSubscription;
+  final bool hasActiveSubscription;
+
   const HomeState({
     this.isOnline = false,
     this.isLoadingRides = false,
@@ -49,6 +53,8 @@ class HomeState extends Equatable {
     this.isLoadingCommonCharges = false,
     this.commonChargesList = const [],
     this.commonChargesError,
+    this.isCheckingSubscription = true,
+    this.hasActiveSubscription = false,
   });
 
   /// Convenience getters for UI compatibility
@@ -56,10 +62,9 @@ class HomeState extends Equatable {
   List<String> get activeRequestIds => availableRides.map((r) => r.id).toList();
   bool get isAcceptingRide => acceptingRideId != null;
   bool get isDecliningRide => decliningRideId != null;
-  CommonChargesEntity? get currentCharges =>
-      commonChargesList.isNotEmpty
-          ? commonChargesList.first
-          : CommonChargesCache.instance.currentCharges;
+  CommonChargesEntity? get currentCharges => commonChargesList.isNotEmpty
+      ? commonChargesList.first
+      : CommonChargesCache.instance.currentCharges;
 
   HomeState copyWith({
     bool? isOnline,
@@ -89,6 +94,8 @@ class HomeState extends Equatable {
     List<CommonChargesEntity>? commonChargesList,
     String? commonChargesError,
     bool clearCommonChargesError = false,
+    bool? isCheckingSubscription,
+    bool? hasActiveSubscription,
   }) {
     return HomeState(
       isOnline: isOnline ?? this.isOnline,
@@ -127,6 +134,10 @@ class HomeState extends Equatable {
       commonChargesError: clearCommonChargesError
           ? null
           : (commonChargesError ?? this.commonChargesError),
+      isCheckingSubscription:
+          isCheckingSubscription ?? this.isCheckingSubscription,
+      hasActiveSubscription:
+          hasActiveSubscription ?? this.hasActiveSubscription,
     );
   }
 
@@ -150,5 +161,7 @@ class HomeState extends Equatable {
     isLoadingCommonCharges,
     commonChargesList,
     commonChargesError,
+    isCheckingSubscription,
+    hasActiveSubscription,
   ];
 }

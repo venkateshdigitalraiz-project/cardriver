@@ -10,6 +10,10 @@ class LocalStorageService {
   // Static in-memory cache for token collected from SharedPreferences
   static String? _cachedToken;
 
+  /// Notifies listeners (e.g. HomePage AppBar) when the driver's display name is updated
+  static final ValueNotifier<String?> driverDisplayNameNotifier =
+      ValueNotifier<String?>(null);
+
   /// Retrieves currently cached token synchronously if available
   static String? get currentToken => _cachedToken;
 
@@ -131,6 +135,9 @@ class LocalStorageService {
       } else {
         await prefs.remove(keyDriverCustomId);
       }
+      final combinedName = '${firstName ?? ''} ${lastName ?? ''}'.trim();
+      driverDisplayNameNotifier.value =
+          combinedName.isNotEmpty ? combinedName : null;
     } catch (e) {
       debugPrint('⚠️ [LocalStorageService] Error saving login data: $e');
     }
@@ -260,18 +267,24 @@ class LocalStorageService {
     return token != null && token.isNotEmpty;
   }
 
-  /// Clears only authentication and driver login keys without clearing unrelated preferences.
+  /// Clears all stored driver/session data from SharedPreferences and in-memory caches on logout.
   Future<void> clearLoginData() async {
     try {
       setStaticToken(null);
+      driverDisplayNameNotifier.value = null;
       final prefs = await _getPrefs();
       await prefs.remove(keyToken);
+      await prefs.remove('driver_token');
+      await prefs.remove('jwt_token');
+      await prefs.remove('auth_token');
       await prefs.remove(keyDriverId);
       await prefs.remove(keyFirstName);
       await prefs.remove(keyLastName);
       await prefs.remove(keyPhone);
       await prefs.remove(keyEmail);
       await prefs.remove(keyDriverCustomId);
+      await prefs.remove(keyDriverJobNotificationCount);
+      await prefs.clear();
     } catch (e) {
       debugPrint('⚠️ [LocalStorageService] Error clearing login data: $e');
     }

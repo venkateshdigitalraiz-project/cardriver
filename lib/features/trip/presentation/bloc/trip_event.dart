@@ -11,20 +11,26 @@ abstract class TripEvent extends Equatable {
 class LoadTripsEvent extends TripEvent {
   final String? token;
   final bool silent;
+  final String? bookingStatus;
 
-  const LoadTripsEvent({this.token, this.silent = false});
+  const LoadTripsEvent({
+    this.token,
+    this.silent = false,
+    this.bookingStatus,
+  });
 
   @override
-  List<Object?> get props => [token, silent];
+  List<Object?> get props => [token, silent, bookingStatus];
 }
 
 class RefreshTripsEvent extends TripEvent {
   final String? token;
+  final String? bookingStatus;
 
-  const RefreshTripsEvent({this.token});
+  const RefreshTripsEvent({this.token, this.bookingStatus});
 
   @override
-  List<Object?> get props => [token];
+  List<Object?> get props => [token, bookingStatus];
 }
 
 class FilterTripsEvent extends TripEvent {

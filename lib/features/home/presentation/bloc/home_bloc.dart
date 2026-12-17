@@ -16,7 +16,10 @@ import '../../domain/usecases/create_d_to_d_booking_usecase.dart';
 import '../../domain/usecases/create_manual_ride_usecase.dart';
 import '../../domain/usecases/get_common_charges_usecase.dart';
 import '../../domain/usecases/reject_ride_usecase.dart';
+import '../../domain/usecases/update_duty_status_usecase.dart';
+import '../../../profile/domain/usecases/get_driver_profile_usecase.dart';
 import '../../../profile/domain/usecases/open_whatsapp_helpline_usecase.dart';
+import '../../../subscription/domain/usecases/get_subscription_plans_usecase.dart';
 import 'home_event.dart';
 import 'home_state.dart';
 
@@ -30,6 +33,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final OpenWhatsAppHelplineUseCase openWhatsAppHelplineUseCase;
   final CreateDtoDBookingUseCase? createDtoDBookingUseCase;
   final GetCommonChargesUseCase? getCommonChargesUseCase;
+  final UpdateDutyStatusUseCase? updateDutyStatusUseCase;
+  final GetSubscriptionPlansUseCase? getSubscriptionPlansUseCase;
+  final GetDriverProfileUseCase? getDriverProfileUseCase;
 
   StreamSubscription<void>? _connectedSubscription;
   StreamSubscription<dynamic>? _rideNewAvailableSubscription;
@@ -38,7 +44,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final Set<String> _assignedRideIds = {};
   final AudioPlayer _audioPlayer = AudioPlayer();
   String? _lastSoundEventRideId;
+  String? _activeAlertRideId;
   DateTime? _lastSoundPlayedTime;
+  bool _isAudioInitialized = false;
 
   HomeBloc({
     required this.remoteDataSource,
@@ -50,6 +58,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     OpenWhatsAppHelplineUseCase? openWhatsAppHelplineUseCase,
     this.createDtoDBookingUseCase,
     this.getCommonChargesUseCase,
+    this.updateDutyStatusUseCase,
+    this.getSubscriptionPlansUseCase,
+    this.getDriverProfileUseCase,
   }) : createManualRideUseCase =
            createManualRideUseCase ?? const CreateManualRideUseCase(),
        openWhatsAppHelplineUseCase =
@@ -72,7 +83,10 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<CreateDtoDBookingEvent>(_onCreateDtoDBooking);
     on<ClearDtoDBookingStatusEvent>(_onClearDtoDBookingStatus);
     on<LoadCommonChargesEvent>(_onLoadCommonCharges);
-    on<ClearHomeErrorEvent>((event, emit) => emit(state.copyWith(clearError: true)));
+    on<LoadSubscriptionStatusEvent>(_onLoadSubscriptionStatus);
+    on<ClearHomeErrorEvent>(
+      (event, emit) => emit(state.copyWith(clearError: true)),
+    );
 
     // 3. Listen to socket connection / reconnection
     _connectedSubscription = socketService.onConnected.listen((_) {
@@ -88,11 +102,14 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     _rideNewAvailableSubscription = socketService.onRideNewAvailable.listen((
       data,
     ) {
-      if (state.isOnline) {
+      if (state.isOnline && state.hasActiveSubscription) {
         log('🚗 [HomeBloc] "ride:new_available" stream received: $data');
         _handleRideNewAvailable(data);
       }
     });
+
+    // 5. Pre-initialize audio player context for immediate foreground playback
+    unawaited(_ensureAudioInitialized());
   }
 
   void _attachSocketListener() {}
@@ -154,14 +171,16 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
           if (rideMap != null) {
             // Check status: if ride is already assigned, accepted, or completed, remove it!
-            final status = (rideMap['status'] ??
-                    rideMap['bookingStatus'] ??
-                    rideMap['booking_status'] ??
-                    '')
-                .toString()
-                .toLowerCase();
+            final status =
+                (rideMap['status'] ??
+                        rideMap['bookingStatus'] ??
+                        rideMap['booking_status'] ??
+                        '')
+                    .toString()
+                    .toLowerCase();
 
-            final isUnavailable = status == 'driver_assigned' ||
+            final isUnavailable =
+                status == 'driver_assigned' ||
                 status == 'accepted' ||
                 status == 'assigned' ||
                 status == 'completed' ||
@@ -175,16 +194,20 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
                     rideMap['driverId'].toString().isNotEmpty &&
                     status != 'pending');
 
-            final rideId = rideMap['id']?.toString() ??
+            final rideId =
+                rideMap['id']?.toString() ??
                 rideMap['_id']?.toString() ??
                 rideMap['bookingMongoId']?.toString() ??
                 '';
-            final bookingId = rideMap['bookingId']?.toString() ??
+            final bookingId =
+                rideMap['bookingId']?.toString() ??
                 rideMap['booking_id']?.toString() ??
                 '';
 
             if (isUnavailable) {
-              log('🚫 [HomeBloc] Ride is no longer available ($status). Removing from home: id=$rideId, bookingId=$bookingId');
+              log(
+                '🚫 [HomeBloc] Ride is no longer available ($status). Removing from home: id=$rideId, bookingId=$bookingId',
+              );
               if (rideId.isNotEmpty) _assignedRideIds.add(rideId);
               if (bookingId.isNotEmpty) _assignedRideIds.add(bookingId);
               add(RemoveRideEvent(rideId: rideId, bookingId: bookingId));
@@ -195,7 +218,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
             if (bookingId.isNotEmpty) _assignedRideIds.remove(bookingId);
 
             // Genuinely available new ride: play sound and add to state
-            _playNotificationSound(data);
+            unawaited(
+              _playNotificationSound(
+                rideId: rideId.isNotEmpty ? rideId : bookingId,
+              ),
+            );
 
             final ride = AvailableRideEntity.fromJson(rideMap);
             if (ride.id.isNotEmpty || ride.bookingId.isNotEmpty) {
@@ -213,20 +240,56 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
                 );
               } catch (_) {}
             }
+          } else {
+            // Socket emitted a new-ride signal without full ride payload; still play sound
+            unawaited(_playNotificationSound());
           }
+        } else {
+          unawaited(_playNotificationSound());
         }
       } catch (e) {
         log('ℹ️ [HomeBloc] Non-critical error parsing payload ride: $e');
       }
+    } else {
+      unawaited(_playNotificationSound());
     }
 
     // 3. Always refresh available rides from API so the home page is 100% up-to-date
     add(const LoadAvailableRidesEvent(silent: true));
   }
 
-  /// Plays short notification sound safely without disrupting event processing or UI.
-  void _playNotificationSound([dynamic data]) {
+  /// Initializes audio context and loop/volume settings once before playback.
+  Future<void> _ensureAudioInitialized() async {
+    if (_isAudioInitialized || isClosed) return;
     try {
+      await _audioPlayer.setAudioContext(
+        AudioContext(
+          android: const AudioContextAndroid(
+            isSpeakerphoneOn: false,
+            stayAwake: false,
+            contentType: AndroidContentType.sonification,
+            usageType: AndroidUsageType.notificationRingtone,
+            audioFocus: AndroidAudioFocus.gainTransientMayDuck,
+          ),
+          iOS: AudioContextIOS(
+            category: AVAudioSessionCategory.ambient,
+            options: const {AVAudioSessionOptions.mixWithOthers},
+          ),
+        ),
+      );
+      await _audioPlayer.setReleaseMode(ReleaseMode.loop);
+      await _audioPlayer.setVolume(1.0);
+      _isAudioInitialized = true;
+    } catch (e) {
+      log('ℹ️ [HomeBloc] Audio initialization skipped/failed: $e');
+    }
+  }
+
+  /// Plays looping notification sound for a new ride until accepted/rejected or timeout.
+  Future<void> _playNotificationSound({String? rideId}) async {
+    try {
+      if (isClosed || !state.isOnline || !state.hasActiveSubscription) return;
+
       final now = DateTime.now();
       // Guard against rapid duplicate playback within 1 second
       if (_lastSoundPlayedTime != null &&
@@ -234,17 +297,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         return;
       }
 
-      String? rideId;
-      if (data is Map) {
-        if (data['ride'] is Map) {
-          rideId =
-              data['ride']['id']?.toString() ?? data['ride']['_id']?.toString();
-        } else {
-          rideId = data['id']?.toString() ?? data['_id']?.toString();
-        }
-      }
-
-      // Prevent duplicate sound for the same ride ID
+      // Prevent duplicate restart for the same ride ID
       if (rideId != null &&
           rideId.isNotEmpty &&
           rideId == _lastSoundEventRideId) {
@@ -253,13 +306,39 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
       if (rideId != null && rideId.isNotEmpty) {
         _lastSoundEventRideId = rideId;
+        _activeAlertRideId = rideId;
       }
       _lastSoundPlayedTime = now;
 
-      _audioPlayer.stop();
-      _audioPlayer.play(AssetSource('sounds/notification.mp3'));
+      await _ensureAudioInitialized();
+      if (isClosed || !state.isOnline || !state.hasActiveSubscription) return;
+
+      await _audioPlayer.stop();
+      await _audioPlayer.setReleaseMode(ReleaseMode.loop);
+      await _audioPlayer.setVolume(1.0);
+      await _audioPlayer.play(AssetSource('sounds/notification.mp3'));
     } catch (e) {
       log('ℹ️ [HomeBloc] Notification sound skipped/failed: $e');
+    }
+  }
+
+  /// Stops any active ride alert sound.
+  Future<void> _stopNotificationSound({String? onlyIfRideId}) async {
+    if (onlyIfRideId != null &&
+        onlyIfRideId.isNotEmpty &&
+        _activeAlertRideId != null &&
+        _activeAlertRideId!.isNotEmpty &&
+        onlyIfRideId != _activeAlertRideId) {
+      return;
+    }
+
+    _activeAlertRideId = null;
+
+    if (isClosed) return;
+    try {
+      await _audioPlayer.stop();
+    } catch (e) {
+      log('ℹ️ [HomeBloc] Error stopping notification sound: $e');
     }
   }
 
@@ -309,10 +388,10 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     return await LocalStorageService.getOrCollectToken();
   }
 
-  void _onToggleOnlineStatus(
+  Future<void> _onToggleOnlineStatus(
     ToggleOnlineStatusEvent event,
     Emitter<HomeState> emit,
-  ) {
+  ) async {
     final nextOnline = event.forceStatus ?? !state.isOnline;
 
     if (nextOnline) {
@@ -320,7 +399,28 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         state.copyWith(isOnline: true, isLoadingRides: true, clearError: true),
       );
 
-      final token = _resolveTokenSync();
+      final token = await _resolveToken();
+
+      // Sync duty status with backend
+      if (updateDutyStatusUseCase != null) {
+        try {
+          await updateDutyStatusUseCase!(
+            UpdateDutyStatusParams(isOnline: true, token: token),
+          );
+        } catch (e) {
+          log('❌ [HomeBloc] Failed to update duty status (online): $e');
+          if (event.forceStatus == null) {
+            emit(
+              state.copyWith(
+                isOnline: false,
+                isLoadingRides: false,
+                errorMessage: e.toString().replaceFirst('Exception: ', ''),
+              ),
+            );
+            return;
+          }
+        }
+      }
 
       // Connect or attach socket listener
       if (socketService.isConnected) {
@@ -330,10 +430,30 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         _attachSocketListener();
       }
 
-      // Initial API load
+      // Initial API load & subscription check
       add(const LoadAvailableRidesEvent(silent: false));
+      add(LoadSubscriptionStatusEvent(token: token));
     } else {
+      final token = await _resolveToken();
+
+      if (updateDutyStatusUseCase != null) {
+        try {
+          await updateDutyStatusUseCase!(
+            UpdateDutyStatusParams(isOnline: false, token: token),
+          );
+        } catch (e) {
+          log('❌ [HomeBloc] Failed to update duty status (offline): $e');
+          emit(
+            state.copyWith(
+              errorMessage: e.toString().replaceFirst('Exception: ', ''),
+            ),
+          );
+          return;
+        }
+      }
+
       _detachSocketListener();
+      unawaited(_stopNotificationSound());
       emit(
         state.copyWith(
           isOnline: false,
@@ -367,7 +487,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       // 1. Authoritative rides from API
       for (final r in apiRides) {
         final st = r.bookingStatus.toLowerCase();
-        final isTaken = _assignedRideIds.contains(r.id) ||
+        final isTaken =
+            _assignedRideIds.contains(r.id) ||
             _assignedRideIds.contains(r.bookingId) ||
             st == 'driver_assigned' ||
             st == 'accepted' ||
@@ -383,7 +504,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       // 2. Keep recently received socket/state rides not yet indexed in API
       for (final r in state.availableRides) {
         final st = r.bookingStatus.toLowerCase();
-        final isTaken = _assignedRideIds.contains(r.id) ||
+        final isTaken =
+            _assignedRideIds.contains(r.id) ||
             _assignedRideIds.contains(r.bookingId) ||
             st == 'driver_assigned' ||
             st == 'accepted' ||
@@ -403,8 +525,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
       // Find any newly arrived ride to trigger the alert
       for (final ride in combinedRides) {
-        final wasPresent =
-            state.availableRides.any((r) => _isSameRide(r, ride));
+        final wasPresent = state.availableRides.any(
+          (r) => _isSameRide(r, ride),
+        );
         if (!wasPresent) {
           newAlert = ride;
           break;
@@ -443,7 +566,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   void _onRemoveRide(RemoveRideEvent event, Emitter<HomeState> emit) {
-    log('🗑️ [HomeBloc] Removing ride from available list: id=${event.rideId}, bookingId=${event.bookingId}');
+    log(
+      '🗑️ [HomeBloc] Removing ride from available list: id=${event.rideId}, bookingId=${event.bookingId}',
+    );
     final updatedList = state.availableRides.where((r) {
       if (event.rideId.isNotEmpty && _matchesRideId(r, event.rideId)) {
         return false;
@@ -456,13 +581,20 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       return true;
     }).toList();
 
-    final clearAlert = (event.rideId.isNotEmpty &&
+    final clearAlert =
+        (event.rideId.isNotEmpty &&
             state.newRideAlert != null &&
             _matchesRideId(state.newRideAlert!, event.rideId)) ||
         (event.bookingId != null &&
             event.bookingId!.isNotEmpty &&
             state.newRideAlert != null &&
             _matchesRideId(state.newRideAlert!, event.bookingId!));
+
+    if (clearAlert || updatedList.isEmpty) {
+      unawaited(_stopNotificationSound());
+    } else if (event.rideId.isNotEmpty) {
+      unawaited(_stopNotificationSound(onlyIfRideId: event.rideId));
+    }
 
     emit(
       state.copyWith(
@@ -480,8 +612,10 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
     if (existingIndex == -1) {
       // New ride: insert at top and trigger alert banner
-      final updatedList =
-          _deduplicateRides([event.ride, ...state.availableRides]);
+      final updatedList = _deduplicateRides([
+        event.ride,
+        ...state.availableRides,
+      ]);
       emit(
         state.copyWith(
           isOnline: true,
@@ -502,6 +636,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     ClearNewRideAlertEvent event,
     Emitter<HomeState> emit,
   ) {
+    unawaited(_stopNotificationSound());
     emit(state.copyWith(clearNewRideAlert: true));
   }
 
@@ -511,6 +646,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   ) async {
     // If an accept or decline is already in-flight, ignore concurrent taps
     if (state.isAcceptingRide || state.isDecliningRide) return;
+
+    unawaited(_stopNotificationSound());
 
     emit(
       state.copyWith(
@@ -541,7 +678,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       final updatedList = state.availableRides
           .where((r) => !_matchesRideId(r, event.rideId))
           .toList();
-      final clearAlert = state.newRideAlert != null &&
+      final clearAlert =
+          state.newRideAlert != null &&
           _matchesRideId(state.newRideAlert!, event.rideId);
 
       emit(
@@ -578,6 +716,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     // If an accept or decline is already in-flight, ignore concurrent taps
     if (state.isAcceptingRide || state.isDecliningRide) return;
 
+    unawaited(_stopNotificationSound());
+
     emit(state.copyWith(acceptingRideId: event.rideId, clearError: true));
 
     try {
@@ -596,7 +736,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       final updatedList = state.availableRides
           .where((r) => !_matchesRideId(r, event.rideId))
           .toList();
-      final clearAlert = state.newRideAlert != null &&
+      final clearAlert =
+          state.newRideAlert != null &&
           _matchesRideId(state.newRideAlert!, event.rideId);
 
       emit(
@@ -618,7 +759,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       final updatedList = state.availableRides
           .where((r) => !_matchesRideId(r, event.rideId))
           .toList();
-      final clearAlert = state.newRideAlert != null &&
+      final clearAlert =
+          state.newRideAlert != null &&
           _matchesRideId(state.newRideAlert!, event.rideId);
 
       emit(
@@ -660,8 +802,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       vehicleType: event.vehicleType,
     );
 
-    final updatedRides =
-        _deduplicateRides([newRide, ...state.availableRides]);
+    final updatedRides = _deduplicateRides([newRide, ...state.availableRides]);
     emit(state.copyWith(availableRides: updatedRides, newRideAlert: newRide));
   }
 
@@ -680,7 +821,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     final effectiveToken = await _resolveToken(event.token);
 
     try {
-      log('🚕 [HomeBloc] Initiating D-to-D booking creation via Clean Architecture...');
+      log(
+        '🚕 [HomeBloc] Initiating D-to-D booking creation via Clean Architecture...',
+      );
       final DtoDBookingEntity result;
       if (createDtoDBookingUseCase != null) {
         result = await createDtoDBookingUseCase!(
@@ -694,7 +837,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         );
       }
 
-      log('✅ [HomeBloc] D-to-D booking successfully created: bookingId=${result.bookingId}, id=${result.id}');
+      log(
+        '✅ [HomeBloc] D-to-D booking successfully created: bookingId=${result.bookingId}, id=${result.id}',
+      );
 
       emit(
         state.copyWith(
@@ -757,23 +902,36 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         ),
       );
     }
-    log('🚀 [HomeBloc] Loading common charges from ${ApiEndpoints.commonCharges}');
+    log(
+      '🚀 [HomeBloc] Loading common charges from ${ApiEndpoints.commonCharges}',
+    );
     try {
-      final charges = await (getCommonChargesUseCase?.call(
-            token: event.token ?? driverToken,
-          ) ??
-          Future.value(<CommonChargesEntity>[]));
+      final charges =
+          await (getCommonChargesUseCase?.call(
+                token: event.token ?? driverToken,
+              ) ??
+              Future.value(<CommonChargesEntity>[]));
 
-      log('✅ [HomeBloc] Common charges loaded successfully: ${charges.length} record(s) found');
+      log(
+        '✅ [HomeBloc] Common charges loaded successfully: ${charges.length} record(s) found',
+      );
       if (charges.isNotEmpty) {
         final c = charges.first;
-        log('📊 [HomeBloc] Local OneWay morning: ₹${c.local?.oneWay?.morningHours?.driverPrice} (driver) / ₹${c.local?.oneWay?.morningHours?.customerPrice} (customer)');
-        log('📊 [HomeBloc] Outstation OneWay: ₹${c.outstation?.oneWay?.driverPrice} (driver) / ₹${c.outstation?.oneWay?.customerPrice} (customer)');
+        log(
+          '📊 [HomeBloc] Local OneWay morning: ₹${c.local?.oneWay?.morningHours?.driverPrice} (driver) / ₹${c.local?.oneWay?.morningHours?.customerPrice} (customer)',
+        );
+        log(
+          '📊 [HomeBloc] Outstation OneWay: ₹${c.outstation?.oneWay?.driverPrice} (driver) / ₹${c.outstation?.oneWay?.customerPrice} (customer)',
+        );
         if (c.local?.oneWay?.returnVehicles.isNotEmpty ?? false) {
-          log('🚌 [HomeBloc] Local OneWay Return Vehicles: ${c.local?.oneWay?.returnVehicles}');
+          log(
+            '🚌 [HomeBloc] Local OneWay Return Vehicles: ${c.local?.oneWay?.returnVehicles}',
+          );
         }
         if (c.outstation?.oneWay?.returnVehicles.isNotEmpty ?? false) {
-          log('🚆 [HomeBloc] Outstation OneWay Return Vehicles: ${c.outstation?.oneWay?.returnVehicles}');
+          log(
+            '🚆 [HomeBloc] Outstation OneWay Return Vehicles: ${c.outstation?.oneWay?.returnVehicles}',
+          );
         }
       }
 
@@ -795,11 +953,62 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     }
   }
 
+  Future<void> _onLoadSubscriptionStatus(
+    LoadSubscriptionStatusEvent event,
+    Emitter<HomeState> emit,
+  ) async {
+    emit(state.copyWith(isCheckingSubscription: true));
+    try {
+      final token = await _resolveToken(event.token);
+
+      if (getSubscriptionPlansUseCase != null) {
+        try {
+          await getSubscriptionPlansUseCase!(
+            GetSubscriptionPlansParams(token: token),
+          );
+        } catch (e) {
+          log('⚠️ [HomeBloc] Error fetching subscription plans: $e');
+        }
+      }
+
+      bool isActive = false;
+      if (getDriverProfileUseCase != null) {
+        try {
+          final profile = await getDriverProfileUseCase!(
+            GetDriverProfileParams(token: token),
+          );
+          isActive = profile.hasSubscription || profile.hasActivePass;
+        } catch (e) {
+          log('⚠️ [HomeBloc] Error checking active subscription: $e');
+        }
+      }
+
+      if (!isActive) {
+        unawaited(_stopNotificationSound());
+      }
+      emit(
+        state.copyWith(
+          isCheckingSubscription: false,
+          hasActiveSubscription: isActive,
+        ),
+      );
+    } catch (e) {
+      log('❌ [HomeBloc] Subscription status check failed: $e');
+      emit(
+        state.copyWith(
+          isCheckingSubscription: false,
+          hasActiveSubscription: false,
+        ),
+      );
+    }
+  }
+
   @override
   Future<void> close() {
     _detachSocketListener();
     _connectedSubscription?.cancel();
     _rideNewAvailableSubscription?.cancel();
+    _audioPlayer.stop();
     _audioPlayer.dispose();
     return super.close();
   }

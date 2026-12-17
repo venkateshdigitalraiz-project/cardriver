@@ -124,4 +124,12 @@ class HomeRepositoryImpl implements HomeRepository {
       cache.inFlight = null;
     }
   }
+
+  @override
+  Future<bool> updateDutyStatus({required bool isOnline, String? token}) async {
+    return await remoteDataSource.updateDutyStatus(
+      isOnline: isOnline,
+      token: token,
+    );
+  }
 }

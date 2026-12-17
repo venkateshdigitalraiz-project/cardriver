@@ -51,3 +51,46 @@ class LoadProfileDataEvent extends EditProfileEvent {
   @override
   List<Object?> get props => [];
 }
+
+class SaveProfileEvent extends EditProfileEvent {
+  final String fullName;
+  final String address;
+  final bool isOnline;
+  final String bankName;
+  final String accountHolderName;
+  final String accountNumber;
+  final String ifscCode;
+  final String upiId;
+  final String licenseNumber;
+  final String aadhaarNumber;
+  final String pancardNumber;
+
+  const SaveProfileEvent({
+    required this.fullName,
+    required this.address,
+    required this.isOnline,
+    this.bankName = '',
+    this.accountHolderName = '',
+    this.accountNumber = '',
+    this.ifscCode = '',
+    this.upiId = '',
+    this.licenseNumber = '',
+    this.aadhaarNumber = '',
+    this.pancardNumber = '',
+  });
+
+  @override
+  List<Object?> get props => [
+        fullName,
+        address,
+        isOnline,
+        bankName,
+        accountHolderName,
+        accountNumber,
+        ifscCode,
+        upiId,
+        licenseNumber,
+        aadhaarNumber,
+        pancardNumber,
+      ];
+}

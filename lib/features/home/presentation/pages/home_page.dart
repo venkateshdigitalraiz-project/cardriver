@@ -25,6 +25,7 @@ import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
 import '../widgets/booking_driver_card.dart';
+import '../widgets/new_ride_request_dialog.dart';
 
 export '../widgets/booking_driver_card.dart';
 export '../widgets/create_ride_widget.dart';
@@ -46,10 +47,97 @@ class HomePage extends StatelessWidget {
   }
 }
 
-class _HomeView extends StatelessWidget {
+class _HomeView extends StatefulWidget {
   final CustomerEntity customer;
 
   const _HomeView({required this.customer});
+
+  @override
+  State<_HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends State<_HomeView> {
+  final ValueNotifier<List<AvailableRideEntity>> _activeAlertRidesNotifier =
+      ValueNotifier<List<AvailableRideEntity>>([]);
+  final Set<String> _handledAlertRideKeys = {};
+  bool _isRideDialogOpen = false;
+
+  CustomerEntity get customer => widget.customer;
+
+  @override
+  void dispose() {
+    _activeAlertRidesNotifier.dispose();
+    super.dispose();
+  }
+
+  String _rideAlertKey(AvailableRideEntity ride) =>
+      ride.id.isNotEmpty ? ride.id : ride.bookingId;
+
+  bool _isSameRide(AvailableRideEntity a, AvailableRideEntity b) {
+    if (a.id.isNotEmpty && b.id.isNotEmpty && a.id == b.id) return true;
+    if (a.bookingId.isNotEmpty &&
+        b.bookingId.isNotEmpty &&
+        a.bookingId == b.bookingId) {
+      return true;
+    }
+    return false;
+  }
+
+  void _enqueueRideAlert(AvailableRideEntity ride) {
+    final key = _rideAlertKey(ride);
+    if (key.isEmpty || _handledAlertRideKeys.contains(key)) return;
+    if (ride.bookingId.isNotEmpty &&
+        _handledAlertRideKeys.contains(ride.bookingId)) {
+      return;
+    }
+
+    _handledAlertRideKeys.add(key);
+    if (ride.bookingId.isNotEmpty) {
+      _handledAlertRideKeys.add(ride.bookingId);
+    }
+
+    final currentList = _activeAlertRidesNotifier.value;
+    if (!currentList.any((r) => _isSameRide(r, ride))) {
+      _activeAlertRidesNotifier.value = [...currentList, ride];
+    }
+    _showRideAlertsOverlayIfNeeded();
+  }
+
+  void _showRideAlertsOverlayIfNeeded() {
+    if (!mounted ||
+        _isRideDialogOpen ||
+        _activeAlertRidesNotifier.value.isEmpty) {
+      return;
+    }
+
+    final homeBloc = context.read<HomeBloc>();
+    if (!homeBloc.state.isOnline ||
+        !homeBloc.state.hasActiveSubscription ||
+        homeBloc.state.acceptedRide != null) {
+      _activeAlertRidesNotifier.value = [];
+      return;
+    }
+
+    _isRideDialogOpen = true;
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => BlocProvider.value(
+        value: homeBloc,
+        child: NewRideRequestsOverlayDialog(
+          ridesNotifier: _activeAlertRidesNotifier,
+        ),
+      ),
+    ).whenComplete(() {
+      if (!mounted) return;
+      _isRideDialogOpen = false;
+      _activeAlertRidesNotifier.value = [];
+      if (homeBloc.state.newRideAlert != null) {
+        homeBloc.add(ClearNewRideAlertEvent());
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,8 +149,14 @@ class _HomeView extends StatelessWidget {
           (current.errorMessage != null &&
               previous.errorMessage != current.errorMessage) ||
           previous.acceptedRide != current.acceptedRide ||
-          previous.rejectedRide != current.rejectedRide,
+          previous.rejectedRide != current.rejectedRide ||
+          (current.newRideAlert != null &&
+              current.newRideAlert != previous.newRideAlert &&
+              !previous.isLoadingRides),
       listener: (context, state) {
+        if (state.newRideAlert != null && state.isOnline) {
+          _enqueueRideAlert(state.newRideAlert!);
+        }
         if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
           ScaffoldMessenger.of(context).hideCurrentSnackBar();
           ScaffoldMessenger.of(context).showSnackBar(
@@ -181,65 +275,82 @@ class _HomeView extends StatelessWidget {
             appBar: AppBar(
               backgroundColor: AppColors.lightSurface,
               elevation: 1,
-              title: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundImage: customer.avatarUrl.isNotEmpty
-                        ? NetworkImage(customer.avatarUrl)
-                        : null,
-                    child: customer.avatarUrl.isEmpty
-                        ? Text(
-                            customer.name.isNotEmpty
-                                ? customer.name[0].toUpperCase()
-                                : 'D',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          )
-                        : null,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          customer.name,
-                          style: AppTypography.headingSmall(
-                            color: primaryTextColor,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Row(
+              title: ValueListenableBuilder<String?>(
+                valueListenable: LocalStorageService.driverDisplayNameNotifier,
+                builder: (context, updatedName, _) {
+                  final displayName =
+                      (updatedName != null && updatedName.trim().isNotEmpty)
+                      ? updatedName.trim()
+                      : customer.name;
+                  return Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 20,
+                        backgroundColor: const Color(0xFFE2E8F0),
+                        backgroundImage: customer.avatarUrl.isNotEmpty
+                            ? NetworkImage(customer.avatarUrl)
+                            : null,
+                        child: customer.avatarUrl.isEmpty
+                            ? const Icon(
+                                Icons.person_rounded,
+                                size: 22,
+                                color: Color(0xFF1E3A8A),
+                              )
+                            : null,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: state.isOnline
-                                    ? const Color(0xFF10B981)
-                                    : AppColors.textMutedLight,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
                             Text(
-                              state.isOnline
-                                  ? 'Online' // • Live Radar'
-                                  : 'Offline',
-                              style: AppTypography.bodySmall(
-                                color: state.isOnline
-                                    ? const Color(0xFF10B981)
-                                    : AppColors.textMutedLight,
-                                fontWeight: FontWeight.bold,
+                              displayName,
+                              style: AppTypography.headingSmall(
+                                color: primaryTextColor,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            GestureDetector(
+                              onTap: () {
+                                context.read<HomeBloc>().add(
+                                  const ToggleOnlineStatusEvent(),
+                                );
+                              },
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: state.isOnline
+                                          ? const Color(0xFF10B981)
+                                          : AppColors.textMutedLight,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    state.isOnline
+                                        ? 'Online' // • Live Radar'
+                                        : 'Offline',
+                                    style: AppTypography.bodySmall(
+                                      color: state.isOnline
+                                          ? const Color(0xFF10B981)
+                                          : AppColors.textMutedLight,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
-                      ],
-                    ),
-                  ),
-                ],
+                      ),
+                    ],
+                  );
+                },
               ),
               actions: [
                 Row(
@@ -505,7 +616,35 @@ class _HomeView extends StatelessWidget {
 
                     // Live Available Ride Requests Section
                     if (state.isOnline) ...[
-                      Row(
+                      if (state.isCheckingSubscription) ...[
+                        Container(
+                          padding: const EdgeInsets.all(24),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: Colors.grey.shade200),
+                          ),
+                          child: const Column(
+                            children: [
+                              CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Color(0xFF10B981),
+                              ),
+                              SizedBox(height: 12),
+                              Text(
+                                'Checking subscription status...',
+                                style: TextStyle(color: Colors.grey),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                      ] else if (!state.hasActiveSubscription) ...[
+                        _buildSubscriptionAlertCard(context),
+                        const SizedBox(height: 24),
+                      ] else ...[
+                        Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Row(
@@ -668,6 +807,7 @@ class _HomeView extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 24),
+                      ],
                       ],
                     ] else ...[
                       // Offline Status Card
@@ -930,6 +1070,100 @@ class _HomeView extends StatelessWidget {
             style: AppTypography.bodyMedium(
               color: const Color(0xFF10B981),
             ).copyWith(fontWeight: FontWeight.bold),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSubscriptionAlertCard(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFF59E0B), width: 1.4),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF59E0B).withValues(alpha: 0.2),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.workspace_premium_rounded,
+                  color: Color(0xFFD97706),
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Take Subscription to Accept Rides',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF92400E),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Your subscription is currently inactive. Please take a subscription plan to accept incoming ride requests.',
+            style: TextStyle(
+              fontSize: 13,
+              color: Color(0xFF78350F),
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () async {
+                await context.push(
+                  AppRoutes.subscription,
+                  extra: {
+                    'driverToken': customer.token,
+                    'hasSubscription': false,
+                  },
+                );
+                if (context.mounted) {
+                  context.read<HomeBloc>().add(
+                    LoadSubscriptionStatusEvent(token: customer.token),
+                  );
+                }
+              },
+              icon: const Icon(Icons.bolt_rounded, size: 18),
+              label: const Text(
+                'Take Subscription',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFD97706),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(vertical: 11),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
           ),
         ],
       ),

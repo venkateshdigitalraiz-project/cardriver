@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 // import '../../../../core/style/app_colors.dart';
-import '../../domain/usecases/pick_image_usecase.dart';
+import '../../../../injection_container.dart';
 import '../bloc/edit_profile_bloc.dart';
 import '../bloc/edit_profile_event.dart';
 import '../bloc/edit_profile_state.dart';
@@ -11,7 +11,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 
 import 'package:latlong2/latlong.dart';
-import '../../domain/usecases/get_address_usecase.dart';
 
 class EditProfilePage extends StatelessWidget {
   const EditProfilePage({super.key});
@@ -19,17 +18,91 @@ class EditProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => EditProfileBloc(
-        pickImageUseCase: PickImageUseCase(),
-        getAddressUseCase: GetAddressUseCase(),
-      )..add(const LoadProfileDataEvent()),
+      create: (context) =>
+          InjectionContainer.createEditProfileBloc()
+            ..add(const LoadProfileDataEvent()),
       child: const _EditProfileView(),
     );
   }
 }
 
-class _EditProfileView extends StatelessWidget {
+class _EditProfileView extends StatefulWidget {
   const _EditProfileView();
+
+  @override
+  State<_EditProfileView> createState() => _EditProfileViewState();
+}
+
+class _EditProfileViewState extends State<_EditProfileView> {
+  final _fullNameController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _dobController = TextEditingController();
+  final _addressController = TextEditingController();
+  final _aadharController = TextEditingController();
+  final _panController = TextEditingController();
+  final _dlController = TextEditingController();
+  final _bankNameController = TextEditingController();
+  final _accountHolderController = TextEditingController();
+  final _accountNumberController = TextEditingController();
+  final _ifscController = TextEditingController();
+  final _upiIdController = TextEditingController();
+
+  bool _didPopulateInitial = false;
+
+  @override
+  void dispose() {
+    _fullNameController.dispose();
+    _phoneController.dispose();
+    _emailController.dispose();
+    _dobController.dispose();
+    _addressController.dispose();
+    _aadharController.dispose();
+    _panController.dispose();
+    _dlController.dispose();
+    _bankNameController.dispose();
+    _accountHolderController.dispose();
+    _accountNumberController.dispose();
+    _ifscController.dispose();
+    _upiIdController.dispose();
+    super.dispose();
+  }
+
+  void _syncControllers(EditProfileFormState formState) {
+    if (!_didPopulateInitial && !formState.isLoading) {
+      _didPopulateInitial = true;
+      _fullNameController.text = formState.fullName ?? '';
+      _phoneController.text = formState.phoneNumber ?? '';
+      _emailController.text = formState.email ?? '';
+      _dobController.text = formState.dob ?? '';
+      _addressController.text = formState.address ?? '';
+      _aadharController.text = formState.aadharNumber ?? '';
+      _panController.text = formState.panNumber ?? '';
+      _dlController.text = formState.drivingLicenceNumber ?? '';
+    } else if (formState.address != null &&
+        formState.address!.isNotEmpty &&
+        _addressController.text != formState.address) {
+      _addressController.text = formState.address!;
+    }
+  }
+
+  void _onSavePressed(EditProfileFormState formState) {
+    context.read<EditProfileBloc>().add(
+      SaveProfileEvent(
+        fullName: _fullNameController.text,
+        address: _addressController.text,
+        isOnline: formState.isOnline,
+        bankName: _bankNameController.text,
+        accountHolderName: _accountHolderController.text,
+        accountNumber: _accountNumberController.text,
+        ifscCode: _ifscController.text,
+        upiId: _upiIdController.text,
+        licenseNumber: _dlController.text,
+        aadhaarNumber: _aadharController.text,
+        pancardNumber: _panController.text,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,45 +120,95 @@ class _EditProfileView extends StatelessWidget {
           ),
         ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: Center(
-              child: SizedBox(
-                height: 36,
-                child: ElevatedButton(
-                  onPressed: () {},
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0066FF),
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  child: const Text(
-                    'Save',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      fontSize: 14,
+          BlocBuilder<EditProfileBloc, EditProfileState>(
+            builder: (context, state) {
+              final formState = state is EditProfileFormState
+                  ? state
+                  : const EditProfileFormState();
+              return Padding(
+                padding: const EdgeInsets.only(right: 16.0),
+                child: Center(
+                  child: SizedBox(
+                    height: 36,
+                    child: ElevatedButton(
+                      onPressed: (formState.isLoading || formState.isSaving)
+                          ? null
+                          : () => _onSavePressed(formState),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0066FF),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: formState.isSaving
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'Save',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                                fontSize: 14,
+                              ),
+                            ),
                     ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
-        child: BlocBuilder<EditProfileBloc, EditProfileState>(
-          builder: (context, state) {
-            final formState = state is EditProfileFormState
-                ? state
-                : const EditProfileFormState();
+      body: BlocConsumer<EditProfileBloc, EditProfileState>(
+        listener: (context, state) {
+          if (state is EditProfileFormState) {
+            _syncControllers(state);
+            if (state.saveSuccess) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Profile updated successfully'),
+                  backgroundColor: Color(0xFF10B981),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            }
+          }
+          if (state is EditProfileError) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: Colors.red.shade700,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+        },
+        builder: (context, state) {
+          final formState = state is EditProfileFormState
+              ? state
+              : const EditProfileFormState();
 
-            return Column(
+          if (formState.isLoading) {
+            return const Center(
+              child: CircularProgressIndicator(color: Color(0xFF0066FF)),
+            );
+          }
+
+          return SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 20.0,
+              vertical: 16.0,
+            ),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildProfilePhotoSection(context, formState.profilePhotoPath),
@@ -94,36 +217,40 @@ class _EditProfileView extends StatelessWidget {
                 // --- Personal Information ---
                 _buildSectionHeader(Icons.person, 'Personal Information'),
                 const SizedBox(height: 16),
-                _buildTextField('Full Name *', initialValue: formState.fullName, suffixIcon: null),
+                _buildTextField(
+                  'Full Name *',
+                  controller: _fullNameController,
+                  suffixIcon: null,
+                ),
                 const SizedBox(height: 16),
                 _buildTextField(
                   'Phone Number *',
-                  initialValue: formState.phoneNumber,
+                  controller: _phoneController,
                   suffixIcon: Icons.phone_outlined,
                   keyboardType: TextInputType.phone,
                 ),
                 const SizedBox(height: 16),
                 _buildTextField(
                   'Email Address *',
-                  initialValue: formState.email,
+                  controller: _emailController,
                   suffixIcon: Icons.email_outlined,
                   keyboardType: TextInputType.emailAddress,
                 ),
                 const SizedBox(height: 16),
                 _buildTextField(
                   'Date of Birth (DOB)',
-                  initialValue: formState.dob,
+                  controller: _dobController,
                   suffixIcon: Icons.calendar_today_outlined,
                 ),
                 const SizedBox(height: 16),
-                _buildAddressField(context, formState.address),
+                _buildAddressField(context, _addressController),
 
                 const SizedBox(height: 32),
 
                 // --- License & Documents ---
                 _buildSectionHeader(Icons.description, 'License & Documents'),
                 const SizedBox(height: 16),
-                _buildTextField('Aadhar Number *', initialValue: formState.aadharNumber),
+                _buildTextField('Aadhar Number *', controller: _aadharController),
                 const SizedBox(height: 12),
                 _buildDocumentPicker(
                   context,
@@ -132,7 +259,7 @@ class _EditProfileView extends StatelessWidget {
                   path: formState.aadharPath,
                 ),
                 const SizedBox(height: 24),
-                _buildTextField('PAN Card Number *', initialValue: formState.panNumber),
+                _buildTextField('PAN Card Number *', controller: _panController),
                 const SizedBox(height: 12),
                 _buildDocumentPicker(
                   context,
@@ -141,7 +268,7 @@ class _EditProfileView extends StatelessWidget {
                   path: formState.panPath,
                 ),
                 const SizedBox(height: 24),
-                _buildTextField('Driving License Number *', initialValue: formState.drivingLicenceNumber),
+                _buildTextField('Driving License Number *', controller: _dlController),
                 const SizedBox(height: 12),
                 _buildDocumentPicker(
                   context,
@@ -159,14 +286,28 @@ class _EditProfileView extends StatelessWidget {
 
                 const SizedBox(height: 32),
 
-                // --- Address ---
-                // _buildSectionHeader(Icons.location_on, 'Address'),
-                // const SizedBox(height: 16),
+                // --- Bank & Payout Details ---
+                _buildSectionHeader(Icons.account_balance, 'Bank & Payout Details'),
+                const SizedBox(height: 16),
+                _buildTextField('Bank Name', controller: _bankNameController),
+                const SizedBox(height: 16),
+                _buildTextField('Account Holder Name', controller: _accountHolderController),
+                const SizedBox(height: 16),
+                _buildTextField(
+                  'Account Number',
+                  controller: _accountNumberController,
+                  keyboardType: TextInputType.number,
+                ),
+                const SizedBox(height: 16),
+                _buildTextField('IFSC Code', controller: _ifscController),
+                const SizedBox(height: 16),
+                _buildTextField('UPI ID', controller: _upiIdController),
+
                 const SizedBox(height: 48), // Bottom padding
               ],
-            );
-          },
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -190,13 +331,12 @@ class _EditProfileView extends StatelessWidget {
 
   Widget _buildTextField(
     String label, {
-    String? initialValue,
+    TextEditingController? controller,
     IconData? suffixIcon,
     TextInputType? keyboardType,
   }) {
     return TextFormField(
-      key: Key(initialValue ?? label), // Key needed to rebuild when state updates initialValue
-      initialValue: initialValue,
+      controller: controller,
       style: const TextStyle(
         color: Colors.black87,
         fontWeight: FontWeight.w500,
@@ -231,9 +371,13 @@ class _EditProfileView extends StatelessWidget {
     );
   }
 
-  Widget _buildAddressField(BuildContext context, String? address) {
+  Widget _buildAddressField(
+    BuildContext context,
+    TextEditingController controller,
+  ) {
     return TextFormField(
       readOnly: true,
+      controller: controller,
       onTap: () async {
         final result = await context.push<LatLng?>(AppRoutes.locationPicker);
         if (result != null && context.mounted) {
@@ -242,8 +386,6 @@ class _EditProfileView extends StatelessWidget {
               );
         }
       },
-      key: Key(address ?? 'address'),
-      initialValue: address,
       style: const TextStyle(
         color: Colors.black87,
         fontWeight: FontWeight.w500,
@@ -474,7 +616,11 @@ class _EditProfileView extends StatelessWidget {
               child: CircleAvatar(
                 radius: 40,
                 backgroundColor: Colors.blue.shade50,
-                backgroundImage: path != null ? FileImage(File(path)) : null,
+                backgroundImage: path != null
+                    ? (path.startsWith('http://') || path.startsWith('https://')
+                        ? NetworkImage(path) as ImageProvider
+                        : FileImage(File(path)))
+                    : null,
                 child: path == null
                     ? Icon(Icons.person, size: 40, color: Colors.blue.shade200)
                     : null,

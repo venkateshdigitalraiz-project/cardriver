@@ -25,6 +25,7 @@ class DriverModel extends DriverEntity {
     super.passportPath,
     super.profilePicPath,
     super.driverId,
+    super.isRegistered = true,
   });
 
   factory DriverModel.fromJson(Map<String, dynamic> json) {
@@ -33,8 +34,7 @@ class DriverModel extends DriverEntity {
       name: json['name'] as String? ?? 'Driver',
       email: json['email'] as String? ?? '',
       phone: json['phone'] as String? ?? '',
-      avatarUrl:
-          json['avatarUrl'] as String? ?? 'https://i.pravatar.cc/300?u=driver',
+      avatarUrl: json['avatarUrl'] as String? ?? '',
       vehicleModel: json['vehicleModel'] as String? ?? 'Standard',
       vehiclePlate: json['vehiclePlate'] as String? ?? '',
       serviceType: _serviceTypeFromString(

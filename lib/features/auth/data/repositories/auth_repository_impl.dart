@@ -147,7 +147,9 @@ class AuthRepositoryImpl implements AuthRepository {
     required String otp,
   }) async {
     final driver = await remoteDataSource.verifyOtp(phone: phone, otp: otp);
-    await localDataSource.cacheDriver(driver);
+    if (driver.isRegistered) {
+      await localDataSource.cacheDriver(driver);
+    }
     return driver;
   }
 

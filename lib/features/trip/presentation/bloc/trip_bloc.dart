@@ -166,6 +166,22 @@ class TripBloc extends Bloc<TripEvent, TripState> {
     }
   }
 
+  String _bookingStatusForFilter(String filterType) {
+    switch (filterType.trim().toLowerCase()) {
+      case 'all':
+      case '':
+        return '';
+      case 'upcoming':
+        return 'upcoming';
+      case 'completed':
+        return 'completed';
+      case 'cancelled':
+        return 'cancelled';
+      default:
+        return filterType.trim().toLowerCase();
+    }
+  }
+
   Future<void> _onLoadTrips(
     LoadTripsEvent event,
     Emitter<TripState> emit,
@@ -176,13 +192,13 @@ class TripBloc extends Bloc<TripEvent, TripState> {
 
     try {
       final token = event.token ?? driverToken;
-      final trips = await _fetchBookings(token);
+      final bookingStatus =
+          event.bookingStatus ?? _bookingStatusForFilter(state.filterType);
+      final trips = await _fetchBookings(token, bookingStatus: bookingStatus);
 
-      final filtered = _applyFilter(
-        trips,
-        state.filterType,
-        state.searchQuery,
-      );
+      final filtered = bookingStatus.isEmpty
+          ? _applyFilter(trips, state.filterType, state.searchQuery)
+          : _applyFilter(trips, 'All', state.searchQuery);
 
       emit(
         state.copyWith(
@@ -211,13 +227,13 @@ class TripBloc extends Bloc<TripEvent, TripState> {
 
     try {
       final token = event.token ?? driverToken;
-      final trips = await _fetchBookings(token);
+      final bookingStatus =
+          event.bookingStatus ?? _bookingStatusForFilter(state.filterType);
+      final trips = await _fetchBookings(token, bookingStatus: bookingStatus);
 
-      final filtered = _applyFilter(
-        trips,
-        state.filterType,
-        state.searchQuery,
-      );
+      final filtered = bookingStatus.isEmpty
+          ? _applyFilter(trips, state.filterType, state.searchQuery)
+          : _applyFilter(trips, 'All', state.searchQuery);
 
       emit(
         state.copyWith(
@@ -239,22 +255,51 @@ class TripBloc extends Bloc<TripEvent, TripState> {
     }
   }
 
-  void _onFilterTrips(
+  Future<void> _onFilterTrips(
     FilterTripsEvent event,
     Emitter<TripState> emit,
-  ) {
-    final filtered = _applyFilter(
-      state.trips,
-      event.filterType,
-      state.searchQuery,
-    );
+  ) async {
+    final bookingStatus = _bookingStatusForFilter(event.filterType);
     emit(
       state.copyWith(
         filterType: event.filterType,
-        filteredTrips: filtered,
+        isLoading: true,
+        clearError: true,
         clearLastCompletedTripResult: true,
       ),
     );
+
+    try {
+      final results = await Future.wait([
+        _fetchBookings(
+          driverToken,
+          bookingStatus: bookingStatus,
+        ),
+        Future<void>.delayed(const Duration(seconds: 1)),
+      ]);
+      final trips = results[0] as List<TripEntity>;
+      final filtered = bookingStatus.isEmpty
+          ? _applyFilter(trips, event.filterType, state.searchQuery)
+          : _applyFilter(trips, 'All', state.searchQuery);
+
+      emit(
+        state.copyWith(
+          isLoading: false,
+          filterType: event.filterType,
+          trips: trips,
+          filteredTrips: filtered,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      log('❌ [TripBloc] Failed to filter trips (${event.filterType}): $e');
+      emit(
+        state.copyWith(
+          isLoading: false,
+          errorMessage: e.toString().replaceFirst('Exception: ', ''),
+        ),
+      );
+    }
   }
 
   void _onDismissTripCompletionDialog(
@@ -281,16 +326,25 @@ class TripBloc extends Bloc<TripEvent, TripState> {
     );
   }
 
-  Future<List<TripEntity>> _fetchBookings(String? token) async {
+  Future<List<TripEntity>> _fetchBookings(
+    String? token, {
+    String? bookingStatus,
+  }) async {
     if (getDriverBookingsUseCase != null) {
       return await getDriverBookingsUseCase!(
-        GetDriverBookingsParams(token: token),
+        GetDriverBookingsParams(token: token, bookingStatus: bookingStatus),
       );
     }
     if (tripRepository != null) {
-      return await tripRepository!.getDriverBookings(token: token);
+      return await tripRepository!.getDriverBookings(
+        token: token,
+        bookingStatus: bookingStatus,
+      );
     }
-    return await _remoteDataSource.getDriverBookings(token: token);
+    return await _remoteDataSource.getDriverBookings(
+      token: token,
+      bookingStatus: bookingStatus,
+    );
   }
 
   List<TripEntity> _applyFilter(

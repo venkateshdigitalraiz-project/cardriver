@@ -9,6 +9,7 @@ enum AuthStatus {
   loading,
   otpSent,
   authenticated,
+  registrationRequired,
   unauthenticated,
   registered,
   error,

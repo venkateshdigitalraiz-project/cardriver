@@ -10,8 +10,14 @@ class TripRepositoryImpl implements TripRepository {
   TripRepositoryImpl({required this.remoteDataSource});
 
   @override
-  Future<List<TripEntity>> getDriverBookings({String? token}) async {
-    return await remoteDataSource.getDriverBookings(token: token);
+  Future<List<TripEntity>> getDriverBookings({
+    String? token,
+    String? bookingStatus,
+  }) async {
+    return await remoteDataSource.getDriverBookings(
+      token: token,
+      bookingStatus: bookingStatus,
+    );
   }
 
   @override

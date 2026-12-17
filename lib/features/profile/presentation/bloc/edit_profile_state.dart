@@ -21,6 +21,10 @@ class EditProfileFormState extends EditProfileState {
   final String? aadharNumber;
   final String? panNumber;
   final String? drivingLicenceNumber;
+  final bool isOnline;
+  final bool isLoading;
+  final bool isSaving;
+  final bool saveSuccess;
 
   const EditProfileFormState({
     this.profilePhotoPath,
@@ -36,6 +40,10 @@ class EditProfileFormState extends EditProfileState {
     this.aadharNumber,
     this.panNumber,
     this.drivingLicenceNumber,
+    this.isOnline = true,
+    this.isLoading = false,
+    this.isSaving = false,
+    this.saveSuccess = false,
   });
 
   EditProfileFormState copyWith({
@@ -52,6 +60,10 @@ class EditProfileFormState extends EditProfileState {
     String? aadharNumber,
     String? panNumber,
     String? drivingLicenceNumber,
+    bool? isOnline,
+    bool? isLoading,
+    bool? isSaving,
+    bool? saveSuccess,
   }) {
     return EditProfileFormState(
       profilePhotoPath: profilePhotoPath ?? this.profilePhotoPath,
@@ -67,6 +79,10 @@ class EditProfileFormState extends EditProfileState {
       aadharNumber: aadharNumber ?? this.aadharNumber,
       panNumber: panNumber ?? this.panNumber,
       drivingLicenceNumber: drivingLicenceNumber ?? this.drivingLicenceNumber,
+      isOnline: isOnline ?? this.isOnline,
+      isLoading: isLoading ?? this.isLoading,
+      isSaving: isSaving ?? this.isSaving,
+      saveSuccess: saveSuccess ?? false,
     );
   }
 
@@ -85,6 +101,10 @@ class EditProfileFormState extends EditProfileState {
         aadharNumber,
         panNumber,
         drivingLicenceNumber,
+        isOnline,
+        isLoading,
+        isSaving,
+        saveSuccess,
       ];
 }
 

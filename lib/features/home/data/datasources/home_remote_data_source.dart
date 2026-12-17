@@ -37,6 +37,7 @@ abstract class HomeRemoteDataSource {
     int? durationHours,
   });
   Future<List<CommonChargesModel>> getCommonCharges({String? token});
+  Future<bool> updateDutyStatus({required bool isOnline, String? token});
 }
 
 class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
@@ -536,6 +537,51 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       );
     } catch (e, stack) {
       log('❌ [HomeRemoteDataSource] Unexpected Exception in GET $url: $e\n$stack');
+      throw ServerException(message: 'Unexpected error: ${e.toString()}');
+    }
+  }
+
+  @override
+  Future<bool> updateDutyStatus({required bool isOnline, String? token}) async {
+    final effectiveToken = await _resolveCleanToken(token);
+    const url = ApiEndpoints.driverDutyStatus;
+
+    log('🚀 [HomeRemoteDataSource] POST $url | isOnline=$isOnline');
+
+    try {
+      final response = await dio.post(
+        url,
+        data: {'isOnline': isOnline},
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $effectiveToken',
+            'Content-Type': 'application/json',
+          },
+        ),
+      );
+
+      final resData = response.data;
+      if (resData is Map) {
+        final dataObj = resData['data'];
+        if (dataObj is Map && dataObj['isOnline'] is bool) {
+          return dataObj['isOnline'] as bool;
+        }
+        if (resData['isOnline'] is bool) {
+          return resData['isOnline'] as bool;
+        }
+      }
+      return isOnline;
+    } on DioException catch (e) {
+      log('❌ [HomeRemoteDataSource] DioException POST $url: ${e.message}');
+      final serverMsg = e.response?.data is Map
+          ? (e.response?.data['message'] ?? e.response?.data['error'])
+                ?.toString()
+          : null;
+      throw ServerException(
+        message: serverMsg ?? e.message ?? 'Failed to update duty status.',
+      );
+    } catch (e) {
+      if (e is ServerException || e is AuthException) rethrow;
       throw ServerException(message: 'Unexpected error: ${e.toString()}');
     }
   }

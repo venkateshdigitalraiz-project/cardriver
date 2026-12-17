@@ -5,11 +5,12 @@ import '../repositories/trip_repository.dart';
 
 class GetDriverBookingsParams extends Equatable {
   final String? token;
+  final String? bookingStatus;
 
-  const GetDriverBookingsParams({this.token});
+  const GetDriverBookingsParams({this.token, this.bookingStatus});
 
   @override
-  List<Object?> get props => [token];
+  List<Object?> get props => [token, bookingStatus];
 }
 
 class GetDriverBookingsUseCase
@@ -20,6 +21,9 @@ class GetDriverBookingsUseCase
 
   @override
   Future<List<TripEntity>> call(GetDriverBookingsParams params) async {
-    return await repository.getDriverBookings(token: params.token);
+    return await repository.getDriverBookings(
+      token: params.token,
+      bookingStatus: params.bookingStatus,
+    );
   }
 }

@@ -164,6 +164,7 @@ class AppRouter {
         final isUnauthenticated =
             status == AuthStatus.unauthenticated ||
             status == AuthStatus.registered ||
+            status == AuthStatus.registrationRequired ||
             (status == AuthStatus.error && !authState.isAuthenticated);
 
         if (isUnauthenticated) {

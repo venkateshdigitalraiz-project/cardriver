@@ -35,4 +35,5 @@ abstract class HomeRepository {
     int? durationHours,
   });
   Future<List<CommonChargesEntity>> getCommonCharges({String? token});
+  Future<bool> updateDutyStatus({required bool isOnline, String? token});
 }

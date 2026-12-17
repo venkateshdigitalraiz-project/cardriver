@@ -11,4 +11,12 @@ class ProfileRepositoryImpl implements ProfileRepository {
   Future<DriverProfileEntity> getDriverProfile({String? token}) async {
     return await remoteDataSource.getDriverProfile(token: token);
   }
+
+  @override
+  Future<DriverProfileEntity> updateDriverProfile({
+    required Map<String, dynamic> body,
+    String? token,
+  }) async {
+    return await remoteDataSource.updateDriverProfile(body: body, token: token);
+  }
 }

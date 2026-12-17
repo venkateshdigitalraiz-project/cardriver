@@ -20,6 +20,11 @@ class DriverRegisterBody {
   final String? selfie;
   final String? passport;
   final String? password;
+  final String bankName;
+  final String accountHolderName;
+  final String accountNumber;
+  final String ifscCode;
+  final String upiId;
 
   // PVC aliases mapped to API fields (passportId / passport)
   String get pvcId => passportId;
@@ -47,7 +52,12 @@ class DriverRegisterBody {
     String? passport,
     String? pvc,
     this.password,
-  })  : passportId = passportId ?? pvcId ?? '',
+    this.bankName = '',
+    this.accountHolderName = '',
+    this.accountNumber = '',
+    this.ifscCode = '',
+    this.upiId = '',
+  }) : passportId = passportId ?? pvcId ?? '',
         passport = passport ?? pvc;
 
   /// Map representation of all form fields matching the exact API/cURL keys
@@ -69,6 +79,11 @@ class DriverRegisterBody {
       'selfie': selfie,
       'passport': passport,
       if (password != null && password!.isNotEmpty) 'password': password,
+      if (bankName.isNotEmpty) 'bankName': bankName,
+      if (accountHolderName.isNotEmpty) 'accountHolderName': accountHolderName,
+      if (accountNumber.isNotEmpty) 'accountNumber': accountNumber,
+      if (ifscCode.isNotEmpty) 'ifscCode': ifscCode,
+      if (upiId.isNotEmpty) 'upiId': upiId,
     };
   }
 
@@ -91,6 +106,21 @@ class DriverRegisterBody {
 
     if (password != null && password!.isNotEmpty) {
       formData.fields.add(MapEntry('password', password!));
+    }
+    if (bankName.isNotEmpty) {
+      formData.fields.add(MapEntry('bankName', bankName));
+    }
+    if (accountHolderName.isNotEmpty) {
+      formData.fields.add(MapEntry('accountHolderName', accountHolderName));
+    }
+    if (accountNumber.isNotEmpty) {
+      formData.fields.add(MapEntry('accountNumber', accountNumber));
+    }
+    if (ifscCode.isNotEmpty) {
+      formData.fields.add(MapEntry('ifscCode', ifscCode));
+    }
+    if (upiId.isNotEmpty) {
+      formData.fields.add(MapEntry('upiId', upiId));
     }
 
     // 2. Attached Files (or empty fields matching cURL specification)

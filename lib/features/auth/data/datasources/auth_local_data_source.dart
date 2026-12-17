@@ -64,8 +64,7 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
       name: name,
       email: email,
       phone: phone,
-      avatarUrl:
-          'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80',
+      avatarUrl: '',
       rating: 5.0,
       totalRides: 0,
       preferredPayment: CustomerPaymentMethod.card,
@@ -118,8 +117,7 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
       name: name,
       email: email,
       phone: phone,
-      avatarUrl:
-          'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400&auto=format&fit=crop&q=80',
+      avatarUrl: '',
       vehicleModel: 'Toyota Camry Hybrid (2024)',
       vehiclePlate: 'CAB-8924',
       serviceType: DriverServiceType.taxi,

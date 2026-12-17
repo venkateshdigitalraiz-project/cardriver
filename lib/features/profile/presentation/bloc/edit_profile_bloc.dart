@@ -1,21 +1,29 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../domain/usecases/pick_image_usecase.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../../domain/usecases/get_address_usecase.dart';
+import '../../domain/usecases/get_driver_profile_usecase.dart';
+import '../../domain/usecases/pick_image_usecase.dart';
+import '../../domain/usecases/update_driver_profile_usecase.dart';
 import 'edit_profile_event.dart';
 import 'edit_profile_state.dart';
 
 class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
   final PickImageUseCase pickImageUseCase;
   final GetAddressUseCase getAddressUseCase;
+  final GetDriverProfileUseCase? getDriverProfileUseCase;
+  final UpdateDriverProfileUseCase? updateDriverProfileUseCase;
 
   EditProfileBloc({
     required this.pickImageUseCase,
     required this.getAddressUseCase,
+    this.getDriverProfileUseCase,
+    this.updateDriverProfileUseCase,
   }) : super(const EditProfileFormState()) {
     on<PickDocumentEvent>(_onPickDocumentEvent);
     on<UpdateAddressEvent>(_onUpdateAddressEvent);
     on<FetchAddressEvent>(_onFetchAddressEvent);
     on<LoadProfileDataEvent>(_onLoadProfileDataEvent);
+    on<SaveProfileEvent>(_onSaveProfileEvent);
   }
 
   Future<void> _onPickDocumentEvent(
@@ -79,24 +87,132 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
     emit(currentState.copyWith(address: address));
   }
 
+  String? _resolveMediaPath(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final resolved = ApiEndpoints.resolveImageUrl(raw.trim());
+    return resolved.isNotEmpty ? resolved : null;
+  }
+
   Future<void> _onLoadProfileDataEvent(
     LoadProfileDataEvent event,
     Emitter<EditProfileState> emit,
   ) async {
-    // In a real application, you would fetch this from a repository via a UseCase.
-    // For now, we auto-fill it with standard mock details to satisfy the requirement
-    // without changing the architecture pattern.
-    emit(
-      const EditProfileFormState(
-        fullName: 'John Doe',
-        phoneNumber: '+91 9876543210',
-        email: 'johndoe@example.com',
-        dob: '01/01/1990',
-        aadharNumber: '1234 5678 9012',
-        panNumber: 'ABCDE1234F',
-        drivingLicenceNumber: 'DL-1420110012345',
-        address: '123 Main Street, Bangalore, Karnataka',
-      ),
-    );
+    if (getDriverProfileUseCase == null) return;
+
+    final current = state is EditProfileFormState
+        ? state as EditProfileFormState
+        : const EditProfileFormState();
+    emit(current.copyWith(isLoading: true));
+
+    try {
+      final profile = await getDriverProfileUseCase!(
+        const GetDriverProfileParams(),
+      );
+      final docs = profile.documents;
+      final aadharNum = profile.aadhaarNumber.isNotEmpty
+          ? profile.aadhaarNumber
+          : (docs?.aadhaarNumber ?? '');
+      final panNum = profile.pancardNumber.isNotEmpty
+          ? profile.pancardNumber
+          : (docs?.pancardNumber ?? '');
+      final dlNum = profile.licenseNumber.isNotEmpty
+          ? profile.licenseNumber
+          : (docs?.licenseNumber ?? '');
+      final aadharImg = (docs?.aadhaarCardFront.isNotEmpty ?? false)
+          ? docs!.aadhaarCardFront
+          : docs?.aadhaarCardImage;
+
+      emit(
+        EditProfileFormState(
+          fullName: profile.fullName,
+          phoneNumber: profile.phone,
+          email: profile.email,
+          address: profile.address,
+          aadharNumber: aadharNum.isNotEmpty ? aadharNum : null,
+          panNumber: panNum.isNotEmpty ? panNum : null,
+          drivingLicenceNumber: dlNum.isNotEmpty ? dlNum : null,
+          profilePhotoPath: _resolveMediaPath(docs?.selfie),
+          aadharPath: _resolveMediaPath(aadharImg),
+          panPath: _resolveMediaPath(docs?.pancard),
+          drivingLicenceFrontPath: _resolveMediaPath(docs?.drivingLicense),
+          isOnline: profile.isOnline,
+          isLoading: false,
+        ),
+      );
+    } catch (e) {
+      emit(EditProfileError(e.toString().replaceFirst('Exception: ', '')));
+    }
+  }
+
+  Future<void> _onSaveProfileEvent(
+    SaveProfileEvent event,
+    Emitter<EditProfileState> emit,
+  ) async {
+    if (updateDriverProfileUseCase == null) return;
+
+    final current = state is EditProfileFormState
+        ? state as EditProfileFormState
+        : const EditProfileFormState();
+    emit(current.copyWith(isSaving: true, saveSuccess: false));
+
+    try {
+      final nameParts = event.fullName
+          .trim()
+          .split(RegExp(r'\s+'))
+          .where((p) => p.isNotEmpty)
+          .toList();
+      final firstName = nameParts.isNotEmpty ? nameParts.first : '';
+      final lastName = nameParts.length > 1
+          ? nameParts.sublist(1).join(' ')
+          : '';
+
+      final body = <String, dynamic>{
+        'firstName': firstName,
+        'lastName': lastName,
+        'address': event.address.trim(),
+        'isOnline': event.isOnline,
+        if (event.bankName.trim().isNotEmpty) 'bankName': event.bankName.trim(),
+        if (event.accountHolderName.trim().isNotEmpty)
+          'accountHolderName': event.accountHolderName.trim(),
+        if (event.accountNumber.trim().isNotEmpty)
+          'accountNumber': event.accountNumber.trim(),
+        if (event.ifscCode.trim().isNotEmpty) 'ifscCode': event.ifscCode.trim(),
+        if (event.upiId.trim().isNotEmpty) 'upiId': event.upiId.trim(),
+        if (event.licenseNumber.trim().isNotEmpty)
+          'licenseNumber': event.licenseNumber.trim(),
+        if (event.aadhaarNumber.trim().isNotEmpty)
+          'aadhaarNumber': event.aadhaarNumber.trim(),
+        if (event.pancardNumber.trim().isNotEmpty)
+          'pancardNumber': event.pancardNumber.trim(),
+      };
+
+      final updated = await updateDriverProfileUseCase!(
+        UpdateDriverProfileParams(body: body),
+      );
+
+      emit(
+        current.copyWith(
+          fullName: updated.fullName,
+          phoneNumber: updated.phone,
+          email: updated.email,
+          address: updated.address,
+          aadharNumber: updated.aadhaarNumber.isNotEmpty
+              ? updated.aadhaarNumber
+              : event.aadhaarNumber,
+          panNumber: updated.pancardNumber.isNotEmpty
+              ? updated.pancardNumber
+              : event.pancardNumber,
+          drivingLicenceNumber: updated.licenseNumber.isNotEmpty
+              ? updated.licenseNumber
+              : event.licenseNumber,
+          isOnline: updated.isOnline,
+          isSaving: false,
+          saveSuccess: true,
+        ),
+      );
+    } catch (e) {
+      emit(current.copyWith(isSaving: false, saveSuccess: false));
+      emit(EditProfileError(e.toString().replaceFirst('Exception: ', '')));
+    }
   }
 }

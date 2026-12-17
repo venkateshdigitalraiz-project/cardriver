@@ -34,6 +34,7 @@ import 'features/home/domain/usecases/get_available_rides_usecase.dart';
 import 'features/home/domain/usecases/get_common_charges_usecase.dart';
 import 'features/home/domain/usecases/get_d_to_d_bookings_usecase.dart';
 import 'features/home/domain/usecases/reject_ride_usecase.dart';
+import 'features/home/domain/usecases/update_duty_status_usecase.dart';
 import 'features/home/presentation/bloc/d_to_d_bookings/d_to_d_bookings_bloc.dart';
 import 'features/home/presentation/bloc/d_to_d_bookings/d_to_d_bookings_event.dart';
 import 'features/home/presentation/bloc/home_bloc.dart';
@@ -59,9 +60,13 @@ import 'features/subscription_history/presentation/bloc/subscription_history_blo
 import 'features/profile/data/datasources/profile_remote_datasource.dart';
 import 'features/profile/data/repositories/profile_repository_impl.dart';
 import 'features/profile/domain/repositories/profile_repository.dart';
+import 'features/profile/domain/usecases/get_address_usecase.dart';
 import 'features/profile/domain/usecases/get_driver_profile_usecase.dart';
 import 'features/profile/domain/usecases/get_profile_menu_usecase.dart';
 import 'features/profile/domain/usecases/open_whatsapp_helpline_usecase.dart';
+import 'features/profile/domain/usecases/pick_image_usecase.dart';
+import 'features/profile/domain/usecases/update_driver_profile_usecase.dart';
+import 'features/profile/presentation/bloc/edit_profile_bloc.dart';
 import 'features/profile/presentation/bloc/profile_bloc.dart';
 import 'features/documents/data/datasources/documents_remote_datasource.dart';
 import 'features/documents/data/repositories/documents_repository_impl.dart';
@@ -126,6 +131,7 @@ class InjectionContainer {
   static late final CreateDtoDBookingUseCase createDtoDBookingUseCase;
   static late final GetDtoDBookingsUseCase getDtoDBookingsUseCase;
   static late final GetCommonChargesUseCase getCommonChargesUseCase;
+  static late final UpdateDutyStatusUseCase updateDutyStatusUseCase;
 
   // Trip Data Sources & Repositories
   static late final TripRemoteDataSource tripRemoteDataSource;
@@ -183,6 +189,7 @@ class InjectionContainer {
 
   // Profile UseCases
   static late final GetDriverProfileUseCase getDriverProfileUseCase;
+  static late final UpdateDriverProfileUseCase updateDriverProfileUseCase;
   static late final GetProfileMenuUseCase getProfileMenuUseCase;
   static late final OpenWhatsAppHelplineUseCase openWhatsAppHelplineUseCase;
 
@@ -248,6 +255,7 @@ class InjectionContainer {
     createDtoDBookingUseCase = CreateDtoDBookingUseCase(homeRepository);
     getDtoDBookingsUseCase = GetDtoDBookingsUseCase(homeRepository);
     getCommonChargesUseCase = GetCommonChargesUseCase(homeRepository);
+    updateDutyStatusUseCase = UpdateDutyStatusUseCase(homeRepository);
 
     // Trip Data Sources & Repositories
     tripRemoteDataSource = TripRemoteDataSourceImpl(client: httpClient);
@@ -291,6 +299,7 @@ class InjectionContainer {
       remoteDataSource: profileRemoteDataSource,
     );
     getDriverProfileUseCase = GetDriverProfileUseCase(profileRepository);
+    updateDriverProfileUseCase = UpdateDriverProfileUseCase(profileRepository);
     getProfileMenuUseCase = GetProfileMenuUseCase();
     openWhatsAppHelplineUseCase = OpenWhatsAppHelplineUseCase();
 
@@ -343,6 +352,15 @@ class InjectionContainer {
     );
   }
 
+  static EditProfileBloc createEditProfileBloc() {
+    return EditProfileBloc(
+      pickImageUseCase: PickImageUseCase(),
+      getAddressUseCase: GetAddressUseCase(),
+      getDriverProfileUseCase: getDriverProfileUseCase,
+      updateDriverProfileUseCase: updateDriverProfileUseCase,
+    );
+  }
+
   static AuthBloc createAuthBloc() {
     return AuthBloc(
       loginCustomerUseCase: loginCustomerUseCase,
@@ -375,6 +393,9 @@ class InjectionContainer {
       rejectRideUseCase: rejectRideUseCase,
       createDtoDBookingUseCase: createDtoDBookingUseCase,
       getCommonChargesUseCase: getCommonChargesUseCase,
+      updateDutyStatusUseCase: updateDutyStatusUseCase,
+      getSubscriptionPlansUseCase: getSubscriptionPlansUseCase,
+      getDriverProfileUseCase: getDriverProfileUseCase,
     );
   }
 

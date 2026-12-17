@@ -94,7 +94,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       email: 'sarah.rider@cardriver.com',
       phone: '+1 555-901-2345',
       avatarUrl:
-          'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80',
+          '',
       rating: 4.98,
       totalRides: 64,
       preferredPayment: CustomerPaymentMethod.card,
@@ -108,7 +108,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       email: 'james.rider@cardriver.com',
       phone: '+1 555-888-9999',
       avatarUrl:
-          'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80',
+          '',
       rating: 5.0,
       totalRides: 128,
       preferredPayment: CustomerPaymentMethod.applePay,
@@ -122,7 +122,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       email: 'emily.rider@cardriver.com',
       phone: '+1 555-777-6666',
       avatarUrl:
-          'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&auto=format&fit=crop&q=80',
+          '',
       rating: 4.95,
       totalRides: 42,
       preferredPayment: CustomerPaymentMethod.cash,
@@ -137,7 +137,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       email: 'driver@cardriver.com',
       phone: '+1 555-019-2834',
       avatarUrl:
-          'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400&auto=format&fit=crop&q=80',
+          '',
       vehicleModel: 'Toyota Camry Hybrid (2024)',
       vehiclePlate: 'CAB-8924',
       serviceType: DriverServiceType.taxi,
@@ -180,7 +180,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           email: normalizedEmail,
           phone: '+1 555-012-3456',
           avatarUrl:
-              'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80',
+              '',
           rating: 5.0,
           totalRides: 10,
           preferredPayment: CustomerPaymentMethod.card,
@@ -363,7 +363,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           email: email,
           phone: driverPhone,
           avatarUrl:
-              'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80',
+              '',
           rating: 5.0,
           totalRides: 0,
           preferredPayment: CustomerPaymentMethod.card,
@@ -406,7 +406,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       email: 'user@$provider.com',
       phone: '+1 555-333-2222',
       avatarUrl:
-          'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80',
+          '',
       rating: 4.96,
       totalRides: 15,
       preferredPayment: CustomerPaymentMethod.card,
@@ -435,7 +435,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       email: email.trim().toLowerCase(),
       phone: phone.trim(),
       avatarUrl:
-          'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80',
+          '',
       rating: 5.0,
       totalRides: 0,
       preferredPayment: preferredPayment,
@@ -572,6 +572,12 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
             driverMap?['email']?.toString() ?? '';
         final driverPhone = driverMap?['phone']?.toString() ?? phone;
         final driverId = driverMap?['driverId']?.toString();
+        final rawReg = body['isRegister'] ?? body['isRegistered'];
+        final bool isRegistered = rawReg is bool
+            ? rawReg
+            : (rawReg != null
+                  ? rawReg.toString().toLowerCase() == 'true'
+                  : true);
 
         return DriverModel(
           id: id.isNotEmpty ? id : 'drv_$phone',
@@ -579,7 +585,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           email: email,
           phone: driverPhone,
           avatarUrl:
-              'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400&auto=format&fit=crop&q=80',
+              '',
           vehicleModel: 'Toyota Camry Hybrid (2024)',
           vehiclePlate: 'CAB-8924',
           serviceType: DriverServiceType.taxi,
@@ -589,6 +595,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           isOnline: true,
           token: token,
           driverId: driverId,
+          isRegistered: isRegistered,
         );
       } else {
         throw const AuthException(
@@ -866,7 +873,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
               body?.selfie ??
               selfie ??
               profilePicPath ??
-              'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400&auto=format&fit=crop&q=80',
+              '',
           vehicleModel: driverData['vehicleModel']?.toString() ?? vehicleModel,
           vehiclePlate: driverData['vehiclePlate']?.toString() ?? vehiclePlate,
           serviceType: serviceType,
