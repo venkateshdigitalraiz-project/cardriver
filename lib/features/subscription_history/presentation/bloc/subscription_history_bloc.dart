@@ -20,6 +20,12 @@ class SubscriptionHistoryBloc
     on<RefreshSubscriptionHistory>(_onRefreshSubscriptionHistory);
   }
 
+  String _apiStatusForFilter(String filter) {
+    final normalized = filter.trim().toLowerCase();
+    if (normalized.isEmpty || normalized == 'all') return '';
+    return normalized;
+  }
+
   Future<void> _onLoadSubscriptionHistory(
     LoadSubscriptionHistory event,
     Emitter<SubscriptionHistoryState> emit,
@@ -34,15 +40,18 @@ class SubscriptionHistoryBloc
           driverToken ??
           await LocalStorageService.getOrCollectToken();
 
-      final response = await getSubscriptionHistoryUseCase(
-        GetSubscriptionHistoryParams(token: token),
-      );
-
       final currentFilter = state is SubscriptionHistoryLoaded
           ? (state as SubscriptionHistoryLoaded).currentFilter
           : 'All';
+      final apiStatus = event.status ?? _apiStatusForFilter(currentFilter);
 
-      final filtered = _applyFilter(response.subscriptions, currentFilter);
+      final response = await getSubscriptionHistoryUseCase(
+        GetSubscriptionHistoryParams(token: token, status: apiStatus),
+      );
+
+      final filtered = apiStatus.isEmpty
+          ? _applyFilter(response.subscriptions, currentFilter)
+          : response.subscriptions;
 
       emit(
         SubscriptionHistoryLoaded(
@@ -62,19 +71,44 @@ class SubscriptionHistoryBloc
     }
   }
 
-  void _onFilterSubscriptionHistory(
+  Future<void> _onFilterSubscriptionHistory(
     FilterSubscriptionHistory event,
     Emitter<SubscriptionHistoryState> emit,
-  ) {
-    if (state is SubscriptionHistoryLoaded) {
-      final current = state as SubscriptionHistoryLoaded;
-      final filtered = _applyFilter(current.allSubscriptions, event.status);
+  ) async {
+    emit(const SubscriptionHistoryLoading());
+
+    try {
+      final token =
+          driverToken ?? await LocalStorageService.getOrCollectToken();
+      final apiStatus = _apiStatusForFilter(event.status);
+
+      final responseFuture = getSubscriptionHistoryUseCase(
+        GetSubscriptionHistoryParams(token: token, status: apiStatus),
+      );
+      await Future.wait([
+        responseFuture,
+        Future<void>.delayed(const Duration(seconds: 1)),
+      ]);
+      final response = await responseFuture;
+
+      final filtered = apiStatus.isEmpty
+          ? _applyFilter(response.subscriptions, event.status)
+          : response.subscriptions;
 
       emit(
-        current.copyWith(
+        SubscriptionHistoryLoaded(
+          hasActiveSubscription: response.hasActiveSubscription,
+          activeSubscription: response.activeSubscription,
+          allSubscriptions: response.subscriptions,
           filteredSubscriptions: filtered,
           currentFilter: event.status,
+          isRefreshing: false,
         ),
+      );
+    } catch (e) {
+      log('❌ [SubscriptionHistoryBloc] Filter error (${event.status}): $e');
+      emit(
+        SubscriptionHistoryError(e.toString().replaceFirst('Exception: ', '')),
       );
     }
   }

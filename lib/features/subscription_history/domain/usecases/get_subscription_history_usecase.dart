@@ -5,11 +5,12 @@ import '../repositories/subscription_history_repository.dart';
 
 class GetSubscriptionHistoryParams extends Equatable {
   final String? token;
+  final String? status;
 
-  const GetSubscriptionHistoryParams({this.token});
+  const GetSubscriptionHistoryParams({this.token, this.status});
 
   @override
-  List<Object?> get props => [token];
+  List<Object?> get props => [token, status];
 }
 
 class GetSubscriptionHistoryUseCase
@@ -24,6 +25,9 @@ class GetSubscriptionHistoryUseCase
   Future<SubscriptionHistoryResponseEntity> call(
     GetSubscriptionHistoryParams params,
   ) async {
-    return await repository.getSubscriptionHistory(token: params.token);
+    return await repository.getSubscriptionHistory(
+      token: params.token,
+      status: params.status,
+    );
   }
 }

@@ -11,7 +11,11 @@ class SubscriptionHistoryRepositoryImpl
   @override
   Future<SubscriptionHistoryResponseEntity> getSubscriptionHistory({
     String? token,
+    String? status,
   }) async {
-    return await remoteDataSource.getSubscriptionHistory(token: token);
+    return await remoteDataSource.getSubscriptionHistory(
+      token: token,
+      status: status,
+    );
   }
 }

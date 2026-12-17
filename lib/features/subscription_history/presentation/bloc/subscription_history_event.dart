@@ -11,11 +11,16 @@ abstract class SubscriptionHistoryEvent extends Equatable {
 class LoadSubscriptionHistory extends SubscriptionHistoryEvent {
   final String? token;
   final bool silent;
+  final String? status;
 
-  const LoadSubscriptionHistory({this.token, this.silent = false});
+  const LoadSubscriptionHistory({
+    this.token,
+    this.silent = false,
+    this.status,
+  });
 
   @override
-  List<Object?> get props => [token, silent];
+  List<Object?> get props => [token, silent, status];
 }
 
 /// Dispatched to filter subscription history list by status ("All", "Active", "Expired", "Cancelled")

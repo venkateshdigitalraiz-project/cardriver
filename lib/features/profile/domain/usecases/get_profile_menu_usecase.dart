@@ -14,11 +14,11 @@ class GetProfileMenuUseCase {
         subtitle: 'Invite driver & friends to earn wallet',
         icon: Icons.card_giftcard_rounded,
       ),
-      ProfileMenuItem(
-        title: 'My Booking',
-        subtitle: 'View & Manage D-to-D Bookings',
-        icon: Icons.calendar_month_rounded,
-      ),
+      // ProfileMenuItem(
+      //   title: 'My Booking',
+      //   subtitle: 'View & Manage D-to-D Bookings',
+      //   icon: Icons.calendar_month_rounded,
+      // ),
       ProfileMenuItem(
         title: 'Driver Jobs',
         subtitle: 'View & Apply for Full-Time Jobs',

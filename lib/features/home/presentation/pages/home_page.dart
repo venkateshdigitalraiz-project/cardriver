@@ -645,169 +645,169 @@ class _HomeViewState extends State<_HomeView> {
                         const SizedBox(height: 24),
                       ] else ...[
                         Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                'Available Rides',
-                                style: AppTypography.headingMedium(
-                                  color: primaryTextColor,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  'Available Rides',
+                                  style: AppTypography.headingMedium(
+                                    color: primaryTextColor,
+                                  ),
                                 ),
-                              ),
-                              if (state.availableRides.isNotEmpty) ...[
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF10B981),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    '${state.availableRides.length}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
+                                if (state.availableRides.isNotEmpty) ...[
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF10B981),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      '${state.availableRides.length}',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
                                     ),
                                   ),
-                                ),
+                                ],
                               ],
-                            ],
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(
+                                  0xFF10B981,
+                                ).withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.radar_rounded,
+                                    size: 14,
+                                    color: Color(0xFF10B981),
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'RAPID LIVE SYNC',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF10B981),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+
+                        if (state.availableRides.isNotEmpty) ...[
+                          ListView.separated(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: state.availableRides.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 16),
+                            itemBuilder: (context, index) {
+                              final ride = state.availableRides[index];
+                              return _buildAvailableRideCard(
+                                ride: ride,
+                                context: context,
+                                state: state,
+                                primaryTextColor: primaryTextColor,
+                                secondaryTextColor: secondaryTextColor,
+                              );
+                            },
                           ),
+                          const SizedBox(height: 24),
+                        ] else if (state.isLoadingRides) ...[
                           Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
+                            padding: const EdgeInsets.all(24),
+                            alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: const Color(
-                                0xFF10B981,
-                              ).withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(8),
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: Colors.grey.shade200),
                             ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
+                            child: const Column(
                               children: [
-                                Icon(
-                                  Icons.radar_rounded,
-                                  size: 14,
+                                CircularProgressIndicator(
+                                  strokeWidth: 2.5,
                                   color: Color(0xFF10B981),
                                 ),
-                                SizedBox(width: 4),
+                                SizedBox(height: 12),
                                 Text(
-                                  'RAPID LIVE SYNC',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
+                                  'Connecting live radar to fetch available rides...',
+                                  style: TextStyle(color: Colors.grey),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                        ] else ...[
+                          // Empty state while Online
+                          Container(
+                            padding: const EdgeInsets.all(24),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.03),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                              border: Border.all(color: Colors.grey.shade200),
+                            ),
+                            child: Column(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: const Color(
+                                      0xFF10B981,
+                                    ).withValues(alpha: 0.1),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.radar_rounded,
                                     color: Color(0xFF10B981),
+                                    size: 36,
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                Text(
+                                  'Searching for Nearby Rides...',
+                                  style: AppTypography.headingSmall(
+                                    color: primaryTextColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'You are Online! Rapid sync is actively monitoring customer bookings every few seconds. New ride requests will show up here automatically.',
+                                  textAlign: TextAlign.center,
+                                  style: AppTypography.bodySmall(
+                                    color: secondaryTextColor,
                                   ),
                                 ),
                               ],
                             ),
                           ),
+                          const SizedBox(height: 24),
                         ],
-                      ),
-                      const SizedBox(height: 14),
-
-                      if (state.availableRides.isNotEmpty) ...[
-                        ListView.separated(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: state.availableRides.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 16),
-                          itemBuilder: (context, index) {
-                            final ride = state.availableRides[index];
-                            return _buildAvailableRideCard(
-                              ride: ride,
-                              context: context,
-                              state: state,
-                              primaryTextColor: primaryTextColor,
-                              secondaryTextColor: secondaryTextColor,
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 24),
-                      ] else if (state.isLoadingRides) ...[
-                        Container(
-                          padding: const EdgeInsets.all(24),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: Colors.grey.shade200),
-                          ),
-                          child: const Column(
-                            children: [
-                              CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: Color(0xFF10B981),
-                              ),
-                              SizedBox(height: 12),
-                              Text(
-                                'Connecting live radar to fetch available rides...',
-                                style: TextStyle(color: Colors.grey),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                      ] else ...[
-                        // Empty state while Online
-                        Container(
-                          padding: const EdgeInsets.all(24),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.03),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                            border: Border.all(color: Colors.grey.shade200),
-                          ),
-                          child: Column(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xFF10B981,
-                                  ).withValues(alpha: 0.1),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.radar_rounded,
-                                  color: Color(0xFF10B981),
-                                  size: 36,
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              Text(
-                                'Searching for Nearby Rides...',
-                                style: AppTypography.headingSmall(
-                                  color: primaryTextColor,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'You are Online! Rapid sync is actively monitoring customer bookings every few seconds. New ride requests will show up here automatically.',
-                                textAlign: TextAlign.center,
-                                style: AppTypography.bodySmall(
-                                  color: secondaryTextColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                      ],
                       ],
                     ] else ...[
                       // Offline Status Card

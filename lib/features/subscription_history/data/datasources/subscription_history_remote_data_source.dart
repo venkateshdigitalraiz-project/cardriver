@@ -9,6 +9,7 @@ import '../../domain/entities/subscription_history_response_entity.dart';
 abstract class SubscriptionHistoryRemoteDataSource {
   Future<SubscriptionHistoryResponseEntity> getSubscriptionHistory({
     String? token,
+    String? status,
   });
 }
 
@@ -30,10 +31,20 @@ class SubscriptionHistoryRemoteDataSourceImpl
   @override
   Future<SubscriptionHistoryResponseEntity> getSubscriptionHistory({
     String? token,
+    String? status,
   }) async {
     final cleanToken = await _resolveCleanToken(token);
 
-    final uri = Uri.parse(ApiEndpoints.driverSubscription);
+    final baseUri = Uri.parse(ApiEndpoints.driverSubscription);
+    final trimmedStatus = status?.trim() ?? '';
+    final uri = trimmedStatus.isNotEmpty
+        ? baseUri.replace(
+            queryParameters: {
+              ...baseUri.queryParameters,
+              'status': trimmedStatus,
+            },
+          )
+        : baseUri;
     log('🚀 [SubscriptionHistoryRemoteDataSource] GET $uri');
 
     final headers = {

@@ -153,15 +153,18 @@ class _ProfileView extends StatelessWidget {
                         ),
                         const Spacer(),
                         IconButton(
-                          tooltip: 'Refresh Profile',
+                          tooltip: 'Edit Profile',
                           icon: const Icon(
-                            Icons.refresh_rounded,
+                            Icons.edit_rounded,
                             color: Colors.white,
                           ),
-                          onPressed: () {
-                            context.read<ProfileBloc>().add(
-                              RefreshProfileEvent(token: driverToken),
-                            );
+                          onPressed: () async {
+                            await context.push(AppRoutes.editProfile);
+                            if (context.mounted) {
+                              context.read<ProfileBloc>().add(
+                                RefreshProfileEvent(token: driverToken),
+                              );
+                            }
                           },
                         ),
                       ],
@@ -191,7 +194,7 @@ class _ProfileView extends StatelessWidget {
                                     shape: BoxShape.circle,
                                   ),
                                   child: CircleAvatar(
-                                    radius: 40,
+                                    radius: 30,
                                     backgroundColor: const Color(0xFFE2E8F0),
                                     backgroundImage: avatarUrl.isNotEmpty
                                         ? NetworkImage(avatarUrl)
@@ -205,18 +208,18 @@ class _ProfileView extends StatelessWidget {
                                         : null,
                                   ),
                                 ),
-                                Container(
-                                  padding: const EdgeInsets.all(4),
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFF10B981), // Green
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.camera_alt,
-                                    color: Colors.white,
-                                    size: 14,
-                                  ),
-                                ),
+                                // Container(
+                                //   padding: const EdgeInsets.all(4),
+                                //   decoration: const BoxDecoration(
+                                //     color: Color(0xFF10B981), // Green
+                                //     shape: BoxShape.circle,
+                                //   ),
+                                //   child: const Icon(
+                                //     Icons.camera_alt,
+                                //     color: Colors.white,
+                                //     size: 14,
+                                //   ),
+                                // ),
                               ],
                             );
                           },
@@ -575,34 +578,26 @@ class _ProfileView extends StatelessWidget {
                                 context.push(AppRoutes.support);
                               },
                             ),
-                            _buildActionCard(
-                              Icons.logout,
-                              'Logout',
-                              Colors.red,
-                              onTap: () => _handleLogout(context),
-                            ),
                           ],
                         ),
 
                         const SizedBox(height: 32),
 
-                        // Edit Profile Button
+                        // Logout Button
                         SizedBox(
                           width: double.infinity,
                           height: 50,
                           child: ElevatedButton.icon(
-                            onPressed: () {
-                              context.push(AppRoutes.editProfile);
-                            },
+                            onPressed: () => _handleLogout(context),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF0066FF),
+                              backgroundColor: Colors.red,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
-                            icon: const Icon(Icons.edit, color: Colors.white),
+                            icon: const Icon(Icons.logout, color: Colors.white),
                             label: const Text(
-                              'Edit Profile',
+                              'Logout',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 16,
