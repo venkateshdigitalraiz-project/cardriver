@@ -194,15 +194,6 @@ class _RegisterPageState extends State<RegisterPage> {
       return false;
     }
 
-    final pvcErr = InputValidators.validatePvc(
-      _pvcController.text,
-      isRequired: true,
-    );
-    if (pvcErr != null) {
-      AppSnackBar.showError(context, pvcErr);
-      return false;
-    }
-
     if (!isStepValid) {
       AppSnackBar.showError(
         context,
@@ -580,9 +571,15 @@ class _RegisterPageState extends State<RegisterPage> {
           debugPrint('🎉 [RegisterPage] Registration succeeded! Welcome, $driverName (ID: ${state.driver?.id})');
           AppSnackBar.showSuccess(
             context,
-            'Registration successful! Please login to continue.',
+            'Registration successful! Welcome, $driverName.',
           );
-          context.go(AppRoutes.login);
+          if (state.driver != null) {
+            context.go(AppRoutes.customerHome, extra: state.driver);
+          } else if (state.customer != null) {
+            context.go(AppRoutes.customerHome, extra: state.customer);
+          } else {
+            context.go(AppRoutes.customerHome);
+          }
         }
       },
       builder: (context, state) {
@@ -1151,15 +1148,12 @@ class _RegisterPageState extends State<RegisterPage> {
 
             _buildTextField(
               controller: _pvcController,
-              labelText: 'PVC Number (Police Verification)',
+              labelText: 'PVC Number (Optional)',
               hintText: 'e.g. PVC12345678',
               prefixIcon: Icons.verified_user_rounded,
               textCapitalization: TextCapitalization.characters,
               maxLength: 20,
-              validator: (val) => InputValidators.validatePvc(
-                val,
-                isRequired: true,
-              ),
+              isRequired: false,
             ),
             const SizedBox(height: 24),
 

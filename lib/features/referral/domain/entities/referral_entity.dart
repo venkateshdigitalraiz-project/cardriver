@@ -8,6 +8,7 @@ class ReferralEntity extends Equatable {
   final double totalEarned;
   final String currency;
   final List<String> howItWorks;
+  final List<Map<String, dynamic>> history;
 
   const ReferralEntity({
     required this.referralCode,
@@ -21,6 +22,7 @@ class ReferralEntity extends Equatable {
       'They register using your code and complete their first ride.',
       'You get ₹100 credited directly to your driver wallet!',
     ],
+    this.history = const [],
   });
 
   @override
@@ -32,6 +34,7 @@ class ReferralEntity extends Equatable {
         totalEarned,
         currency,
         howItWorks,
+        history,
       ];
 }
 

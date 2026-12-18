@@ -230,16 +230,23 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
                         child: Row(
                           children: [
                             Expanded(
-                              child: Text(
-                                referral.referralCode,
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w900,
-                                  color: Color(0xFF0F172A),
-                                  letterSpacing: 2.0,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  referral.referralCode,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w900,
+                                    color: Color(0xFF0F172A),
+                                    letterSpacing: 1.2,
+                                  ),
                                 ),
                               ),
                             ),
+                            const SizedBox(width: 10),
                             InkWell(
                               onTap: () {
                                 context.read<ReferralBloc>().add(

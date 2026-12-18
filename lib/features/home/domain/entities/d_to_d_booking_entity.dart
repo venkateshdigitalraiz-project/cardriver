@@ -62,6 +62,42 @@ class DtoDBookingEntity extends Equatable {
     this.rawData,
   });
 
+  DtoDBookingEntity copyWith({
+    String? status,
+    String? message,
+  }) {
+    return DtoDBookingEntity(
+      id: id,
+      bookingId: bookingId,
+      serviceType: serviceType,
+      tripType: tripType,
+      bookingMode: bookingMode,
+      scheduledStartTime: scheduledStartTime,
+      durationDays: durationDays,
+      durationHours: durationHours,
+      returnDate: returnDate,
+      pickupAddress: pickupAddress,
+      pickupCoordinates: pickupCoordinates,
+      dropAddress: dropAddress,
+      dropCoordinates: dropCoordinates,
+      vehicleType: vehicleType,
+      transmission: transmission,
+      vehicleNumber: vehicleNumber,
+      numberOfPassengers: numberOfPassengers,
+      driverReturnOption: driverReturnOption,
+      baseAmount: baseAmount,
+      driverFee: driverFee,
+      taxAmount: taxAmount,
+      totalAmount: totalAmount,
+      estimatedDistance: estimatedDistance,
+      userNotes: userNotes,
+      status: status ?? this.status,
+      message: message ?? this.message,
+      createdAt: createdAt,
+      rawData: rawData,
+    );
+  }
+
   @override
   List<Object?> get props => [
         id,

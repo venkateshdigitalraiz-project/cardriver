@@ -33,6 +33,12 @@ abstract class TripRemoteDataSource {
     required double longitude,
     String? token,
   });
+  Future<({bool success, String message})> confirmBookingPayment({
+    required String bookingId,
+    String paymentMethod = 'cash',
+    String? qrCodeId,
+    String? token,
+  });
 }
 
 class TripRemoteDataSourceImpl implements TripRemoteDataSource {
@@ -341,5 +347,66 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
       log('⚠️ [TripRemoteDataSource] check-radius error: $e');
     }
     return null;
+  }
+
+  @override
+  Future<({bool success, String message})> confirmBookingPayment({
+    required String bookingId,
+    String paymentMethod = 'cash',
+    String? qrCodeId,
+    String? token,
+  }) async {
+    final effectiveToken = await _resolveCleanToken(token);
+    final uri = Uri.parse(ApiEndpoints.driverConfirmPayment);
+    final body = <String, dynamic>{
+      'bookingId': bookingId,
+      if (qrCodeId != null && qrCodeId.isNotEmpty) 'qrCodeId': qrCodeId,
+      'paymentMethod': paymentMethod,
+    };
+
+    log('🚀 [TripRemoteDataSource] POST $uri body=${jsonEncode(body)}');
+
+    final response = await _client
+        .post(
+          uri,
+          headers: {
+            'Authorization': 'Bearer $effectiveToken',
+            'Cookie': 'driver_token=$effectiveToken',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(seconds: 15));
+
+    log(
+      '📥 [TripRemoteDataSource] confirm-payment (${response.statusCode}): ${response.body}',
+    );
+
+    String? parsedMessage;
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map && decoded['message'] != null) {
+        parsedMessage = decoded['message'].toString();
+      }
+    } catch (_) {}
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return (
+        success: true,
+        message: parsedMessage ?? 'Payment confirmed and ride completed!',
+      );
+    }
+
+    if (response.statusCode == 400) {
+      return (
+        success: false,
+        message: parsedMessage ?? 'QR payment not received yet',
+      );
+    }
+
+    throw Exception(
+      parsedMessage ?? 'Failed to confirm payment (${response.statusCode})',
+    );
   }
 }

@@ -5,10 +5,8 @@ class ApiEndpoints {
   // current Live Host  http://194.238.19.189:2200
   // current Test Host  http://192.168.0.161:3000
   // static const String _host = 'https://drivonix.co.in';
-  // static const String _host = 'http://201.18.205.130:3000';
-  //static const String _host = 'http://192.168.0.161:3000';
-  static const String _host = 'http://192.168.0.116:3000';
-  // static const String _host = 'http://194.238.19.189:2200';
+  static const String _host = 'http://192.168.0.161:3000';
+  // static const String _host = 'http://192.168.0.116:3000';
   static const String baseUrl = '$_host/api';
 
   // Dynamic Google Maps / Places API Key from GET /api/common/charges
@@ -38,10 +36,13 @@ class ApiEndpoints {
       '$driverAvailableRides/$rideId/accept';
   static String driverRejectRide(String rideId) =>
       '$driverAvailableRides/$rideId/reject';
+  static String userDriverBookingCancel(String bookingId) =>
+      '$baseUrl/user/driver-booking/$bookingId';
   static const String driverBookings = '$baseUrl/driver/bookings';
   static String driverBookingDetails(String bookingId) =>
       '$driverBookings/$bookingId';
   static const String driverTripStatus = '$driverBookings/trip-status';
+  static const String driverConfirmPayment = '$driverBookings/confirm-payment';
   static const String driverCheckRadius = '$driverBookings/check-radius';
   static const String driverDtoDBookings = '$baseUrl/driver/d-to-d-bookings';
 
@@ -53,6 +54,7 @@ class ApiEndpoints {
   // Driver Profile
   static const String driverProfile = '$baseUrl/driver/profile';
   static const String driverDutyStatus = '$baseUrl/driver/duty-status';
+  static const String driverWallet = '$baseUrl/driver/wallet';
 
   // Driver Jobs
   static const String driverJobs = '$baseUrl/driver/jobs';

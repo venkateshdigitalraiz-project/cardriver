@@ -8,12 +8,15 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/style/app_colors.dart';
 import '../../../../core/style/app_typography.dart';
 import '../../../../injection_container.dart';
+import '../../../navigation/presentation/bloc/navigation_bloc.dart';
+import '../../../navigation/presentation/bloc/navigation_event.dart';
 import '../../domain/entities/check_radius_result.dart';
 import '../../domain/entities/trip_entity.dart';
 import '../../domain/entities/trip_status_update_result.dart';
 import '../bloc/trip_bloc.dart';
 import '../bloc/trip_event.dart';
 import '../bloc/trip_state.dart';
+import 'trip_payment_qr_page.dart';
 
 class TripPage extends StatelessWidget {
   final String? driverToken;
@@ -44,6 +47,8 @@ class _TripViewState extends State<_TripView> {
   bool _isSearchOpen = false;
   final TextEditingController _searchController = TextEditingController();
   String? _shownCompletedBookingId;
+  String? _shownQrBookingId;
+  bool _isCompletionSheetOpen = false;
 
   @override
   void dispose() {
@@ -118,6 +123,9 @@ class _TripViewState extends State<_TripView> {
                 previous.statusErrorMessage != current.statusErrorMessage) ||
             (current.statusSuccessMessage != null &&
                 previous.statusSuccessMessage != current.statusSuccessMessage) ||
+            (current.lastCompletedTripResult != null &&
+                previous.lastCompletedTripResult !=
+                    current.lastCompletedTripResult) ||
             (current.radiusAlertResult != null &&
                 previous.radiusAlertResult != current.radiusAlertResult),
         listener: (context, state) {
@@ -154,11 +162,45 @@ class _TripViewState extends State<_TripView> {
               ),
             );
           }
-          if (state.lastCompletedTripResult != null &&
-              _shownCompletedBookingId !=
-                  state.lastCompletedTripResult!.bookingId) {
-            _shownCompletedBookingId = state.lastCompletedTripResult!.bookingId;
-            _showTripCompletionDialog(context, state.lastCompletedTripResult!);
+          if (state.lastCompletedTripResult != null) {
+            final result = state.lastCompletedTripResult!;
+            if (result.showQrCode) {
+              if (_shownQrBookingId != result.bookingId &&
+                  (result.qrCodeUrl ?? '').isNotEmpty) {
+                _shownQrBookingId = result.bookingId;
+                _shownCompletedBookingId = result.bookingId;
+                if (_isCompletionSheetOpen && Navigator.of(context).canPop()) {
+                  _isCompletionSheetOpen = false;
+                  Navigator.of(context).pop();
+                }
+                Navigator.of(context)
+                    .push<bool>(
+                      MaterialPageRoute<bool>(
+                        builder: (_) => BlocProvider.value(
+                          value: context.read<TripBloc>(),
+                          child: TripPaymentQrPage(
+                            result: result,
+                            driverToken: widget.driverToken,
+                          ),
+                        ),
+                      ),
+                    )
+                    .then((confirmed) {
+                      if (confirmed == true && context.mounted) {
+                        try {
+                          context.read<NavigationBloc>().add(
+                            const NavigationTabChanged(0),
+                          );
+                        } catch (_) {
+                          context.go(AppRoutes.customerHome);
+                        }
+                      }
+                    });
+              }
+            } else if (_shownCompletedBookingId != result.bookingId) {
+              _shownCompletedBookingId = result.bookingId;
+              _showTripCompletionDialog(context, result);
+            }
           }
           if (state.radiusAlertResult != null &&
               state.radiusAlertResult!.crossedRadius) {
@@ -355,6 +397,7 @@ class _TripViewState extends State<_TripView> {
       } catch (_) {}
     }
 
+    _isCompletionSheetOpen = true;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -1004,6 +1047,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
 
   late final List<TextEditingController> _otpControllers;
   late final List<FocusNode> _otpFocusNodes;
+  late final List<FocusNode> _keyboardFocusNodes;
   String? _otpError;
 
   @override
@@ -1011,6 +1055,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
     super.initState();
     _otpControllers = List.generate(4, (_) => TextEditingController());
     _otpFocusNodes = List.generate(4, (_) => FocusNode());
+    _keyboardFocusNodes = List.generate(4, (_) => FocusNode());
   }
 
   @override
@@ -1019,6 +1064,9 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
       c.dispose();
     }
     for (final f in _otpFocusNodes) {
+      f.dispose();
+    }
+    for (final f in _keyboardFocusNodes) {
       f.dispose();
     }
     super.dispose();
@@ -1179,13 +1227,28 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
 
     return BlocListener<TripBloc, TripState>(
       listenWhen: (previous, current) =>
-          previous.statusErrorMessage != current.statusErrorMessage,
+          previous.statusErrorMessage != current.statusErrorMessage ||
+          previous.statusSuccessMessage != current.statusSuccessMessage,
       listener: (context, latestState) {
         if (latestState.statusErrorMessage != null &&
-            latestState.statusErrorMessage!.isNotEmpty) {
+            latestState.statusErrorMessage!.isNotEmpty &&
+            isUpcoming &&
+            isArrived &&
+            !isTripStarted) {
           setState(() {
             _otpError = latestState.statusErrorMessage;
           });
+        } else if (latestState.statusSuccessMessage != null) {
+          if (_otpError != null) {
+            setState(() {
+              _otpError = null;
+            });
+          }
+          if (isTripStarted) {
+            for (final c in _otpControllers) {
+              c.clear();
+            }
+          }
         }
       },
       child: Container(
@@ -1890,13 +1953,20 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
               ),
 
               // 4.5. 4-Digit Start OTP Entry Box (Shown directly in this card once driver arrived and before trip started)
-              if (isUpcoming && isArrived && !isTripStarted) ...[
-                Container(
-                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 280),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: (isUpcoming && isArrived && !isTripStarted)
+                    ? AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 240),
+                        child: Container(
+                          key: ValueKey('otp_box_$bookingId'),
+                          margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(14),
@@ -1956,7 +2026,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                             width: 52,
                             height: 52,
                             child: KeyboardListener(
-                              focusNode: FocusNode(),
+                              focusNode: _keyboardFocusNodes[index],
                               onKeyEvent: (event) {
                                 if (event is KeyDownEvent &&
                                     event.logicalKey ==
@@ -2045,7 +2115,9 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                     ],
                   ),
                 ),
-              ],
+                      )
+                    : const SizedBox.shrink(),
+              ),
 
               // 5. Actions Footer
               Padding(
@@ -2122,31 +2194,40 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                                             ),
                                       ),
                                     )
-                                  : Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          isTripStarted
-                                              ? Icons.stop_circle_rounded
-                                              : (isArrived
-                                                    ? Icons.play_arrow_rounded
-                                                    : Icons.navigation_rounded),
-                                          size: 18,
+                                  : AnimatedSwitcher(
+                                      duration: const Duration(
+                                        milliseconds: 220,
+                                      ),
+                                      child: Row(
+                                        key: ValueKey(
+                                          'btn_${bookingId}_$currentAction',
                                         ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          isTripStarted
-                                              ? 'End'
-                                              : (isArrived
-                                                    ? 'Start'
-                                                    : 'Reached'),
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            isTripStarted
+                                                ? Icons.stop_circle_rounded
+                                                : (isArrived
+                                                      ? Icons.play_arrow_rounded
+                                                      : Icons
+                                                            .navigation_rounded),
+                                            size: 18,
                                           ),
-                                        ),
-                                      ],
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            isTripStarted
+                                                ? 'End Ride'
+                                                : (isArrived
+                                                      ? 'Start Ride'
+                                                      : 'Reached'),
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                             );
                           },

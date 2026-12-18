@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:developer';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
@@ -9,6 +10,7 @@ import '../../domain/entities/trip_entity.dart';
 import '../../domain/entities/trip_status_update_result.dart';
 import '../../domain/repositories/trip_repository.dart';
 import '../../domain/usecases/check_trip_radius_usecase.dart';
+import '../../domain/usecases/confirm_booking_payment_usecase.dart';
 import '../../domain/usecases/get_driver_bookings_usecase.dart';
 import '../../domain/usecases/update_trip_status_usecase.dart';
 import 'trip_event.dart';
@@ -18,6 +20,7 @@ class TripBloc extends Bloc<TripEvent, TripState> {
   final GetDriverBookingsUseCase? getDriverBookingsUseCase;
   final UpdateTripStatusUseCase? updateTripStatusUseCase;
   final CheckTripRadiusUseCase? checkTripRadiusUseCase;
+  final ConfirmBookingPaymentUseCase? confirmBookingPaymentUseCase;
   final TripRepository? tripRepository;
   final TripRemoteDataSource _remoteDataSource;
   final SocketService _socketService;
@@ -35,6 +38,7 @@ class TripBloc extends Bloc<TripEvent, TripState> {
     this.getDriverBookingsUseCase,
     this.updateTripStatusUseCase,
     this.checkTripRadiusUseCase,
+    this.confirmBookingPaymentUseCase,
     this.tripRepository,
     TripRemoteDataSource? remoteDataSource,
     SocketService? socketService,
@@ -50,6 +54,11 @@ class TripBloc extends Bloc<TripEvent, TripState> {
     on<DismissTripCompletionDialogEvent>(_onDismissTripCompletionDialog);
     on<RadiusCrossedEvent>(_onRadiusCrossed);
     on<DismissRadiusAlertEvent>(_onDismissRadiusAlert);
+    on<SocketTripUpdatedEvent>(_onSocketTripUpdated);
+    on<ConfirmBookingPaymentEvent>(_onConfirmBookingPayment);
+    on<ResetPaymentConfirmationEvent>(
+      (event, emit) => emit(state.copyWith(paymentConfirmedSuccess: false)),
+    );
 
     _connectedSubscription = _socketService.onConnected.listen((_) {
       _triggerSilentRefresh();
@@ -59,12 +68,17 @@ class TripBloc extends Bloc<TripEvent, TripState> {
     ) {
       _triggerSilentRefresh();
     });
-    _tripUpdatedSubscription = _socketService.onTripUpdated.listen((_) {
-      _triggerSilentRefresh();
+    _tripUpdatedSubscription = _socketService.onTripUpdated.listen((data) {
+      if (!isClosed) {
+        add(SocketTripUpdatedEvent(data));
+      }
     });
   }
 
   void _triggerSilentRefresh() {
+    if (state.updatingBookingId != null) {
+      return;
+    }
     final now = DateTime.now();
     if (_lastSocketRefresh != null &&
         now.difference(_lastSocketRefresh!).inMilliseconds < 800) {
@@ -109,11 +123,180 @@ class TripBloc extends Bloc<TripEvent, TripState> {
     emit(state.copyWith(radiusAlertResult: event.result));
   }
 
+  Future<void> _onConfirmBookingPayment(
+    ConfirmBookingPaymentEvent event,
+    Emitter<TripState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        isConfirmingPayment: true,
+        paymentConfirmedSuccess: false,
+        clearStatusMessages: true,
+      ),
+    );
+    try {
+      final token = event.token ?? driverToken;
+      final ({bool success, String message}) result;
+      if (confirmBookingPaymentUseCase != null) {
+        result = await confirmBookingPaymentUseCase!(
+          ConfirmBookingPaymentParams(
+            bookingId: event.bookingId,
+            paymentMethod: event.paymentMethod,
+            qrCodeId: event.qrCodeId,
+            token: token,
+          ),
+        );
+      } else if (tripRepository != null) {
+        result = await tripRepository!.confirmBookingPayment(
+          bookingId: event.bookingId,
+          paymentMethod: event.paymentMethod,
+          qrCodeId: event.qrCodeId,
+          token: token,
+        );
+      } else {
+        result = await _remoteDataSource.confirmBookingPayment(
+          bookingId: event.bookingId,
+          paymentMethod: event.paymentMethod,
+          qrCodeId: event.qrCodeId,
+          token: token,
+        );
+      }
+
+      emit(
+        state.copyWith(
+          isConfirmingPayment: false,
+          paymentConfirmedSuccess: true,
+          clearLastCompletedTripResult: true,
+          statusSuccessMessage: result.success ? result.message : null,
+          statusErrorMessage: result.success ? null : result.message,
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isConfirmingPayment: false,
+          paymentConfirmedSuccess: false,
+          statusErrorMessage: e.toString().replaceFirst('Exception: ', ''),
+        ),
+      );
+    }
+  }
+
   void _onDismissRadiusAlert(
     DismissRadiusAlertEvent event,
     Emitter<TripState> emit,
   ) {
     emit(state.copyWith(clearRadiusAlert: true));
+  }
+
+  void _onSocketTripUpdated(
+    SocketTripUpdatedEvent event,
+    Emitter<TripState> emit,
+  ) {
+    final raw = event.payload;
+    Map<String, dynamic>? map;
+    if (raw is String) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          map = Map<String, dynamic>.from(decoded);
+        }
+      } catch (_) {}
+    } else if (raw is Map) {
+      map = Map<String, dynamic>.from(raw);
+    }
+
+    if (map != null) {
+      if (map['booking'] is Map) {
+        map = Map<String, dynamic>.from(map['booking'] as Map);
+      } else if (map['trip'] is Map) {
+        map = Map<String, dynamic>.from(map['trip'] as Map);
+      } else if (map['data'] is Map) {
+        final inner = Map<String, dynamic>.from(map['data'] as Map);
+        map = inner['booking'] is Map
+            ? Map<String, dynamic>.from(inner['booking'] as Map)
+            : inner;
+      }
+
+      final targetId =
+          (map['bookingId'] ?? map['booking_id'] ?? map['_id'] ?? map['id'])
+              ?.toString()
+              .trim() ??
+          '';
+      final newStatus =
+          (map['bookingStatus'] ?? map['booking_status'] ?? map['status'])
+              ?.toString()
+              .trim() ??
+          '';
+
+      final showQrCode = map['showQrCode'] == true;
+      final qrCodeUrl = map['qrCodeUrl']?.toString().trim() ?? '';
+      final TripStatusUpdateResult? socketCompletedResult =
+          (showQrCode &&
+                  qrCodeUrl.isNotEmpty &&
+                  (newStatus.toLowerCase() == 'trip_completed' ||
+                      newStatus.toLowerCase() == 'completed'))
+              ? TripStatusUpdateResult.fromJson({
+                  'success': true,
+                  'data': map,
+                })
+              : null;
+
+      if (targetId.isNotEmpty && newStatus.isNotEmpty) {
+        bool matched = false;
+        final updatedTrips = state.trips.map((trip) {
+          if (trip.bookingId == targetId || trip.id == targetId) {
+            matched = true;
+            double? parseD(dynamic v) =>
+                v is num ? v.toDouble() : double.tryParse('${v ?? ''}');
+            return trip.copyWith(
+              bookingStatus: newStatus,
+              totalAmount: parseD(map?['totalAmount']) ?? trip.totalAmount,
+              actualDistance:
+                  parseD(map?['actualDistance']) ?? trip.actualDistance,
+              tripStartedAt:
+                  map?['tripStartedAt']?.toString() ?? trip.tripStartedAt,
+              tripCompletedAt:
+                  map?['tripCompletedAt']?.toString() ?? trip.tripCompletedAt,
+            );
+          }
+          return trip;
+        }).toList();
+
+        if (matched || socketCompletedResult != null) {
+          final lower = newStatus.toLowerCase();
+          if (lower == 'trip_started' ||
+              lower == 'started' ||
+              lower == 'in_progress') {
+            _startCheckRadiusPolling(bookingId: targetId, token: driverToken);
+          } else if (lower == 'trip_completed' ||
+              lower == 'completed' ||
+              lower == 'cancelled' ||
+              lower == 'canceled') {
+            _stopCheckRadiusPolling();
+          }
+
+          final filtered = _applyFilter(
+            updatedTrips,
+            state.filterType,
+            state.searchQuery,
+          );
+          emit(
+            state.copyWith(
+              trips: updatedTrips,
+              filteredTrips: filtered,
+              lastCompletedTripResult: socketCompletedResult,
+            ),
+          );
+          return;
+        }
+      }
+    }
+
+    // Fallback: only refresh silently if payload had no matching booking/status
+    if (state.updatingBookingId == null) {
+      _triggerSilentRefresh();
+    }
   }
 
   Future<void> _executeCheckRadius({
@@ -476,15 +659,32 @@ class TripBloc extends Bloc<TripEvent, TripState> {
         );
       }
 
-      final newStatus = result.bookingStatus.isNotEmpty
-          ? result.bookingStatus
-          : (event.action == 'start'
-              ? 'trip_started'
-              : (event.action == 'end' ? 'trip_completed' : 'driver_arrived'));
+      final String newStatus;
+      final serverStatus = result.bookingStatus.toLowerCase();
+      if (event.action == 'reached') {
+        newStatus =
+            (serverStatus == 'reached' || serverStatus == 'driver_arrived')
+                ? result.bookingStatus
+                : 'reached';
+      } else if (event.action == 'start') {
+        newStatus =
+            (serverStatus == 'trip_started' ||
+                    serverStatus == 'started' ||
+                    serverStatus == 'in_progress')
+                ? result.bookingStatus
+                : 'trip_started';
+      } else if (event.action == 'end') {
+        newStatus =
+            (serverStatus == 'trip_completed' || serverStatus == 'completed')
+                ? result.bookingStatus
+                : 'trip_completed';
+      } else {
+        newStatus = result.bookingStatus;
+      }
 
       if (event.action == 'end') {
         _stopCheckRadiusPolling();
-      } else {
+      } else if (event.action == 'start') {
         _startCheckRadiusPolling(bookingId: event.bookingId, token: token);
       }
 
@@ -513,6 +713,19 @@ class TripBloc extends Bloc<TripEvent, TripState> {
         state.searchQuery,
       );
 
+      final TripStatusUpdateResult? existingSocketResult =
+          (event.action == 'end' &&
+                  state.lastCompletedTripResult != null &&
+                  state.lastCompletedTripResult!.bookingId ==
+                      result.bookingId &&
+                  state.lastCompletedTripResult!.showQrCode)
+              ? state.lastCompletedTripResult
+              : null;
+      final TripStatusUpdateResult? completedResult =
+          event.action == 'end'
+              ? (result.showQrCode ? result : (existingSocketResult ?? result))
+              : null;
+
       emit(
         state.copyWith(
           clearUpdatingBookingId: true,
@@ -525,16 +738,47 @@ class TripBloc extends Bloc<TripEvent, TripState> {
                   : (event.action == 'end'
                       ? 'Trip completed successfully!'
                       : 'Status updated to reached (driver arrived)')),
-          lastCompletedTripResult: event.action == 'end' ? result : null,
+          lastCompletedTripResult: completedResult,
           clearStatusMessages: false,
         ),
       );
     } catch (e) {
       log('❌ [TripBloc] Failed to update trip status: $e');
+      final errMsg = e.toString().replaceFirst('Exception: ', '');
+      if (event.action == 'start' &&
+          errMsg.toLowerCase().contains('already been started')) {
+        final syncedTrips = state.trips.map((trip) {
+          final currentId =
+              trip.bookingId.isNotEmpty ? trip.bookingId : trip.id;
+          if (currentId == event.bookingId ||
+              trip.bookingId == event.bookingId ||
+              trip.id == event.bookingId) {
+            return trip.copyWith(bookingStatus: 'trip_started');
+          }
+          return trip;
+        }).toList();
+        final filtered = _applyFilter(
+          syncedTrips,
+          state.filterType,
+          state.searchQuery,
+        );
+        final token = event.token ?? driverToken;
+        _startCheckRadiusPolling(bookingId: event.bookingId, token: token);
+        emit(
+          state.copyWith(
+            clearUpdatingBookingId: true,
+            trips: syncedTrips,
+            filteredTrips: filtered,
+            statusSuccessMessage: 'Trip is already started.',
+            clearStatusMessages: false,
+          ),
+        );
+        return;
+      }
       emit(
         state.copyWith(
           clearUpdatingBookingId: true,
-          statusErrorMessage: e.toString().replaceFirst('Exception: ', ''),
+          statusErrorMessage: errMsg,
           clearStatusMessages: false,
         ),
       );

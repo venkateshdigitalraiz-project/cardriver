@@ -21,6 +21,11 @@ abstract class AvailableRidesRemoteDataSource {
     required String token,
     String? reason,
   });
+  Future<void> cancelExpiredBooking({
+    required String rideId,
+    required String token,
+    String reason = 'Auto cancllled',
+  });
   Future<DtoDBookingEntity> createDtoDBooking({
     required DtoDBookingRequestModel request,
     String? token,
@@ -224,6 +229,45 @@ class AvailableRidesRemoteDataSourceImpl implements AvailableRidesRemoteDataSour
   }
 
   @override
+  Future<void> cancelExpiredBooking({
+    required String rideId,
+    required String token,
+    String reason = 'Auto cancllled',
+  }) async {
+    final cleanToken = await _resolveCleanToken(token);
+    final uri = Uri.parse(ApiEndpoints.userDriverBookingCancel(rideId));
+
+    log('🚀 [AvailableRidesRemoteDataSource] PATCH $uri');
+    final response = await _client.patch(
+      uri,
+      headers: {
+        'Authorization': 'Bearer $cleanToken',
+        'Cookie': 'driver_token=$cleanToken',
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: jsonEncode({'reason': reason}),
+    );
+
+    log(
+      '📥 [AvailableRidesRemoteDataSource] Cancel Expired Status: ${response.statusCode}, Body: ${response.body}',
+    );
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return;
+    }
+
+    String errorMessage = 'Failed to cancel expired booking.';
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map && decoded['message'] != null) {
+        errorMessage = decoded['message'].toString();
+      }
+    } catch (_) {}
+    throw Exception(errorMessage);
+  }
+
+  @override
   Future<DtoDBookingEntity> createDtoDBooking({
     required DtoDBookingRequestModel request,
     String? token,
@@ -250,9 +294,9 @@ class AvailableRidesRemoteDataSourceImpl implements AvailableRidesRemoteDataSour
         },
         body: bodyJson,
       ).timeout(
-        const Duration(seconds: 15),
+        const Duration(seconds: 30),
         onTimeout: () {
-          log('⏱️ [AvailableRidesRemoteDataSource] Request timed out after 15 seconds');
+          log('⏱️ [AvailableRidesRemoteDataSource] Request timed out after 30 seconds');
           throw Exception('Connection timed out while creating D-to-D booking.');
         },
       );

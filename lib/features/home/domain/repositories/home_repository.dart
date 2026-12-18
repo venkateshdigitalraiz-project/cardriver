@@ -20,6 +20,11 @@ abstract class HomeRepository {
     required String token,
     String? reason,
   });
+  Future<void> cancelExpiredBooking({
+    required String rideId,
+    required String token,
+    String reason = 'Auto cancllled',
+  });
   Future<DtoDBookingEntity> createDtoDBooking({
     required DtoDBookingRequestModel request,
     String? token,

@@ -3,9 +3,12 @@ import 'driver_wallet_transaction_model.dart';
 
 class DriverWalletModel extends DriverWalletEntity {
   const DriverWalletModel({
+    super.driverId,
     required super.balance,
     super.todayEarnings,
     super.totalWithdrawn,
+    super.commissionTotal,
+    super.penaltyTotal,
     super.currency,
     super.bankAccountInfo,
     required super.lastUpdated,
@@ -13,24 +16,60 @@ class DriverWalletModel extends DriverWalletEntity {
   });
 
   factory DriverWalletModel.fromJson(Map<String, dynamic> json) {
-    var rawTxns = json['transactions'];
+    final payload = json['data'] is Map
+        ? Map<String, dynamic>.from(json['data'] as Map)
+        : json;
+
+    final rawTxns = payload['transactions'];
     List<DriverWalletTransactionModel> txns = [];
     if (rawTxns is List) {
       txns = rawTxns
-          .whereType<Map<String, dynamic>>()
-          .map((e) => DriverWalletTransactionModel.fromJson(e))
+          .whereType<Map>()
+          .map(
+            (e) => DriverWalletTransactionModel.fromJson(
+              Map<String, dynamic>.from(e),
+            ),
+          )
           .toList();
     }
 
+    final breakdown = payload['breakdown'] is Map
+        ? Map<String, dynamic>.from(payload['breakdown'] as Map)
+        : null;
+    final rideEarningMap = breakdown?['ride_earning'] is Map
+        ? Map<String, dynamic>.from(breakdown!['ride_earning'] as Map)
+        : null;
+    final withdrawalMap = breakdown?['withdrawal'] is Map
+        ? Map<String, dynamic>.from(breakdown!['withdrawal'] as Map)
+        : null;
+    final commissionMap = breakdown?['commission'] is Map
+        ? Map<String, dynamic>.from(breakdown!['commission'] as Map)
+        : null;
+    final penaltyMap = breakdown?['penalty'] is Map
+        ? Map<String, dynamic>.from(breakdown!['penalty'] as Map)
+        : null;
+
+    final num? balanceNum =
+        (payload['walletBalance'] ?? payload['balance']) as num?;
+    final num? earningsNum =
+        (rideEarningMap?['totalAmount'] ?? payload['todayEarnings']) as num?;
+    final num? withdrawnNum =
+        (withdrawalMap?['totalAmount'] ?? payload['totalWithdrawn']) as num?;
+    final num? commissionNum = commissionMap?['totalAmount'] as num?;
+    final num? penaltyNum = penaltyMap?['totalAmount'] as num?;
+
     return DriverWalletModel(
-      balance: (json['balance'] as num?)?.toDouble() ?? 1250.0,
-      todayEarnings: (json['todayEarnings'] as num?)?.toDouble() ?? 850.0,
-      totalWithdrawn: (json['totalWithdrawn'] as num?)?.toDouble() ?? 4500.0,
-      currency: json['currency'] ?? '₹',
-      bankAccountInfo:
-          json['bankAccountInfo'] ?? 'State Bank of India (••4092)',
-      lastUpdated: json['lastUpdated'] != null
-          ? DateTime.tryParse(json['lastUpdated'].toString()) ?? DateTime.now()
+      driverId: payload['driverId']?.toString() ?? '',
+      balance: balanceNum?.toDouble() ?? 0.0,
+      todayEarnings: earningsNum?.toDouble() ?? 0.0,
+      totalWithdrawn: withdrawnNum?.toDouble() ?? 0.0,
+      commissionTotal: commissionNum?.toDouble() ?? 0.0,
+      penaltyTotal: penaltyNum?.toDouble() ?? 0.0,
+      currency: payload['currency']?.toString() ?? '₹',
+      bankAccountInfo: payload['bankAccountInfo']?.toString() ?? '',
+      lastUpdated: payload['lastUpdated'] != null
+          ? DateTime.tryParse(payload['lastUpdated'].toString()) ??
+                DateTime.now()
           : DateTime.now(),
       transactions: txns,
     );

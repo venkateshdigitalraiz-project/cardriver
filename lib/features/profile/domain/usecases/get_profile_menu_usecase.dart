@@ -44,12 +44,12 @@ class GetProfileMenuUseCase {
         subtitle: 'Alert, Updates and Message',
         icon: Icons.notifications_none,
       ),
-      ProfileMenuItem(
-        title: 'Rewards',
-        subtitle: 'Insurance and Discounts',
-        icon: Icons.card_giftcard_rounded,
-      ),
 
+      // ProfileMenuItem(
+      //   title: 'Rewards',
+      //   subtitle: 'Insurance and Discounts',
+      //   icon: Icons.card_giftcard_rounded,
+      // ),
       ProfileMenuItem(
         title: 'Documents',
         subtitle: 'License, RC,Insurance',

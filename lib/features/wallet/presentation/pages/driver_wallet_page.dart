@@ -30,8 +30,6 @@ class _DriverWalletView extends StatefulWidget {
 }
 
 class _DriverWalletViewState extends State<_DriverWalletView> {
-  String _selectedFilter = 'All'; // 'All', 'Earnings', 'Payouts'
-
   void _showWithdrawSheet(
     BuildContext context,
     double availableBalance,
@@ -303,7 +301,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
     return Scaffold(
       backgroundColor: const Color(0xFFF1F5F9),
       appBar: AppBar(
-        backgroundColor: Colors.blue,
+        backgroundColor: AppColors.primary,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(
@@ -316,7 +314,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
         title: const Text(
           'Driver Wallet',
           style: TextStyle(
-            color: Color(0xFFFFFFFF),
+            color: Color(0xFF0F172A),
             fontWeight: FontWeight.bold,
             fontSize: 18,
           ),
@@ -381,21 +379,16 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                           ? state.currentWallet
                           : null));
 
-          final currentBalance = wallet?.balance ?? 1250.0;
-          final todayEarnings = wallet?.todayEarnings ?? 850.0;
-          final totalWithdrawn = wallet?.totalWithdrawn ?? 4500.0;
-          final bankInfo =
-              wallet?.bankAccountInfo ?? 'State Bank of India (••4092)';
+          final currentBalance = wallet?.balance ?? 0.0;
+          final todayEarnings = wallet?.todayEarnings ?? 0.0;
+          final totalWithdrawn = wallet?.totalWithdrawn ?? 0.0;
+          final commissionTotal = wallet?.commissionTotal ?? 0.0;
+          final penaltyTotal = wallet?.penaltyTotal ?? 0.0;
+          final driverId = wallet?.driverId ?? '';
+          final bankInfo = (wallet?.bankAccountInfo.isNotEmpty ?? false)
+              ? wallet!.bankAccountInfo
+              : (driverId.isNotEmpty ? driverId : '');
           final allTxns = wallet?.transactions ?? [];
-
-          final filteredTxns = allTxns.where((txn) {
-            if (_selectedFilter == 'Earnings') {
-              return txn.type == DriverTransactionType.credit;
-            } else if (_selectedFilter == 'Payouts') {
-              return txn.type == DriverTransactionType.debit;
-            }
-            return true;
-          }).toList();
 
           return RefreshIndicator(
             onRefresh: () async {
@@ -425,13 +418,21 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Payout Bank Tile
-                        _buildBankTile(bankInfo),
+                        // Breakdown summary (Commission & Penalties from /api/driver/wallet)
+                        _buildBreakdownRow(
+                          commissionTotal: commissionTotal,
+                          penaltyTotal: penaltyTotal,
+                        ),
+                        const SizedBox(height: 16),
 
-                        const SizedBox(height: 24),
+                        // Driver / Payout Bank Tile (only when dynamic data is present)
+                        if (bankInfo.isNotEmpty) ...[
+                          _buildBankTile(bankInfo),
+                          const SizedBox(height: 24),
+                        ],
 
                         // Transactions Section
-                        _buildTransactionsSection(filteredTxns),
+                        _buildTransactionsSection(allTxns),
                       ],
                     ),
                   ),
@@ -589,7 +590,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        "Today's Trips",
+                        'Ride Earnings',
                         style: TextStyle(
                           color: Color(0xFF334155),
                           fontSize: 12,
@@ -643,6 +644,81 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildBreakdownRow({
+    required double commissionTotal,
+    required double penaltyTotal,
+  }) {
+    return Row(
+      children: [
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Commission',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '₹ ${commissionTotal.toStringAsFixed(0)}',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Penalties',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '₹ ${penaltyTotal.toStringAsFixed(0)}',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFFDC2626),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -736,59 +812,13 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'Wallet History',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF1E293B),
-              ),
-            ),
-            Row(
-              children: ['All', 'Earnings', 'Payouts'].map((filter) {
-                final isSelected = _selectedFilter == filter;
-                return Padding(
-                  padding: const EdgeInsets.only(left: 6),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () {
-                      setState(() {
-                        _selectedFilter = filter;
-                      });
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? const Color(0xFF0066FF)
-                            : Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: isSelected
-                              ? const Color(0xFF0066FF)
-                              : Colors.grey.shade300,
-                        ),
-                      ),
-                      child: Text(
-                        filter,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: isSelected ? Colors.white : Colors.black87,
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ],
+        const Text(
+          'Wallet History',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF1E293B),
+          ),
         ),
         const SizedBox(height: 14),
         if (transactions.isEmpty)
@@ -820,132 +850,161 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
             ),
           )
         else
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.grey.shade200),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.02),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: transactions.length,
-              separatorBuilder: (context, index) => Divider(
-                height: 1,
-                thickness: 1,
-                color: Colors.grey.shade100,
-                indent: 64,
-              ),
-              itemBuilder: (context, index) {
-                final txn = transactions[index];
-                final isCredit = txn.type == DriverTransactionType.credit;
-                final formattedDate = DateFormat(
-                  'dd MMM yyyy, hh:mm a',
-                ).format(txn.timestamp);
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: transactions.length,
+            separatorBuilder: (context, index) => const SizedBox(height: 12),
+            itemBuilder: (context, index) {
+              final txn = transactions[index];
+              final isCredit = txn.type == DriverTransactionType.credit;
+              final accentColor = isCredit
+                  ? const Color(0xFF16A34A)
+                  : const Color(0xFFDC2626);
+              final accentBg = isCredit
+                  ? const Color(0xFFDCFCE7)
+                  : const Color(0xFFFEE2E2);
+              final formattedDate = DateFormat(
+                'dd MMM yyyy • hh:mm a',
+              ).format(txn.timestamp.toLocal());
 
-                return Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
+              return Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: accentColor.withValues(alpha: 0.16),
                   ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: isCredit
-                              ? const Color(0xFFDCFCE7)
-                              : const Color(0xFFFEE2E2),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          isCredit
-                              ? Icons.arrow_downward_rounded
-                              : Icons.arrow_upward_rounded,
-                          color: isCredit
-                              ? const Color(0xFF16A34A)
-                              : const Color(0xFFDC2626),
-                          size: 18,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              txn.title,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                                color: Color(0xFF1E293B),
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              txn.description,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey.shade600,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              formattedDate,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: Colors.grey.shade400,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            '${isCredit ? '+' : '-'} ₹${txn.amount.toStringAsFixed(0)}',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: isCredit
-                                  ? const Color(0xFF16A34A)
-                                  : const Color(0xFFDC2626),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(width: 4, color: accentColor),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: BoxDecoration(
+                                    color: accentBg,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(
+                                    isCredit
+                                        ? Icons.south_west_rounded
+                                        : Icons.north_east_rounded,
+                                    color: accentColor,
+                                    size: 20,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        txn.title,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 14,
+                                          color: Color(0xFF0F172A),
+                                        ),
+                                      ),
+                                      if (txn.description.isNotEmpty) ...[
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          txn.description,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            height: 1.35,
+                                            color: Color(0xFF64748B),
+                                          ),
+                                        ),
+                                      ],
+                                      const SizedBox(height: 6),
+                                      Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.schedule_rounded,
+                                            size: 12,
+                                            color: Color(0xFF94A3B8),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            formattedDate,
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w500,
+                                              color: Color(0xFF94A3B8),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      '${isCredit ? '+' : '-'} ₹${txn.amount.toStringAsFixed(0)}',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w800,
+                                        color: accentColor,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: accentBg,
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        isCredit ? 'Credited' : 'Debited',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: accentColor,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFDCFCE7),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: const Text(
-                              'Success',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF16A34A),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            },
           ),
       ],
     );

@@ -1,7 +1,10 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:http/http.dart' as http;
 
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../injection_container.dart';
 import '../../../auth/domain/entities/customer_entity.dart';
 import '../../domain/entities/d_to_d_booking_entity.dart';
@@ -1068,6 +1071,20 @@ class _DtoDBookingCard extends StatelessWidget {
                 ],
               ),
             ],
+
+            // Google Map Route Preview (matching cardriver_customer BookingMapPreview)
+            if (booking.pickupCoordinates.length >= 2 ||
+                booking.dropCoordinates.length >= 2 ||
+                booking.pickupAddress.isNotEmpty ||
+                booking.dropAddress.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _DtoDBookingMapPreview(
+                pickupCoordinates: booking.pickupCoordinates,
+                dropCoordinates: booking.dropCoordinates,
+                pickupAddress: booking.pickupAddress,
+                dropAddress: booking.dropAddress,
+              ),
+            ],
           ],
         ),
       ),
@@ -1733,6 +1750,225 @@ class _DtoDBookingsFilterBottomSheetState
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Route map preview modeled after `BookingMapPreview` in `cardriver_customer`.
+/// Uses coordinates directly when available and falls back to Google Geocoding API
+/// with [ApiEndpoints.googleApiKey].
+class _DtoDBookingMapPreview extends StatefulWidget {
+  final List<double> pickupCoordinates;
+  final List<double> dropCoordinates;
+  final String pickupAddress;
+  final String dropAddress;
+
+  const _DtoDBookingMapPreview({
+    required this.pickupCoordinates,
+    required this.dropCoordinates,
+    required this.pickupAddress,
+    required this.dropAddress,
+  });
+
+  @override
+  State<_DtoDBookingMapPreview> createState() => _DtoDBookingMapPreviewState();
+}
+
+class _DtoDBookingMapPreviewState extends State<_DtoDBookingMapPreview> {
+  static final Map<String, LatLng> _geocodeCache = {};
+
+  GoogleMapController? _mapController;
+  LatLng? _pickupLatLng;
+  LatLng? _dropLatLng;
+
+  @override
+  void initState() {
+    super.initState();
+    _initCoordinates();
+  }
+
+  @override
+  void didUpdateWidget(covariant _DtoDBookingMapPreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pickupCoordinates != widget.pickupCoordinates ||
+        oldWidget.dropCoordinates != widget.dropCoordinates ||
+        oldWidget.pickupAddress != widget.pickupAddress ||
+        oldWidget.dropAddress != widget.dropAddress) {
+      _initCoordinates();
+    }
+  }
+
+  LatLng? _parseCoords(List<double> coords) {
+    if (coords.length >= 2 && (coords[0] != 0.0 || coords[1] != 0.0)) {
+      return LatLng(coords[1], coords[0]);
+    }
+    return null;
+  }
+
+  void _initCoordinates() {
+    _pickupLatLng = _parseCoords(widget.pickupCoordinates);
+    _dropLatLng = _parseCoords(widget.dropCoordinates);
+
+    if (_pickupLatLng == null && widget.pickupAddress.trim().isNotEmpty) {
+      _geocodeAddress(widget.pickupAddress.trim(), isPickup: true);
+    }
+    if (_dropLatLng == null && widget.dropAddress.trim().isNotEmpty) {
+      _geocodeAddress(widget.dropAddress.trim(), isPickup: false);
+    }
+  }
+
+  Future<void> _geocodeAddress(String address, {required bool isPickup}) async {
+    final cached = _geocodeCache[address];
+    if (cached != null) {
+      if (!mounted) return;
+      setState(() {
+        if (isPickup) {
+          _pickupLatLng = cached;
+        } else {
+          _dropLatLng = cached;
+        }
+      });
+      _updateMapBounds();
+      return;
+    }
+
+    try {
+      final apiKey = ApiEndpoints.googleApiKey;
+      if (apiKey.isEmpty) return;
+
+      final uri = Uri.parse(
+        'https://maps.googleapis.com/maps/api/geocode/json'
+        '?address=${Uri.encodeComponent(address)}'
+        '&key=$apiKey',
+      );
+      final response = await http.get(uri).timeout(const Duration(seconds: 6));
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map &&
+            decoded['results'] is List &&
+            (decoded['results'] as List).isNotEmpty) {
+          final loc =
+              decoded['results'][0]['geometry']?['location'] as Map?;
+          final lat = (loc?['lat'] as num?)?.toDouble();
+          final lng = (loc?['lng'] as num?)?.toDouble();
+          if (lat != null && lng != null) {
+            final latLng = LatLng(lat, lng);
+            _geocodeCache[address] = latLng;
+            if (!mounted) return;
+            setState(() {
+              if (isPickup) {
+                _pickupLatLng = latLng;
+              } else {
+                _dropLatLng = latLng;
+              }
+            });
+            _updateMapBounds();
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  void _updateMapBounds() {
+    final controller = _mapController;
+    if (controller == null) return;
+
+    final points = <LatLng>[
+      if (_pickupLatLng != null) _pickupLatLng!,
+      if (_dropLatLng != null) _dropLatLng!,
+    ];
+
+    if (points.length >= 2) {
+      double minLat = points.first.latitude;
+      double maxLat = points.first.latitude;
+      double minLng = points.first.longitude;
+      double maxLng = points.first.longitude;
+      for (final p in points) {
+        if (p.latitude < minLat) minLat = p.latitude;
+        if (p.latitude > maxLat) maxLat = p.latitude;
+        if (p.longitude < minLng) minLng = p.longitude;
+        if (p.longitude > maxLng) maxLng = p.longitude;
+      }
+      if ((maxLat - minLat).abs() < 0.0005 && (maxLng - minLng).abs() < 0.0005) {
+        controller.animateCamera(CameraUpdate.newLatLngZoom(points.first, 14));
+        return;
+      }
+      controller.animateCamera(
+        CameraUpdate.newLatLngBounds(
+          LatLngBounds(
+            southwest: LatLng(minLat, minLng),
+            northeast: LatLng(maxLat, maxLng),
+          ),
+          50.0,
+        ),
+      );
+    } else if (points.length == 1) {
+      controller.animateCamera(CameraUpdate.newLatLngZoom(points.first, 14));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final initialTarget =
+        _pickupLatLng ?? _dropLatLng ?? const LatLng(17.4156, 78.4347);
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        height: 150,
+        decoration: BoxDecoration(
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: GoogleMap(
+          initialCameraPosition: CameraPosition(
+            target: initialTarget,
+            zoom: 12,
+          ),
+          zoomControlsEnabled: false,
+          myLocationButtonEnabled: false,
+          scrollGesturesEnabled: false,
+          rotateGesturesEnabled: false,
+          tiltGesturesEnabled: false,
+          mapToolbarEnabled: false,
+          markers: {
+            if (_pickupLatLng != null)
+              Marker(
+                markerId: const MarkerId('pickup'),
+                position: _pickupLatLng!,
+                icon: BitmapDescriptor.defaultMarkerWithHue(
+                  BitmapDescriptor.hueBlue,
+                ),
+              ),
+            if (_dropLatLng != null)
+              Marker(
+                markerId: const MarkerId('drop'),
+                position: _dropLatLng!,
+                icon: BitmapDescriptor.defaultMarkerWithHue(
+                  BitmapDescriptor.hueRed,
+                ),
+              ),
+          },
+          polylines: {
+            if (_pickupLatLng != null && _dropLatLng != null)
+              Polyline(
+                polylineId: const PolylineId('route'),
+                points: [_pickupLatLng!, _dropLatLng!],
+                color: const Color(0xFFFFB800),
+                width: 4,
+                patterns: [PatternItem.dash(20), PatternItem.gap(10)],
+              ),
+          },
+          onMapCreated: (GoogleMapController controller) {
+            _mapController = controller;
+            Future.delayed(const Duration(milliseconds: 250), () {
+              if (mounted) {
+                _updateMapBounds();
+              }
+            });
+          },
         ),
       ),
     );

@@ -56,6 +56,19 @@ class HomeRepositoryImpl implements HomeRepository {
   }
 
   @override
+  Future<void> cancelExpiredBooking({
+    required String rideId,
+    required String token,
+    String reason = 'Auto cancllled',
+  }) async {
+    await remoteDataSource.cancelExpiredBooking(
+      rideId: rideId,
+      token: token,
+      reason: reason,
+    );
+  }
+
+  @override
   Future<DtoDBookingEntity> createDtoDBooking({
     required DtoDBookingRequestModel request,
     String? token,

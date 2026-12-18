@@ -246,12 +246,22 @@ class SocketService {
       _rideNewAvailableController.add(data);
     });
 
-    // Listen for ride accepted / booking status updates
+    // Listen for ride accepted / rejected / cancelled / booking status updates
     for (final eventName in const [
       'ride:accepted',
       'booking:accepted',
+      'ride:rejected',
+      'booking:rejected',
+      'ride:cancelled',
+      'booking:cancelled',
       'ride:status_updated',
       'booking:status_updated',
+      'd_to_d_booking:updated',
+      'd_to_d_booking:status_updated',
+      'booking:trip_completed',
+      'trip:completed',
+      'ride:completed',
+      'admin:booking_updated',
     ]) {
       _socket!.on(eventName, (data) {
         log('📌 [SocketService] Event "$eventName" received: $data');

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:developer';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/errors/exceptions.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/services/socket_service.dart';
 import '../../../../core/services/firebase_messaging_service.dart';
@@ -12,6 +13,7 @@ import '../../domain/entities/available_ride_entity.dart';
 import '../../domain/entities/common_charges_entity.dart';
 import '../../domain/entities/d_to_d_booking_entity.dart';
 import '../../domain/usecases/accept_ride_usecase.dart';
+import '../../domain/usecases/cancel_expired_booking_usecase.dart';
 import '../../domain/usecases/create_d_to_d_booking_usecase.dart';
 import '../../domain/usecases/create_manual_ride_usecase.dart';
 import '../../domain/usecases/get_common_charges_usecase.dart';
@@ -29,6 +31,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final String driverToken;
   final AcceptRideUseCase? acceptRideUseCase;
   final RejectRideUseCase? rejectRideUseCase;
+  final CancelExpiredBookingUseCase? cancelExpiredBookingUseCase;
   final CreateManualRideUseCase createManualRideUseCase;
   final OpenWhatsAppHelplineUseCase openWhatsAppHelplineUseCase;
   final CreateDtoDBookingUseCase? createDtoDBookingUseCase;
@@ -42,6 +45,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   DateTime? _lastRefreshTime;
   String? _lastPayload;
   final Set<String> _assignedRideIds = {};
+  final Set<String> _ownCreatedBookingIds = {};
+  final Set<String> _ownDriverIdentifiers = {};
   final AudioPlayer _audioPlayer = AudioPlayer();
   String? _lastSoundEventRideId;
   String? _activeAlertRideId;
@@ -54,6 +59,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     required this.driverToken,
     this.acceptRideUseCase,
     this.rejectRideUseCase,
+    this.cancelExpiredBookingUseCase,
     CreateManualRideUseCase? createManualRideUseCase,
     OpenWhatsAppHelplineUseCase? openWhatsAppHelplineUseCase,
     this.createDtoDBookingUseCase,
@@ -76,6 +82,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<RemoveRideEvent>(_onRemoveRide);
     on<ClearNewRideAlertEvent>(_onClearNewRideAlert);
     on<DeclineRideRequestEvent>(_onDeclineRideRequest);
+    on<CancelExpiredRideEvent>(_onCancelExpiredRide);
     on<ClearRejectedRideEvent>(_onClearRejectedRide);
     on<AcceptRideEvent>(_onAcceptRide);
     on<ClearAcceptedRideEvent>(_onClearAcceptedRide);
@@ -110,6 +117,109 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
     // 5. Pre-initialize audio player context for immediate foreground playback
     unawaited(_ensureAudioInitialized());
+    _populateOwnIdentifiersFromToken(driverToken);
+  }
+
+  void _populateOwnIdentifiersFromToken(String token) {
+    if (token.trim().isEmpty) return;
+    try {
+      final clean = token
+          .replaceFirst(RegExp(r'^Bearer\s+', caseSensitive: false), '')
+          .trim();
+      final parts = clean.split('.');
+      if (parts.length == 3) {
+        final normalized = base64Url.normalize(parts[1]);
+        final payloadJson = utf8.decode(base64Url.decode(normalized));
+        final decoded = jsonDecode(payloadJson);
+        if (decoded is Map) {
+          for (final key in const ['id', '_id', 'driverId', 'userId', 'phone']) {
+            final v = decoded[key]?.toString().trim() ?? '';
+            if (v.isNotEmpty) _ownDriverIdentifiers.add(v);
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  bool _isOwnRideMap(Map<String, dynamic> rideMap) {
+    final rideId =
+        (rideMap['id'] ?? rideMap['_id'] ?? rideMap['bookingMongoId'] ?? '')
+            .toString()
+            .trim();
+    final bookingId =
+        (rideMap['bookingId'] ?? rideMap['booking_id'] ?? '').toString().trim();
+    if ((rideId.isNotEmpty && _ownCreatedBookingIds.contains(rideId)) ||
+        (bookingId.isNotEmpty && _ownCreatedBookingIds.contains(bookingId))) {
+      return true;
+    }
+
+    if (_ownDriverIdentifiers.isEmpty) return false;
+
+    final isD2D = rideMap['isDriverToDriver'] == true ||
+        rideMap['is_driver_to_driver'] == true ||
+        rideMap['sourceDriverDetails'] is Map ||
+        rideMap['sourceDriver'] is Map ||
+        rideMap['sourceDriverId'] != null;
+
+    for (final key in const ['sourceDriverId', 'createdBy', 'bookedBy']) {
+      final v = rideMap[key]?.toString().trim() ?? '';
+      if (v.isNotEmpty && _ownDriverIdentifiers.contains(v)) return true;
+    }
+
+    for (final nestedKey in const ['sourceDriverDetails', 'sourceDriver']) {
+      if (rideMap[nestedKey] is Map) {
+        final m = rideMap[nestedKey] as Map;
+        for (final k in const ['_id', 'id', 'driverId', 'phone']) {
+          final v = m[k]?.toString().trim() ?? '';
+          if (v.isNotEmpty && _ownDriverIdentifiers.contains(v)) return true;
+        }
+      }
+    }
+
+    if (isD2D && rideMap['userDetails'] is Map) {
+      final m = rideMap['userDetails'] as Map;
+      for (final k in const ['_id', 'id', 'driverId', 'phone']) {
+        final v = m[k]?.toString().trim() ?? '';
+        if (v.isNotEmpty && _ownDriverIdentifiers.contains(v)) return true;
+      }
+    }
+    return false;
+  }
+
+  bool _isOwnCreatedRide(AvailableRideEntity ride) {
+    if ((ride.id.isNotEmpty && _ownCreatedBookingIds.contains(ride.id)) ||
+        (ride.bookingId.isNotEmpty &&
+            _ownCreatedBookingIds.contains(ride.bookingId))) {
+      return true;
+    }
+    if (_ownDriverIdentifiers.isEmpty) return false;
+
+    final src = ride.sourceDriverDetails;
+    if (src != null) {
+      for (final k in const ['_id', 'id', 'driverId', 'phone']) {
+        final v = src[k]?.toString().trim() ?? '';
+        if (v.isNotEmpty && _ownDriverIdentifiers.contains(v)) return true;
+      }
+    }
+
+    if (ride.isDriverToDriver) {
+      if (ride.riderPhone.isNotEmpty &&
+          _ownDriverIdentifiers.contains(ride.riderPhone.trim())) {
+        return true;
+      }
+      if (ride.riderCustId.isNotEmpty &&
+          _ownDriverIdentifiers.contains(ride.riderCustId.trim())) {
+        return true;
+      }
+      final u = ride.userDetails;
+      if (u != null) {
+        for (final k in const ['_id', 'id', 'driverId', 'phone']) {
+          final v = u[k]?.toString().trim() ?? '';
+          if (v.isNotEmpty && _ownDriverIdentifiers.contains(v)) return true;
+        }
+      }
+    }
+    return false;
   }
 
   void _attachSocketListener() {}
@@ -189,10 +299,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
                 status == 'in_progress' ||
                 status == 'started' ||
                 status == 'declined' ||
-                status == 'rejected' ||
-                (rideMap['driverId'] != null &&
-                    rideMap['driverId'].toString().isNotEmpty &&
-                    status != 'pending');
+                status == 'rejected';
 
             final rideId =
                 rideMap['id']?.toString() ??
@@ -214,8 +321,22 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
               return;
             }
 
-            if (rideId.isNotEmpty) _assignedRideIds.remove(rideId);
-            if (bookingId.isNotEmpty) _assignedRideIds.remove(bookingId);
+            if ((rideId.isNotEmpty && _assignedRideIds.contains(rideId)) ||
+                (bookingId.isNotEmpty && _assignedRideIds.contains(bookingId))) {
+              log(
+                '⏭️ [HomeBloc] Ignoring already-processed ride event: id=$rideId, bookingId=$bookingId',
+              );
+              return;
+            }
+
+            if (_isOwnRideMap(rideMap)) {
+              log(
+                '🚫 [HomeBloc] Ignoring own D-to-D booking request: id=$rideId, bookingId=$bookingId',
+              );
+              if (rideId.isNotEmpty) _ownCreatedBookingIds.add(rideId);
+              if (bookingId.isNotEmpty) _ownCreatedBookingIds.add(bookingId);
+              return;
+            }
 
             // Genuinely available new ride: play sound and add to state
             unawaited(
@@ -488,6 +609,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       for (final r in apiRides) {
         final st = r.bookingStatus.toLowerCase();
         final isTaken =
+            _isOwnCreatedRide(r) ||
             _assignedRideIds.contains(r.id) ||
             _assignedRideIds.contains(r.bookingId) ||
             st == 'driver_assigned' ||
@@ -505,6 +627,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       for (final r in state.availableRides) {
         final st = r.bookingStatus.toLowerCase();
         final isTaken =
+            _isOwnCreatedRide(r) ||
             _assignedRideIds.contains(r.id) ||
             _assignedRideIds.contains(r.bookingId) ||
             st == 'driver_assigned' ||
@@ -606,6 +729,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   void _onNewRideReceived(NewRideReceivedEvent event, Emitter<HomeState> emit) {
+    if (_isOwnCreatedRide(event.ride)) return;
+
     final existingIndex = state.availableRides.indexWhere(
       (r) => _isSameRide(r, event.ride),
     );
@@ -702,6 +827,47 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     }
   }
 
+  Future<void> _onCancelExpiredRide(
+    CancelExpiredRideEvent event,
+    Emitter<HomeState> emit,
+  ) async {
+    unawaited(_stopNotificationSound());
+    try {
+      final token = await _resolveToken();
+      if (cancelExpiredBookingUseCase != null) {
+        await cancelExpiredBookingUseCase!(
+          CancelExpiredBookingParams(
+            rideId: event.rideId,
+            token: token,
+            reason: event.reason,
+          ),
+        );
+      } else {
+        await remoteDataSource.cancelExpiredBooking(
+          rideId: event.rideId,
+          token: token,
+          reason: event.reason,
+        );
+      }
+    } catch (e) {
+      log('⚠️ [HomeBloc] Auto-cancel expired booking failed: $e');
+    }
+
+    final updatedList = state.availableRides
+        .where((r) => !_matchesRideId(r, event.rideId))
+        .toList();
+    final clearAlert =
+        state.newRideAlert != null &&
+        _matchesRideId(state.newRideAlert!, event.rideId);
+
+    emit(
+      state.copyWith(
+        availableRides: _deduplicateRides(updatedList),
+        clearNewRideAlert: clearAlert,
+      ),
+    );
+  }
+
   void _onClearRejectedRide(
     ClearRejectedRideEvent event,
     Emitter<HomeState> emit,
@@ -763,12 +929,16 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           state.newRideAlert != null &&
           _matchesRideId(state.newRideAlert!, event.rideId);
 
+      final errorMessage = e is ServerException
+          ? e.message
+          : e.toString().replaceFirst('Exception: ', '');
+
       emit(
         state.copyWith(
           clearAcceptingRideId: true,
           availableRides: _deduplicateRides(updatedList),
           clearNewRideAlert: clearAlert,
-          errorMessage: e.toString().replaceFirst('Exception: ', ''),
+          errorMessage: errorMessage,
         ),
       );
     }
@@ -835,6 +1005,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           request: event.request,
           token: effectiveToken,
         );
+      }
+
+      if (result.id.isNotEmpty) _ownCreatedBookingIds.add(result.id);
+      if (result.bookingId.isNotEmpty) {
+        _ownCreatedBookingIds.add(result.bookingId);
       }
 
       log(
@@ -977,6 +1152,13 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           final profile = await getDriverProfileUseCase!(
             GetDriverProfileParams(token: token),
           );
+          if (profile.id.isNotEmpty) _ownDriverIdentifiers.add(profile.id);
+          if (profile.driverId.isNotEmpty) {
+            _ownDriverIdentifiers.add(profile.driverId);
+          }
+          if (profile.phone.isNotEmpty) {
+            _ownDriverIdentifiers.add(profile.phone);
+          }
           isActive = profile.hasSubscription || profile.hasActivePass;
         } catch (e) {
           log('⚠️ [HomeBloc] Error checking active subscription: $e');

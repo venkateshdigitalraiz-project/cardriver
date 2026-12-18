@@ -22,6 +22,11 @@ abstract class HomeRemoteDataSource {
     required String token,
     String? reason,
   });
+  Future<void> cancelExpiredBooking({
+    required String rideId,
+    required String token,
+    String reason = 'Auto cancllled',
+  });
   Future<DtoDBookingResponseModel> createDtoDBooking({
     required DtoDBookingRequestModel request,
     String? token,
@@ -241,6 +246,48 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
     } catch (e) {
       if (e is ServerException || e is AuthException) rethrow;
       throw ServerException(message: 'Unexpected error: ${e.toString()}');
+    }
+  }
+
+  @override
+  Future<void> cancelExpiredBooking({
+    required String rideId,
+    required String token,
+    String reason = 'Auto cancllled',
+  }) async {
+    final effectiveToken = await _resolveCleanToken(token);
+    final url = ApiEndpoints.userDriverBookingCancel(rideId);
+    log('🚀 [HomeRemoteDataSource] PATCH $url');
+
+    try {
+      final response = await dio.patch(
+        url,
+        data: {'reason': reason},
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $effectiveToken',
+            'content-type': 'application/json',
+          },
+        ),
+      );
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300) {
+        return;
+      }
+      throw ServerException(
+        message: 'Failed to cancel expired booking: ${response.statusCode}',
+      );
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 401) {
+        throw const AuthException(message: 'Authentication session expired.');
+      }
+      throw ServerException(
+        message:
+            e.response?.data?['message']?.toString() ??
+            e.message ??
+            'Network error while cancelling expired booking.',
+      );
     }
   }
 

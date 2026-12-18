@@ -332,11 +332,23 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           profilePicPath: event.selfie,
         ),
       );
-      debugPrint('✅ [AuthBloc] Driver registration successful for ID: ${driver.id}, Name: ${driver.name}');
+      final effectiveToken =
+          driver.token.isNotEmpty ? driver.token : (state.driver?.token ?? '');
+      final authenticatedDriver = driver.token.isNotEmpty
+          ? driver
+          : driver.copyWith(token: effectiveToken);
+      if (effectiveToken.isNotEmpty) {
+        try {
+          _socketService.connectWithToken(effectiveToken);
+        } catch (_) {}
+      }
+      debugPrint(
+        '✅ [AuthBloc] Driver registration successful for ID: ${authenticatedDriver.id}, Name: ${authenticatedDriver.name}',
+      );
       emit(
         state.copyWith(
-          status: AuthStatus.registered,
-          driver: driver,
+          status: AuthStatus.authenticated,
+          driver: authenticatedDriver,
           clearError: true,
         ),
       );

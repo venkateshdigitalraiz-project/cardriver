@@ -9,14 +9,23 @@ class ReferralModel extends ReferralEntity {
     super.totalEarned,
     super.currency,
     super.howItWorks,
+    super.history,
   });
 
-  factory ReferralModel.fromJson(Map<String, dynamic> json, {String? defaultCode}) {
-    final code = json['referralCode']?.toString() ??
-        json['code']?.toString() ??
-        json['referral_code']?.toString() ??
-        defaultCode ??
-        'DRV-7890';
+  factory ReferralModel.fromJson(
+    Map<String, dynamic> json, {
+    String? defaultCode,
+    int? fallbackReferrals,
+    double? fallbackEarned,
+  }) {
+    final rawCode = (json['referralCode'] ??
+            json['code'] ??
+            json['referral_code'])
+        ?.toString()
+        .trim();
+    final code = (rawCode != null && rawCode.isNotEmpty)
+        ? rawCode
+        : (defaultCode ?? '');
 
     final link = json['shareLink']?.toString() ??
         json['share_url']?.toString() ??
@@ -29,14 +38,18 @@ class ReferralModel extends ReferralEntity {
             100.0)
         .toDouble();
 
-    final referrals = (json['totalReferrals'] ??
+    final referrals = (json['referralCount'] ??
+            json['totalReferrals'] ??
             json['total_referrals'] ??
             json['count'] ??
+            fallbackReferrals ??
             0) as num;
 
-    final earned = (json['totalEarned'] ??
+    final earned = (json['referralEarnings'] ??
+            json['totalEarned'] ??
             json['total_earned'] ??
             json['earned_amount'] ??
+            fallbackEarned ??
             (referrals * reward))
         .toDouble();
 
@@ -55,6 +68,14 @@ class ReferralModel extends ReferralEntity {
           .toList();
     }
 
+    final rawHistory = json['history'];
+    final List<Map<String, dynamic>> parsedHistory = rawHistory is List
+        ? rawHistory
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList()
+        : const [];
+
     return ReferralModel(
       referralCode: code,
       shareLink: link,
@@ -63,6 +84,7 @@ class ReferralModel extends ReferralEntity {
       totalEarned: earned,
       currency: currency,
       howItWorks: steps,
+      history: parsedHistory,
     );
   }
 

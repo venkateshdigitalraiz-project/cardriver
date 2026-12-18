@@ -51,6 +51,15 @@ class SearchTripsEvent extends TripEvent {
   List<Object?> get props => [query];
 }
 
+class SocketTripUpdatedEvent extends TripEvent {
+  final dynamic payload;
+
+  const SocketTripUpdatedEvent(this.payload);
+
+  @override
+  List<Object?> get props => [payload];
+}
+
 class UpdateTripStatusEvent extends TripEvent {
   final String bookingId;
   final String action;
@@ -106,6 +115,27 @@ class DismissRadiusAlertEvent extends TripEvent {
 
   @override
   List<Object?> get props => [];
+}
+
+class ConfirmBookingPaymentEvent extends TripEvent {
+  final String bookingId;
+  final String paymentMethod;
+  final String? qrCodeId;
+  final String? token;
+
+  const ConfirmBookingPaymentEvent({
+    required this.bookingId,
+    this.paymentMethod = 'cash',
+    this.qrCodeId,
+    this.token,
+  });
+
+  @override
+  List<Object?> get props => [bookingId, paymentMethod, qrCodeId, token];
+}
+
+class ResetPaymentConfirmationEvent extends TripEvent {
+  const ResetPaymentConfirmationEvent();
 }
 
 

@@ -33,6 +33,7 @@ import 'features/home/domain/usecases/create_d_to_d_booking_usecase.dart';
 import 'features/home/domain/usecases/get_available_rides_usecase.dart';
 import 'features/home/domain/usecases/get_common_charges_usecase.dart';
 import 'features/home/domain/usecases/get_d_to_d_bookings_usecase.dart';
+import 'features/home/domain/usecases/cancel_expired_booking_usecase.dart';
 import 'features/home/domain/usecases/reject_ride_usecase.dart';
 import 'features/home/domain/usecases/update_duty_status_usecase.dart';
 import 'features/home/presentation/bloc/d_to_d_bookings/d_to_d_bookings_bloc.dart';
@@ -43,6 +44,7 @@ import 'features/trip/data/repositories/trip_repository_impl.dart';
 import 'features/trip/domain/repositories/trip_repository.dart';
 import 'features/trip/domain/usecases/get_driver_booking_details_usecase.dart';
 import 'features/trip/domain/usecases/get_driver_bookings_usecase.dart';
+import 'features/trip/domain/usecases/confirm_booking_payment_usecase.dart';
 import 'features/trip/domain/usecases/update_trip_status_usecase.dart';
 import 'features/trip/presentation/bloc/trip_bloc.dart';
 import 'features/trip/presentation/bloc/trip_details_bloc.dart';
@@ -128,6 +130,7 @@ class InjectionContainer {
   static late final GetAvailableRidesUseCase getAvailableRidesUseCase;
   static late final AcceptRideUseCase acceptRideUseCase;
   static late final RejectRideUseCase rejectRideUseCase;
+  static late final CancelExpiredBookingUseCase cancelExpiredBookingUseCase;
   static late final CreateDtoDBookingUseCase createDtoDBookingUseCase;
   static late final GetDtoDBookingsUseCase getDtoDBookingsUseCase;
   static late final GetCommonChargesUseCase getCommonChargesUseCase;
@@ -142,6 +145,7 @@ class InjectionContainer {
   static late final GetDriverBookingDetailsUseCase
   getDriverBookingDetailsUseCase;
   static late final UpdateTripStatusUseCase updateTripStatusUseCase;
+  static late final ConfirmBookingPaymentUseCase confirmBookingPaymentUseCase;
 
   // Subscription Data Sources & Repositories
   static late final SubscriptionRemoteDataSource subscriptionRemoteDataSource;
@@ -252,6 +256,7 @@ class InjectionContainer {
     getAvailableRidesUseCase = GetAvailableRidesUseCase(homeRepository);
     acceptRideUseCase = AcceptRideUseCase(homeRepository);
     rejectRideUseCase = RejectRideUseCase(homeRepository);
+    cancelExpiredBookingUseCase = CancelExpiredBookingUseCase(homeRepository);
     createDtoDBookingUseCase = CreateDtoDBookingUseCase(homeRepository);
     getDtoDBookingsUseCase = GetDtoDBookingsUseCase(homeRepository);
     getCommonChargesUseCase = GetCommonChargesUseCase(homeRepository);
@@ -265,6 +270,7 @@ class InjectionContainer {
       tripRepository,
     );
     updateTripStatusUseCase = UpdateTripStatusUseCase(tripRepository);
+    confirmBookingPaymentUseCase = ConfirmBookingPaymentUseCase(tripRepository);
 
     // Subscription Data Sources & Repositories
     subscriptionRemoteDataSource = SubscriptionRemoteDataSourceImpl(
@@ -391,6 +397,7 @@ class InjectionContainer {
       driverToken: driverToken,
       acceptRideUseCase: acceptRideUseCase,
       rejectRideUseCase: rejectRideUseCase,
+      cancelExpiredBookingUseCase: cancelExpiredBookingUseCase,
       createDtoDBookingUseCase: createDtoDBookingUseCase,
       getCommonChargesUseCase: getCommonChargesUseCase,
       updateDutyStatusUseCase: updateDutyStatusUseCase,
@@ -412,6 +419,7 @@ class InjectionContainer {
     return TripBloc(
       getDriverBookingsUseCase: getDriverBookingsUseCase,
       updateTripStatusUseCase: updateTripStatusUseCase,
+      confirmBookingPaymentUseCase: confirmBookingPaymentUseCase,
       tripRepository: tripRepository,
       remoteDataSource: tripRemoteDataSource,
       socketService: socketService,

@@ -17,6 +17,8 @@ class TripState extends Equatable {
   final String? statusErrorMessage;
   final TripStatusUpdateResult? lastCompletedTripResult;
   final CheckRadiusResult? radiusAlertResult;
+  final bool isConfirmingPayment;
+  final bool paymentConfirmedSuccess;
 
   const TripState({
     this.isLoading = false,
@@ -32,6 +34,8 @@ class TripState extends Equatable {
     this.statusErrorMessage,
     this.lastCompletedTripResult,
     this.radiusAlertResult,
+    this.isConfirmingPayment = false,
+    this.paymentConfirmedSuccess = false,
   });
 
   // Category counts
@@ -59,6 +63,8 @@ class TripState extends Equatable {
     bool clearLastCompletedTripResult = false,
     CheckRadiusResult? radiusAlertResult,
     bool clearRadiusAlert = false,
+    bool? isConfirmingPayment,
+    bool? paymentConfirmedSuccess,
   }) {
     return TripState(
       isLoading: isLoading ?? this.isLoading,
@@ -86,6 +92,9 @@ class TripState extends Equatable {
       radiusAlertResult: clearRadiusAlert
           ? null
           : (radiusAlertResult ?? this.radiusAlertResult),
+      isConfirmingPayment: isConfirmingPayment ?? this.isConfirmingPayment,
+      paymentConfirmedSuccess:
+          paymentConfirmedSuccess ?? this.paymentConfirmedSuccess,
     );
   }
 
@@ -104,5 +113,7 @@ class TripState extends Equatable {
         statusErrorMessage,
         lastCompletedTripResult,
         radiusAlertResult,
+        isConfirmingPayment,
+        paymentConfirmedSuccess,
       ];
 }

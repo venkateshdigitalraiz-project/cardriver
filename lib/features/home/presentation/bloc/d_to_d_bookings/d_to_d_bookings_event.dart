@@ -56,3 +56,13 @@ class LoadMoreDtoDBookingsEvent extends DtoDBookingsEvent {
   List<Object?> get props => [token];
 }
 
+/// Internal event dispatched when a Socket.IO booking status update arrives.
+class DtoDBookingSocketUpdatedEvent extends DtoDBookingsEvent {
+  final dynamic payload;
+
+  const DtoDBookingSocketUpdatedEvent(this.payload);
+
+  @override
+  List<Object?> get props => [payload];
+}
+

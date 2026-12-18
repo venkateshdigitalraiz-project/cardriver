@@ -94,6 +94,20 @@ class RemoveRideEvent extends HomeEvent {
   List<Object?> get props => [rideId, bookingId];
 }
 
+/// Dispatched automatically when a new ride alert expires after 40 seconds.
+class CancelExpiredRideEvent extends HomeEvent {
+  final String rideId;
+  final String reason;
+
+  const CancelExpiredRideEvent(
+    this.rideId, {
+    this.reason = 'Auto cancllled',
+  });
+
+  @override
+  List<Object?> get props => [rideId, reason];
+}
+
 /// Dispatched when creating a new manual ride entry.
 class CreateManualRideEvent extends HomeEvent {
   final String userName;

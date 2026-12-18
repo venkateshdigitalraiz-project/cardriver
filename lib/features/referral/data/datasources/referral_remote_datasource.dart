@@ -28,29 +28,86 @@ class ReferralRemoteDataSourceImpl implements ReferralRemoteDataSource {
   @override
   Future<ReferralModel> getReferralInfo({String? token}) async {
     final effectiveToken = await _resolveCleanToken(token);
-    String driverId = '7890';
+    final authHeaders = {
+      'Authorization': 'Bearer $effectiveToken',
+      'Cookie': 'driver_token=$effectiveToken',
+      'Accept': 'application/json',
+    };
+
+    String driverId = '';
+    int? profileReferralCount;
+    double? profileReferralEarnings;
     try {
       final prefs = await SharedPreferences.getInstance();
       driverId = prefs.getString(LocalStorageService.keyDriverCustomId) ??
-          prefs.getString(LocalStorageService.keyDriverId) ??
-          prefs.getString(LocalStorageService.keyPhone) ??
           prefs.getString('driver_id') ??
-          '7890';
+          '';
     } catch (_) {}
 
-    final fallbackCode = 'DRV-${driverId.length > 4 ? driverId.substring(driverId.length - 4) : driverId.toUpperCase()}';
+    // Fetch latest driverId, referralCount, referralEarnings from /api/driver/profile
+    try {
+      final profileUri = Uri.parse(ApiEndpoints.driverProfile);
+      log('🚀 [ReferralRemoteDataSource] GET $profileUri');
+      final profileResponse = await _client.get(
+        profileUri,
+        headers: authHeaders,
+      );
+      if (profileResponse.statusCode == 200) {
+        final decoded = jsonDecode(profileResponse.body);
+        if (decoded is Map<String, dynamic>) {
+          final dataMap = decoded['data'] is Map<String, dynamic>
+              ? decoded['data'] as Map<String, dynamic>
+              : decoded;
+          final driverMap = dataMap['driver'] is Map<String, dynamic>
+              ? dataMap['driver'] as Map<String, dynamic>
+              : dataMap;
+          final fetchedDriverId =
+              (driverMap['driverId'] ??
+                      dataMap['driverId'] ??
+                      decoded['driverId'])
+                  ?.toString()
+                  .trim() ??
+              '';
+          final rawCount = driverMap['referralCount'] ??
+              dataMap['referralCount'] ??
+              decoded['referralCount'];
+          if (rawCount is num) {
+            profileReferralCount = rawCount.toInt();
+          } else if (rawCount != null) {
+            profileReferralCount = int.tryParse(rawCount.toString());
+          }
+          final rawEarnings = driverMap['referralEarnings'] ??
+              dataMap['referralEarnings'] ??
+              decoded['referralEarnings'];
+          if (rawEarnings is num) {
+            profileReferralEarnings = rawEarnings.toDouble();
+          } else if (rawEarnings != null) {
+            profileReferralEarnings = double.tryParse(rawEarnings.toString());
+          }
+          if (fetchedDriverId.isNotEmpty) {
+            driverId = fetchedDriverId;
+            try {
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setString(
+                LocalStorageService.keyDriverCustomId,
+                driverId,
+              );
+            } catch (_) {}
+          }
+        }
+      }
+    } catch (e) {
+      log('⚠️ [ReferralRemoteDataSource] Profile fetch notice: $e');
+    }
 
+    final fallbackCode = driverId;
     final uri = Uri.parse('${ApiEndpoints.baseUrl}/driver/referral');
     log('🚀 [ReferralRemoteDataSource] GET $uri');
 
     try {
       final response = await _client.get(
         uri,
-        headers: {
-          'Authorization': 'Bearer $effectiveToken',
-          'Cookie': 'driver_token=$effectiveToken',
-          'Accept': 'application/json',
-        },
+        headers: authHeaders,
       );
 
       log('📥 [ReferralRemoteDataSource] status=${response.statusCode} body=${response.body}');
@@ -61,20 +118,24 @@ class ReferralRemoteDataSourceImpl implements ReferralRemoteDataSource {
           final data = decoded['data'] is Map<String, dynamic>
               ? decoded['data'] as Map<String, dynamic>
               : decoded;
-          return ReferralModel.fromJson(data, defaultCode: fallbackCode);
+          return ReferralModel.fromJson(
+            data,
+            defaultCode: fallbackCode,
+            fallbackReferrals: profileReferralCount,
+            fallbackEarned: profileReferralEarnings,
+          );
         }
       }
     } catch (e, stack) {
       log('⚠️ [ReferralRemoteDataSource] API error: $e\n$stack');
     }
 
-    // Default graceful model for resilient offline/mock operation
     return ReferralModel(
       referralCode: fallbackCode,
       shareLink: 'https://cardriver.app/join?ref=$fallbackCode',
       rewardPerReferral: 100.0,
-      totalReferrals: 0,
-      totalEarned: 0.0,
+      totalReferrals: profileReferralCount ?? 0,
+      totalEarned: profileReferralEarnings ?? 0.0,
       currency: '₹',
     );
   }

@@ -34,5 +34,13 @@ abstract class TripRepository {
     required double longitude,
     String? token,
   });
+
+  /// Confirms booking payment via POST /api/driver/bookings/confirm-payment
+  Future<({bool success, String message})> confirmBookingPayment({
+    required String bookingId,
+    String paymentMethod = 'cash',
+    String? qrCodeId,
+    String? token,
+  });
 }
 

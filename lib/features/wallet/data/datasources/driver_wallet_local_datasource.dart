@@ -1,5 +1,10 @@
 import 'dart:convert';
+import 'dart:developer';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/network/api_logger.dart';
+import '../../../../core/storage/local_storage_service.dart';
 import '../../domain/entities/driver_wallet_transaction_entity.dart';
 import '../models/driver_wallet_model.dart';
 import '../models/driver_wallet_transaction_model.dart';
@@ -13,71 +18,41 @@ abstract class DriverWalletLocalDataSource {
 
 class DriverWalletLocalDataSourceImpl implements DriverWalletLocalDataSource {
   static const String _kDriverWalletKey = 'driver_wallet_cache_v1';
+  final http.Client _client;
 
-  DriverWalletModel _getDefaultWallet() {
-    return DriverWalletModel(
-      balance: 1250.0,
-      todayEarnings: 850.0,
-      totalWithdrawn: 4500.0,
-      currency: '₹',
-      bankAccountInfo: 'State Bank of India (••4092)',
-      lastUpdated: DateTime.now(),
-      transactions: [
-        DriverWalletTransactionModel(
-          id: 'TXN${DateTime.now().millisecondsSinceEpoch - 500000}',
-          title: 'Ride Fare Credit',
-          description: 'Booking #CD-1092 (Local Trip)',
-          amount: 450.0,
-          timestamp: DateTime.now().subtract(const Duration(hours: 2)),
-          type: DriverTransactionType.credit,
-          status: 'Completed',
-        ),
-        DriverWalletTransactionModel(
-          id: 'TXN${DateTime.now().millisecondsSinceEpoch - 1500000}',
-          title: 'Ride Fare Credit',
-          description: 'Booking #CD-1088 (Outstation)',
-          amount: 400.0,
-          timestamp: DateTime.now().subtract(const Duration(hours: 5)),
-          type: DriverTransactionType.credit,
-          status: 'Completed',
-        ),
-        DriverWalletTransactionModel(
-          id: 'TXN${DateTime.now().millisecondsSinceEpoch - 3000000}',
-          title: 'Payout to Bank Account',
-          description: 'Transferred to SBI ••4092',
-          amount: 1500.0,
-          timestamp: DateTime.now().subtract(const Duration(days: 2)),
-          type: DriverTransactionType.debit,
-          status: 'Completed',
-        ),
-        DriverWalletTransactionModel(
-          id: 'TXN${DateTime.now().millisecondsSinceEpoch - 5000000}',
-          title: 'Weekly Incentive Bonus',
-          description: 'Target 15 trips completed',
-          amount: 500.0,
-          timestamp: DateTime.now().subtract(const Duration(days: 3)),
-          type: DriverTransactionType.credit,
-          status: 'Completed',
-        ),
-      ],
-    );
-  }
+  DriverWalletLocalDataSourceImpl({http.Client? client})
+      : _client = client ?? LoggingHttpClient();
 
   @override
   Future<DriverWalletModel> getWallet() async {
-    final prefs = await SharedPreferences.getInstance();
-    final data = prefs.getString(_kDriverWalletKey);
-    if (data != null) {
-      try {
-        final decoded = jsonDecode(data);
-        if (decoded is Map<String, dynamic>) {
-          return DriverWalletModel.fromJson(decoded);
-        }
-      } catch (_) {}
+    final token = await LocalStorageService.getOrCollectToken();
+    final uri = Uri.parse(ApiEndpoints.driverWallet);
+    log('🚀 [DriverWalletDataSource] GET $uri');
+
+    final response = await _client.get(
+      uri,
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Cookie': 'driver_token=$token',
+        'Accept': 'application/json',
+      },
+    );
+
+    log(
+      '📥 [DriverWalletDataSource] status=${response.statusCode} body=${response.body}',
+    );
+
+    if (response.statusCode == 200) {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        final model = DriverWalletModel.fromJson(decoded);
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_kDriverWalletKey, jsonEncode(model.toJson()));
+        return model;
+      }
     }
-    final defaultWallet = _getDefaultWallet();
-    await prefs.setString(_kDriverWalletKey, jsonEncode(defaultWallet.toJson()));
-    return defaultWallet;
+
+    throw Exception('Failed to load wallet (status: ${response.statusCode})');
   }
 
   @override

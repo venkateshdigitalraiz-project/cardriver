@@ -68,4 +68,19 @@ class TripRepositoryImpl implements TripRepository {
       token: token,
     );
   }
+
+  @override
+  Future<({bool success, String message})> confirmBookingPayment({
+    required String bookingId,
+    String paymentMethod = 'cash',
+    String? qrCodeId,
+    String? token,
+  }) async {
+    return await remoteDataSource.confirmBookingPayment(
+      bookingId: bookingId,
+      paymentMethod: paymentMethod,
+      qrCodeId: qrCodeId,
+      token: token,
+    );
+  }
 }
