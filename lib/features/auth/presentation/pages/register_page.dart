@@ -361,12 +361,12 @@ class _RegisterPageState extends State<RegisterPage> {
                   leading: Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFB800).withValues(alpha: 0.15),
+                      color: AppColors.primary.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(
                       Icons.camera_alt_rounded,
-                      color: Color(0xFFE5A600),
+                      color: AppColors.darkOrange,
                       size: 24,
                     ),
                   ),
@@ -408,12 +408,12 @@ class _RegisterPageState extends State<RegisterPage> {
                   leading: Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0066FF).withValues(alpha: 0.1),
+                      color: AppColors.primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(
                       Icons.photo_library_rounded,
-                      color: Color(0xFF0066FF),
+                      color: AppColors.primary,
                       size: 24,
                     ),
                   ),
@@ -656,10 +656,10 @@ class _RegisterPageState extends State<RegisterPage> {
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFB800).withValues(alpha: 0.2),
+                              color: AppColors.primary.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: const Color(0xFFFFB800).withValues(alpha: 0.6),
+                                color: AppColors.primary.withValues(alpha: 0.6),
                               ),
                             ),
                             child: Text(
@@ -777,7 +777,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
                         child: _buildStepIndicator(),
                       ),
-                      const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                      const Divider(height: 1, color: AppColors.border),
                       Expanded(
                         child: PageView(
                           controller: _pageController,
@@ -830,8 +830,8 @@ class _RegisterPageState extends State<RegisterPage> {
               margin: const EdgeInsets.symmetric(horizontal: 6),
               decoration: BoxDecoration(
                 color: isDone
-                    ? const Color(0xFF10B981)
-                    : const Color(0xFFE2E8F0),
+                    ? AppColors.secondary
+                    : AppColors.border,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -859,16 +859,16 @@ class _RegisterPageState extends State<RegisterPage> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: isCompleted
-                      ? const Color(0xFF10B981)
+                      ? AppColors.secondary
                       : isActive
-                      ? const Color(0xFFFFB800)
-                      : const Color(0xFFF1F5F9),
+                      ? AppColors.primary
+                      : AppColors.background,
                   border: Border.all(
                     color: isCompleted
-                        ? const Color(0xFF10B981)
+                        ? AppColors.secondary
                         : isActive
-                        ? const Color(0xFFE5A600)
-                        : const Color(0xFFCBD5E1),
+                        ? AppColors.darkOrange
+                        : AppColors.border,
                     width: 1.5,
                   ),
                 ),
@@ -886,7 +886,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             fontWeight: FontWeight.w800,
                             color: isActive
                                 ? Colors.black87
-                                : const Color(0xFF64748B),
+                                : AppColors.hint,
                           ),
                         ),
                 ),
@@ -900,10 +900,10 @@ class _RegisterPageState extends State<RegisterPage> {
                       ? FontWeight.w700
                       : FontWeight.w500,
                   color: isCompleted
-                      ? const Color(0xFF059669)
+                      ? AppColors.secondary
                       : isActive
-                      ? const Color(0xFF0F172A)
-                      : const Color(0xFF64748B),
+                      ? AppColors.textPrimary
+                      : AppColors.hint,
                 ),
               ),
             ],
@@ -939,7 +939,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: const Color(0xFFFFB800),
+                          color: AppColors.primary,
                           width: 2.5,
                         ),
                         boxShadow: [
@@ -959,11 +959,11 @@ class _RegisterPageState extends State<RegisterPage> {
                                 fit: BoxFit.cover,
                               )
                             : Container(
-                                color: const Color(0xFFF1F5F9),
+                                color: AppColors.background,
                                 child: const Icon(
                                   Icons.person_rounded,
                                   size: 50,
-                                  color: Color(0xFFCBD5E1),
+                                  color: AppColors.border,
                                 ),
                               ),
                       ),
@@ -981,7 +981,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       child: Container(
                         padding: const EdgeInsets.all(7),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFB800),
+                          color: AppColors.primary,
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.white, width: 2),
                         ),
@@ -1170,7 +1170,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFB800).withValues(alpha: 0.15),
+                    color: AppColors.primary.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: const Text(
@@ -1178,7 +1178,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFFB45309),
+                      color: AppColors.darkOrange,
                     ),
                   ),
                 ),
@@ -1409,7 +1409,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   width: 22,
                   child: Checkbox(
                     value: _termsAgreed,
-                    activeColor: const Color(0xFFFFB800),
+                    activeColor: AppColors.primary,
                     checkColor: Colors.black87,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(4),
@@ -1434,7 +1434,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       'I agree to the Terms of Service & Privacy Policy',
                       style: TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF475569),
+                        color: AppColors.textSecondary,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -1483,8 +1483,8 @@ class _RegisterPageState extends State<RegisterPage> {
           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
         ),
         style: OutlinedButton.styleFrom(
-          foregroundColor: const Color(0xFF0F172A),
-          side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.5),
+          foregroundColor: AppColors.textPrimary,
+          side: const BorderSide(color: AppColors.border, width: 1.5),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -1506,7 +1506,7 @@ class _RegisterPageState extends State<RegisterPage> {
         gradient: isLoading
             ? null
             : const LinearGradient(
-                colors: [Color(0xFFFFB800), Color(0xFFFF9800)],
+                colors: [AppColors.primary, Color(0xFFFF9800)],
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
               ),
@@ -1515,7 +1515,7 @@ class _RegisterPageState extends State<RegisterPage> {
             ? null
             : [
                 BoxShadow(
-                  color: const Color(0xFFFFB800).withValues(alpha: 0.35),
+                  color: AppColors.primary.withValues(alpha: 0.35),
                   blurRadius: 14,
                   offset: const Offset(0, 5),
                 ),
@@ -1568,7 +1568,7 @@ class _RegisterPageState extends State<RegisterPage> {
           'Already have an account? ',
           style: TextStyle(
             fontSize: 14,
-            color: Color(0xFF64748B),
+            color: AppColors.hint,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -1578,7 +1578,7 @@ class _RegisterPageState extends State<RegisterPage> {
             'Login',
             style: TextStyle(
               fontSize: 14,
-              color: Color(0xFFE5A600),
+              color: AppColors.darkOrange,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -1590,7 +1590,7 @@ class _RegisterPageState extends State<RegisterPage> {
   Widget _buildSectionHeader({required IconData icon, required String title}) {
     return Row(
       children: [
-        Icon(icon, size: 20, color: const Color(0xFFE5A600)),
+        Icon(icon, size: 20, color: AppColors.darkOrange),
         const SizedBox(width: 8),
         Text(
           title,
@@ -1676,13 +1676,13 @@ class _RegisterPageState extends State<RegisterPage> {
             hintStyle: const TextStyle(color: Colors.black38, fontSize: 14),
             prefixIcon: Icon(
               prefixIcon,
-              color: const Color(0xFFE5A600),
+              color: AppColors.darkOrange,
               size: 20,
             ),
             suffixIcon: suffixIcon,
             counterText: '',
             filled: true,
-            fillColor: const Color(0xFFF8FAFC),
+            fillColor: AppColors.background,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 14,
@@ -1694,7 +1694,7 @@ class _RegisterPageState extends State<RegisterPage> {
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
-                color: Color(0xFFFFB800),
+                color: AppColors.primary,
                 width: 1.5,
               ),
             ),

@@ -41,11 +41,8 @@ class MediaPermissionHelper {
     if (Platform.isIOS) {
       status = await Permission.photos.request();
     } else if (Platform.isAndroid) {
-      // For Android 13+ (API 33+) Permission.photos is used, for older Android Permission.storage
-      status = await Permission.photos.request();
-      if (status.isDenied) {
-        status = await Permission.storage.request();
-      }
+      // Android 13+ uses the system Photo Picker via image_picker without READ_MEDIA_IMAGES.
+      return true;
     } else {
       status = PermissionStatus.granted;
     }

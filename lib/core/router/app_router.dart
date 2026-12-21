@@ -15,7 +15,6 @@ import '../../features/driver_jobs/presentation/pages/driver_jobs_page.dart';
 import '../../features/driver_jobs/presentation/pages/driver_job_details_screen.dart';
 import '../../features/earnings/presentation/pages/earnings_page.dart';
 import '../../features/home/presentation/bloc/home_bloc.dart';
-import '../../features/home/presentation/pages/d_to_d_bookings_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/home/presentation/widgets/create_ride_widget.dart';
 import '../../features/legal/presentation/pages/legal_page.dart';
@@ -64,7 +63,6 @@ class AppRoutes {
   static const String tripDetails = '/trip-details';
   static const String profile = '/profile';
   static const String createRide = '/create-ride';
-  static const String dToDBookings = '/d-to-d-bookings';
   static const String wallet = '/wallet';
   static const String driverJobs = '/driver-jobs';
   static const String driverJobDetails = '/driver-job-details';
@@ -98,7 +96,6 @@ class AppRouteNames {
   static const String tripDetails = 'tripDetails';
   static const String profile = 'profile';
   static const String createRide = 'createRide';
-  static const String dToDBookings = 'dToDBookings';
   static const String wallet = 'wallet';
   static const String driverJobs = 'driverJobs';
   static const String driverJobDetails = 'driverJobDetails';
@@ -493,35 +490,6 @@ class AppRouter {
               passedBloc: homeBloc,
               customer: customer,
               driverToken: token,
-            );
-          },
-        ),
-        GoRoute(
-          path: AppRoutes.dToDBookings,
-          name: AppRouteNames.dToDBookings,
-          builder: (context, state) {
-            CustomerEntity? customer;
-            String? driverToken;
-
-            if (state.extra is Map) {
-              final map = state.extra as Map;
-              customer = map['customer'] as CustomerEntity?;
-              driverToken = map['driverToken'] as String?;
-            } else if (state.extra is CustomerEntity) {
-              customer = state.extra as CustomerEntity;
-            } else if (state.extra is String) {
-              driverToken = state.extra as String;
-            }
-
-            customer ??= authBloc.state.customer;
-            driverToken ??=
-                customer?.token ??
-                authBloc.state.driver?.token ??
-                authBloc.state.customer?.token;
-
-            return DtoDBookingsPage(
-              customer: customer,
-              driverToken: driverToken,
             );
           },
         ),

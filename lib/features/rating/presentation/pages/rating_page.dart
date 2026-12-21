@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/style/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -195,7 +196,7 @@ class _RatingViewState extends State<_RatingView> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryBlue = Color(0xFF0066FF);
+    const primaryBlue = AppColors.primary;
     final hasBgImage = widget.args.backgroundImage.isNotEmpty;
 
     return Theme(
@@ -212,7 +213,7 @@ class _RatingViewState extends State<_RatingView> {
                       'Failed to submit rating. Please try again.',
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                backgroundColor: const Color(0xFFEF4444),
+                backgroundColor: AppColors.error,
                 behavior: SnackBarBehavior.floating,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -242,7 +243,7 @@ class _RatingViewState extends State<_RatingView> {
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.9),
                       shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: AppColors.border),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.05),
@@ -253,7 +254,7 @@ class _RatingViewState extends State<_RatingView> {
                     ),
                     child: const Icon(
                       Icons.chevron_left_rounded,
-                      color: Color(0xFF1E293B),
+                      color: AppColors.textPrimary,
                       size: 24,
                     ),
                   ),
@@ -263,7 +264,7 @@ class _RatingViewState extends State<_RatingView> {
             title: Text(
               widget.args.title ?? 'Rate Your Driver',
               style: const TextStyle(
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.2,
@@ -354,7 +355,7 @@ class _RatingViewState extends State<_RatingView> {
                     style: const TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w900,
-                      color: Color(0xFF0F172A),
+                      color: AppColors.textPrimary,
                       letterSpacing: -0.4,
                     ),
                   ),
@@ -365,7 +366,7 @@ class _RatingViewState extends State<_RatingView> {
                     style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF64748B),
+                      color: AppColors.hint,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -386,7 +387,7 @@ class _RatingViewState extends State<_RatingView> {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: const Color(0xFFE2E8F0),
+                          color: AppColors.border,
                           width: 1.2,
                         ),
                       ),
@@ -405,7 +406,7 @@ class _RatingViewState extends State<_RatingView> {
                                 child: Icon(
                                   Icons.edit_outlined,
                                   size: 16,
-                                  color: Color(0xFF64748B),
+                                  color: AppColors.hint,
                                 ),
                               ),
                               Expanded(
@@ -421,13 +422,13 @@ class _RatingViewState extends State<_RatingView> {
                                   },
                                   style: const TextStyle(
                                     fontSize: 13.5,
-                                    color: Color(0xFF0F172A),
+                                    color: AppColors.textPrimary,
                                     fontWeight: FontWeight.w500,
                                   ),
                                   decoration: const InputDecoration(
                                     hintText: 'Add a comment (optional)...',
                                     hintStyle: TextStyle(
-                                      color: Color(0xFF94A3B8),
+                                      color: AppColors.hint,
                                       fontSize: 13.5,
                                     ),
                                     border: InputBorder.none,
@@ -446,7 +447,7 @@ class _RatingViewState extends State<_RatingView> {
                           Text(
                             '${_commentController.text.length}/200',
                             style: const TextStyle(
-                              color: Color(0xFF94A3B8),
+                              color: AppColors.hint,
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
                             ),
@@ -594,7 +595,7 @@ class _RatingViewState extends State<_RatingView> {
                       boxShadow: [
                         BoxShadow(
                           color:
-                              const Color(0xFF0066FF).withValues(alpha: 0.18),
+                              AppColors.primary.withValues(alpha: 0.18),
                           blurRadius: 16,
                           offset: const Offset(0, 6),
                         ),
@@ -620,7 +621,7 @@ class _RatingViewState extends State<_RatingView> {
                       width: 28,
                       height: 28,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0066FF),
+                        color: AppColors.primary,
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 2.5),
                       ),
@@ -654,7 +655,7 @@ class _RatingViewState extends State<_RatingView> {
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+          colors: [AppColors.info, AppColors.info],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
@@ -692,10 +693,10 @@ class _RatingViewState extends State<_RatingView> {
 
         if (isFull) {
           iconData = Icons.star_rounded;
-          starColor = const Color(0xFFFFB800);
+          starColor = AppColors.primary;
         } else if (isHalf) {
           iconData = Icons.star_half_rounded;
-          starColor = const Color(0xFFFFB800);
+          starColor = AppColors.primary;
         } else {
           iconData = Icons.star_rounded;
           starColor = const Color(
@@ -795,7 +796,7 @@ class _RatingViewState extends State<_RatingView> {
     List<String> selectedTags,
   ) {
     final isSelected = selectedTags.contains(data.label);
-    const primaryBlue = Color(0xFF0066FF);
+    const primaryBlue = AppColors.primary;
 
     return GestureDetector(
       onTap: () {
@@ -809,7 +810,7 @@ class _RatingViewState extends State<_RatingView> {
           color: isSelected ? primaryBlue : Colors.white,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: isSelected ? primaryBlue : const Color(0xFFCBD5E1),
+            color: isSelected ? primaryBlue : AppColors.border,
             width: 1.2,
           ),
           boxShadow: isSelected
@@ -828,7 +829,7 @@ class _RatingViewState extends State<_RatingView> {
             Icon(
               data.icon,
               size: 15,
-              color: isSelected ? Colors.white : const Color(0xFF1E293B),
+              color: isSelected ? Colors.white : AppColors.textPrimary,
             ),
             const SizedBox(width: 6),
             Text(
@@ -836,7 +837,7 @@ class _RatingViewState extends State<_RatingView> {
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                color: isSelected ? Colors.white : const Color(0xFF1E293B),
+                color: isSelected ? Colors.white : AppColors.textPrimary,
               ),
             ),
           ],
@@ -866,7 +867,7 @@ class _RatingViewState extends State<_RatingView> {
                   decoration: const BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: LinearGradient(
-                      colors: [Color(0xFF0066FF), Color(0xFF0052CC)],
+                      colors: [AppColors.primary, Color(0xFF0052CC)],
                     ),
                   ),
                   child: const Icon(
@@ -879,7 +880,7 @@ class _RatingViewState extends State<_RatingView> {
                 const Text(
                   'Thank You!',
                   style: TextStyle(
-                    color: Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
                   ),
@@ -889,7 +890,7 @@ class _RatingViewState extends State<_RatingView> {
                   'Your review helps us keep our service quality exceptional.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Color(0xFF64748B),
+                    color: AppColors.hint,
                     fontSize: 13,
                     height: 1.4,
                   ),
@@ -900,7 +901,7 @@ class _RatingViewState extends State<_RatingView> {
                   height: 48,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0066FF),
+                      backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
@@ -1010,7 +1011,7 @@ class _SparkleRaysPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFFFB800)
+      ..color = AppColors.primary
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
@@ -1051,10 +1052,10 @@ class _CarPainter extends CustomPainter {
       ..color = const Color(0xFF60A5FA).withValues(alpha: 0.6)
       ..style = PaintingStyle.fill;
     final wheelPaint = Paint()
-      ..color = const Color(0xFF1E293B)
+      ..color = AppColors.textPrimary
       ..style = PaintingStyle.fill;
     final rimPaint = Paint()
-      ..color = const Color(0xFFCBD5E1)
+      ..color = AppColors.border
       ..style = PaintingStyle.fill;
 
     final w = size.width;
@@ -1123,13 +1124,13 @@ class _BottomCityCarIllustration extends StatelessWidget {
               decoration: BoxDecoration(
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF0066FF).withValues(alpha: 0.25),
+                    color: AppColors.primary.withValues(alpha: 0.25),
                     blurRadius: 6,
                     offset: const Offset(0, 2),
                   ),
                 ],
               ),
-              child: const _CarVectorGraphic(color: Color(0xFF0066FF)),
+              child: const _CarVectorGraphic(color: AppColors.primary),
             ),
           ),
         ],

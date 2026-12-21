@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/style/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
 import '../bloc/earnings_bloc.dart';
@@ -92,7 +93,7 @@ class EarningsPage extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
-        color: Color(0xFFF8FAFC),
+        color: AppColors.background,
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(24),
           topRight: Radius.circular(24),
@@ -125,7 +126,7 @@ class EarningsPage extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: const BoxDecoration(
-                            color: Color(0xFF10B981),
+                            color: AppColors.secondary,
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
@@ -165,14 +166,14 @@ class EarningsPage extends StatelessWidget {
                               children: [
                                 const Icon(
                                   Icons.arrow_upward,
-                                  color: Color(0xFF10B981),
+                                  color: AppColors.secondary,
                                   size: 16,
                                 ),
                                 const SizedBox(width: 2),
                                 Text(
                                   '${state.percentageIncrease.toStringAsFixed(0)}%',
                                   style: const TextStyle(
-                                    color: Color(0xFF10B981),
+                                    color: AppColors.secondary,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 16,
                                   ),
@@ -280,14 +281,14 @@ class EarningsPage extends StatelessWidget {
                       children: [
                         const Row(
                           children: [
-                            Icon(Icons.bar_chart, color: Color(0xFF0066FF)),
+                            Icon(Icons.bar_chart, color: AppColors.primary),
                             SizedBox(width: 8),
                             Text(
                               'Earnings Overview',
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
-                                color: Color(0xFF1E293B),
+                                color: AppColors.textPrimary,
                               ),
                             ),
                           ],
@@ -297,7 +298,7 @@ class EarningsPage extends StatelessWidget {
                             const Text(
                               'View Details',
                               style: TextStyle(
-                                color: Color(0xFF0066FF),
+                                color: AppColors.primary,
                                 fontWeight: FontWeight.w500,
                                 fontSize: 12,
                               ),
@@ -305,7 +306,7 @@ class EarningsPage extends StatelessWidget {
                             const SizedBox(width: 4),
                             const Icon(
                               Icons.arrow_forward,
-                              color: Color(0xFF0066FF),
+                              color: AppColors.primary,
                               size: 14,
                             ),
                           ],
@@ -349,7 +350,7 @@ class EarningsPage extends StatelessWidget {
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 16,
-                        color: Color(0xFF1E293B),
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -362,14 +363,14 @@ class EarningsPage extends StatelessWidget {
                       children: [
                         const Icon(
                           Icons.list,
-                          color: Color(0xFF0066FF),
+                          color: AppColors.primary,
                           size: 18,
                         ),
                         const SizedBox(width: 8),
                         const Text(
                           'View All Rides',
                           style: TextStyle(
-                            color: Color(0xFF0066FF),
+                            color: AppColors.primary,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -408,7 +409,7 @@ class EarningsPage extends StatelessWidget {
         Text(
           '₹ ${amount.toStringAsFixed(0)}',
           style: const TextStyle(
-            color: Color(0xFF1E293B),
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 16,
           ),
@@ -426,7 +427,7 @@ class EarningsPage extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             margin: const EdgeInsets.only(bottom: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFF10B981),
+              color: AppColors.secondary,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
@@ -443,8 +444,8 @@ class EarningsPage extends StatelessWidget {
           height: (data.amount / 3000) * 100, // simple relative height
           decoration: BoxDecoration(
             color: data.isCurrent
-                ? const Color(0xFF10B981)
-                : const Color(0xFF0066FF).withOpacity(0.4),
+                ? AppColors.secondary
+                : AppColors.primary.withOpacity(0.4),
             borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(4),
               topRight: Radius.circular(4),
@@ -473,7 +474,7 @@ class EarningsPage extends StatelessWidget {
           Column(
             children: [
               const SizedBox(height: 4),
-              const Icon(Icons.location_on, color: Color(0xFF10B981), size: 16),
+              const Icon(Icons.location_on, color: AppColors.secondary, size: 16),
               Container(width: 1, height: 16, color: Colors.grey.shade300),
               const Icon(Icons.location_on, color: Colors.red, size: 16),
             ],
@@ -487,7 +488,7 @@ class EarningsPage extends StatelessWidget {
                   tx.pickupLocation,
                   style: const TextStyle(
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFF1E293B),
+                    color: AppColors.textPrimary,
                     fontSize: 13,
                   ),
                 ),
@@ -496,7 +497,7 @@ class EarningsPage extends StatelessWidget {
                   tx.dropoffLocation,
                   style: const TextStyle(
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFF1E293B),
+                    color: AppColors.textPrimary,
                     fontSize: 13,
                   ),
                 ),
@@ -515,7 +516,7 @@ class EarningsPage extends StatelessWidget {
                 '₹ ${tx.amount.toStringAsFixed(0)}',
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF1E293B),
+                  color: AppColors.textPrimary,
                   fontSize: 15,
                 ),
               ),
@@ -523,13 +524,13 @@ class EarningsPage extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withOpacity(0.1),
+                  color: AppColors.secondary.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   tx.status,
                   style: const TextStyle(
-                    color: Color(0xFF10B981),
+                    color: AppColors.secondary,
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                   ),

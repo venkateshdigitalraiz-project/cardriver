@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/style/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/router/app_router.dart';
 import '../bloc/legal_bloc.dart';
@@ -33,20 +34,20 @@ class LegalPage extends StatelessWidget {
           title: Text(
             pageType == LegalPageType.terms ? 'Terms & Conditions' : 'Privacy Policy',
             style: const TextStyle(
-              color: Color(0xFF0F172A),
+              color: AppColors.textPrimary,
               fontWeight: FontWeight.bold,
               fontSize: 18,
             ),
           ),
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF0F172A), size: 20),
+            icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.textPrimary, size: 20),
             onPressed: () => context.safePop(),
           ),
         ),
         body: BlocBuilder<LegalBloc, LegalState>(
           builder: (context, state) {
             if (state is LegalLoading) {
-              return const Center(child: CircularProgressIndicator(color: Color(0xFF0F172A)));
+              return const Center(child: CircularProgressIndicator(color: AppColors.textPrimary));
             } else if (state is LegalLoaded) {
               final doc = state.document;
               return SingleChildScrollView(
@@ -59,7 +60,7 @@ class LegalPage extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F172A),
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -76,7 +77,7 @@ class LegalPage extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 15,
                         height: 1.6,
-                        color: Color(0xFF334155),
+                        color: AppColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 40),

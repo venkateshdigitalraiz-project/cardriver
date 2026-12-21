@@ -1,4 +1,4 @@
-package com.example.cardriver
+package com.drivonix.driver
 
 import android.app.NotificationChannel
 import android.app.NotificationManager

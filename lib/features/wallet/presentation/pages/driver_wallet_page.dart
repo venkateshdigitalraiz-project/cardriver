@@ -63,7 +63,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
+                      color: AppColors.textPrimary,
                     ),
                   ),
                   IconButton(
@@ -76,14 +76,14 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: AppColors.background,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   children: [
                     const Icon(
                       Icons.account_balance_rounded,
-                      color: Color(0xFF0066FF),
+                      color: AppColors.primary,
                       size: 20,
                     ),
                     const SizedBox(width: 10),
@@ -98,7 +98,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                     ),
                     const Icon(
                       Icons.check_circle_rounded,
-                      color: Color(0xFF16A34A),
+                      color: AppColors.secondary,
                       size: 16,
                     ),
                   ],
@@ -134,7 +134,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: const BorderSide(
-                      color: Color(0xFF0066FF),
+                      color: AppColors.primary,
                       width: 1.8,
                     ),
                   ),
@@ -175,7 +175,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                     );
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0066FF),
+                    backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -254,7 +254,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: const BorderSide(
-                      color: Color(0xFF0066FF),
+                      color: AppColors.primary,
                       width: 1.8,
                     ),
                   ),
@@ -276,7 +276,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                     );
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF16A34A),
+                    backgroundColor: AppColors.secondary,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -299,14 +299,14 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.primary,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             size: 20,
           ),
           onPressed: () => Navigator.of(context).pop(),
@@ -314,7 +314,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
         title: const Text(
           'Driver Wallet',
           style: TextStyle(
-            color: Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 18,
           ),
@@ -322,7 +322,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Color(0xFF0F172A)),
+            icon: const Icon(Icons.refresh_rounded, color: AppColors.textPrimary),
             onPressed: () {
               context.read<DriverWalletBloc>().add(
                 const RefreshDriverWalletEvent(),
@@ -350,7 +350,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
               SnackBar(
                 content: Text(state.successMessage!),
                 behavior: SnackBarBehavior.floating,
-                backgroundColor: const Color(0xFF16A34A),
+                backgroundColor: AppColors.secondary,
               ),
             );
           } else if (state is DriverWalletError) {
@@ -367,7 +367,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
         builder: (context, state) {
           if (state is DriverWalletLoading && state.currentWallet == null) {
             return const Center(
-              child: CircularProgressIndicator(color: Color(0xFF0066FF)),
+              child: CircularProgressIndicator(color: AppColors.primary),
             );
           }
 
@@ -396,7 +396,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                 const RefreshDriverWalletEvent(),
               );
             },
-            color: const Color(0xFF0066FF),
+            color: AppColors.primary,
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               child: Column(
@@ -471,7 +471,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
               const Text(
                 'Available for Withdrawal',
                 style: TextStyle(
-                  color: Color(0xFF334155),
+                  color: AppColors.textSecondary,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -493,14 +493,14 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                   children: [
                     Icon(
                       Icons.bolt_rounded,
-                      color: Color(0xFFE5A600),
+                      color: AppColors.darkOrange,
                       size: 15,
                     ),
                     SizedBox(width: 4),
                     Text(
                       'Instant Payout',
                       style: TextStyle(
-                        color: Color(0xFF0F172A),
+                        color: AppColors.textPrimary,
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                       ),
@@ -514,7 +514,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
           Text(
             '₹ ${balance.toStringAsFixed(2)}',
             style: const TextStyle(
-              color: Color(0xFF0F172A),
+              color: AppColors.textPrimary,
               fontSize: 36,
               fontWeight: FontWeight.w900,
               letterSpacing: 0.5,
@@ -530,7 +530,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                   onPressed: () =>
                       _showWithdrawSheet(context, balance, bankInfo),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0F172A),
+                    backgroundColor: AppColors.textPrimary,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 12),
@@ -550,9 +550,9 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                 child: OutlinedButton.icon(
                   onPressed: () => _showAddMoneySheet(context),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF0F172A),
+                    foregroundColor: AppColors.textPrimary,
                     side: const BorderSide(
-                      color: Color(0xFF0F172A),
+                      color: AppColors.textPrimary,
                       width: 1.4,
                     ),
                     padding: const EdgeInsets.symmetric(vertical: 12),
@@ -592,7 +592,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                       const Text(
                         'Ride Earnings',
                         style: TextStyle(
-                          color: Color(0xFF334155),
+                          color: AppColors.textSecondary,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -601,7 +601,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                       Text(
                         '₹ ${todayEarnings.toStringAsFixed(0)}',
                         style: const TextStyle(
-                          color: Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                           fontWeight: FontWeight.w800,
                           fontSize: 17,
                         ),
@@ -612,7 +612,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                 Container(
                   height: 30,
                   width: 1,
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.15),
+                  color: AppColors.textPrimary.withValues(alpha: 0.15),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -622,7 +622,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                       const Text(
                         'Total Withdrawn',
                         style: TextStyle(
-                          color: Color(0xFF334155),
+                          color: AppColors.textSecondary,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -631,7 +631,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                       Text(
                         '₹ ${totalWithdrawn.toStringAsFixed(0)}',
                         style: const TextStyle(
-                          color: Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                           fontWeight: FontWeight.w800,
                           fontSize: 17,
                         ),
@@ -659,7 +659,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: AppColors.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -669,7 +669,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF64748B),
+                    color: AppColors.hint,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -678,7 +678,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ],
@@ -692,7 +692,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: AppColors.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -702,7 +702,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF64748B),
+                    color: AppColors.hint,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -711,7 +711,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFFDC2626),
+                    color: AppColors.error,
                   ),
                 ),
               ],
@@ -742,12 +742,12 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: const BoxDecoration(
-              color: Color(0xFFEFF6FF),
+              color: AppColors.lightOrange,
               shape: BoxShape.circle,
             ),
             child: const Icon(
               Icons.account_balance_rounded,
-              color: Color(0xFF0066FF),
+              color: AppColors.primary,
               size: 22,
             ),
           ),
@@ -770,7 +770,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1E293B),
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ],
@@ -779,14 +779,14 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFFDCFCE7),
+              color: AppColors.lightGreen,
               borderRadius: BorderRadius.circular(8),
             ),
             child: const Row(
               children: [
                 Icon(
                   Icons.check_circle_rounded,
-                  color: Color(0xFF16A34A),
+                  color: AppColors.secondary,
                   size: 12,
                 ),
                 SizedBox(width: 4),
@@ -795,7 +795,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF16A34A),
+                    color: AppColors.secondary,
                   ),
                 ),
               ],
@@ -817,7 +817,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF1E293B),
+            color: AppColors.textPrimary,
           ),
         ),
         const SizedBox(height: 14),
@@ -859,10 +859,10 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
               final txn = transactions[index];
               final isCredit = txn.type == DriverTransactionType.credit;
               final accentColor = isCredit
-                  ? const Color(0xFF16A34A)
-                  : const Color(0xFFDC2626);
+                  ? AppColors.secondary
+                  : AppColors.error;
               final accentBg = isCredit
-                  ? const Color(0xFFDCFCE7)
+                  ? AppColors.lightGreen
                   : const Color(0xFFFEE2E2);
               final formattedDate = DateFormat(
                 'dd MMM yyyy • hh:mm a',
@@ -877,7 +877,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                      color: AppColors.textPrimary.withValues(alpha: 0.04),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -922,7 +922,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w700,
                                           fontSize: 14,
-                                          color: Color(0xFF0F172A),
+                                          color: AppColors.textPrimary,
                                         ),
                                       ),
                                       if (txn.description.isNotEmpty) ...[
@@ -934,7 +934,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                                           style: const TextStyle(
                                             fontSize: 12,
                                             height: 1.35,
-                                            color: Color(0xFF64748B),
+                                            color: AppColors.hint,
                                           ),
                                         ),
                                       ],
@@ -944,7 +944,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                                           const Icon(
                                             Icons.schedule_rounded,
                                             size: 12,
-                                            color: Color(0xFF94A3B8),
+                                            color: AppColors.hint,
                                           ),
                                           const SizedBox(width: 4),
                                           Text(
@@ -952,7 +952,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                                             style: const TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.w500,
-                                              color: Color(0xFF94A3B8),
+                                              color: AppColors.hint,
                                             ),
                                           ),
                                         ],

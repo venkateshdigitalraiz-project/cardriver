@@ -80,29 +80,6 @@ class HomeRepositoryImpl implements HomeRepository {
   }
 
   @override
-  Future<DtoDBookingsPaginatedEntity> getDtoDBookings({
-    int page = 1,
-    int limit = 10,
-    String? token,
-    String? status,
-    String? serviceType,
-    String? tripType,
-    int? durationDays,
-    int? durationHours,
-  }) async {
-    return await remoteDataSource.getDtoDBookings(
-      page: page,
-      limit: limit,
-      token: token,
-      status: status,
-      serviceType: serviceType,
-      tripType: tripType,
-      durationDays: durationDays,
-      durationHours: durationHours,
-    );
-  }
-
-  @override
   Stream<List<AvailableRideEntity>> monitorAvailableRides({
     String? token,
     Duration interval = const Duration(seconds: 4),
@@ -117,12 +94,15 @@ class HomeRepositoryImpl implements HomeRepository {
   }
 
   @override
-  Future<List<CommonChargesEntity>> getCommonCharges({String? token}) async {
+  Future<List<CommonChargesEntity>> getCommonCharges({
+    String? token,
+    bool forceRefresh = false,
+  }) async {
     final cache = CommonChargesCache.instance;
-    if (cache.hasData) {
+    if (!forceRefresh && cache.hasData) {
       return cache.charges!;
     }
-    if (cache.inFlight != null) {
+    if (!forceRefresh && cache.inFlight != null) {
       return await cache.inFlight!;
     }
     final future = remoteDataSource.getCommonCharges(token: token);

@@ -62,7 +62,7 @@ class _TripViewState extends State<_TripView> {
     final secondaryTextColor = AppColors.textSecondaryLight;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         elevation: 0.5,
         backgroundColor: Colors.white,
@@ -157,7 +157,7 @@ class _TripViewState extends State<_TripView> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.statusSuccessMessage!),
-                backgroundColor: const Color(0xFF10B981),
+                backgroundColor: AppColors.secondary,
                 behavior: SnackBarBehavior.floating,
               ),
             );
@@ -297,12 +297,12 @@ class _TripViewState extends State<_TripView> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF3C7),
+                color: AppColors.lightOrange,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(
                 Icons.warning_amber_rounded,
-                color: Color(0xFFD97706),
+                color: AppColors.darkOrange,
                 size: 22,
               ),
             ),
@@ -313,7 +313,7 @@ class _TripViewState extends State<_TripView> {
                 style: TextStyle(
                   fontSize: 16.5,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),
@@ -323,7 +323,7 @@ class _TripViewState extends State<_TripView> {
           'Driver crossed the local radius (${result.distanceKm.toStringAsFixed(2)} km). $detailsMsg',
           style: const TextStyle(
             fontSize: 13.5,
-            color: Color(0xFF334155),
+            color: AppColors.textSecondary,
             height: 1.4,
           ),
         ),
@@ -437,7 +437,7 @@ class _TripViewState extends State<_TripView> {
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [Color(0xFF059669), Color(0xFF10B981)],
+                          colors: [AppColors.secondary, AppColors.secondary],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -529,7 +529,7 @@ class _TripViewState extends State<_TripView> {
                             ),
                             child: const Icon(
                               Icons.check_rounded,
-                              color: Color(0xFF059669),
+                              color: AppColors.secondary,
                               size: 32,
                             ),
                           ),
@@ -576,9 +576,9 @@ class _TripViewState extends State<_TripView> {
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: AppColors.background,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: AppColors.border),
                         ),
                         child: Column(
                           children: [
@@ -639,7 +639,7 @@ class _TripViewState extends State<_TripView> {
                           );
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF10B981),
+                          backgroundColor: AppColors.secondary,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
@@ -728,8 +728,8 @@ class _TripViewState extends State<_TripView> {
             title: 'Upcoming',
             count: state.upcomingCount,
             icon: Icons.schedule_rounded,
-            color: const Color(0xFF2563EB),
-            bgColor: const Color(0xFFEFF6FF),
+            color: AppColors.info,
+            bgColor: AppColors.lightOrange,
           ),
         ),
         const SizedBox(width: 10),
@@ -738,8 +738,8 @@ class _TripViewState extends State<_TripView> {
             title: 'Completed',
             count: state.completedCount,
             icon: Icons.check_circle_rounded,
-            color: const Color(0xFF10B981),
-            bgColor: const Color(0xFFECFDF5),
+            color: AppColors.secondary,
+            bgColor: AppColors.lightGreen,
           ),
         ),
         const SizedBox(width: 10),
@@ -1204,25 +1204,25 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
     List<Color> ribbonGradientColors;
 
     if (isCompleted) {
-      statusColor = const Color(0xFF10B981);
-      statusBgColor = const Color(0xFFECFDF5);
+      statusColor = AppColors.secondary;
+      statusBgColor = AppColors.lightGreen;
       statusIcon = Icons.check_circle_rounded;
-      ribbonGradientColors = const [Color(0xFF065F46), Color(0xFF10B981)];
+      ribbonGradientColors = const [AppColors.darkGreen, AppColors.secondary];
     } else if (isCancelled) {
       statusColor = AppColors.error;
       statusBgColor = const Color(0xFFFEF2F2);
       statusIcon = Icons.cancel_rounded;
-      ribbonGradientColors = const [Color(0xFF991B1B), Color(0xFFDC2626)];
+      ribbonGradientColors = const [Color(0xFF991B1B), AppColors.error];
     } else if (isTripStarted) {
       statusColor = const Color(0xFF8B5CF6);
       statusBgColor = const Color(0xFFF5F3FF);
       statusIcon = Icons.local_taxi_rounded;
       ribbonGradientColors = const [Color(0xFF5B21B6), Color(0xFF8B5CF6)];
     } else {
-      statusColor = const Color(0xFF2563EB);
-      statusBgColor = const Color(0xFFEFF6FF);
+      statusColor = AppColors.info;
+      statusBgColor = AppColors.lightOrange;
       statusIcon = Icons.access_time_filled_rounded;
-      ribbonGradientColors = const [Color(0xFF1E3A8A), Color(0xFF2563EB)];
+      ribbonGradientColors = const [AppColors.info, AppColors.info];
     }
 
     return BlocListener<TripBloc, TripState>(
@@ -1399,7 +1399,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                                   decoration: BoxDecoration(
                                     color: trip.isDriverToDriver
                                         ? const Color(0xFFEEF2FF)
-                                        : const Color(0xFFECFDF5),
+                                        : AppColors.lightGreen,
                                     borderRadius: BorderRadius.circular(6),
                                     border: Border.all(
                                       color: trip.isDriverToDriver
@@ -1419,8 +1419,8 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
                                           color: trip.isDriverToDriver
-                                              ? const Color(0xFF4338CA)
-                                              : const Color(0xFF047857),
+                                              ? AppColors.info
+                                              : AppColors.darkGreen,
                                         ),
                                       ),
                                       const SizedBox(width: 4),
@@ -1429,7 +1429,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                                         size: 12,
                                         color: trip.isDriverToDriver
                                             ? const Color(0xFF6366F1)
-                                            : const Color(0xFF10B981),
+                                            : AppColors.secondary,
                                       ),
                                     ],
                                   ),
@@ -1490,7 +1490,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                             fontSize: 20,
                             fontWeight: FontWeight.w800,
                             color: trip.isDriverToDriver
-                                ? const Color(0xFF4338CA)
+                                ? AppColors.info
                                 : AppColors.primary,
                           ),
                         ),
@@ -1503,7 +1503,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                             fontWeight: FontWeight.w700,
                             color: trip.isDriverToDriver
                                 ? const Color(0xFF6366F1)
-                                : const Color(0xFF059669),
+                                : AppColors.secondary,
                           ),
                         ),
                       ],
@@ -1512,7 +1512,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                 ),
               ),
 
-              const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+              const Divider(height: 1, thickness: 1, color: AppColors.background),
 
               // 2. Customer or Driver Referral Info Strip
               Container(
@@ -1525,7 +1525,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                   gradient: LinearGradient(
                     colors: trip.isDriverToDriver
                         ? const [Color(0xFFF5F7FF), Color(0xFFEEF2FF)]
-                        : const [Color(0xFFF8FAFC), Color(0xFFECFDF5)],
+                        : const [AppColors.background, AppColors.lightGreen],
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                   ),
@@ -1533,7 +1533,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                   border: Border.all(
                     color: trip.isDriverToDriver
                         ? const Color(0xFFE0E7FF)
-                        : const Color(0xFFD1FAE5),
+                        : AppColors.lightGreen,
                   ),
                 ),
                 child: Row(
@@ -1545,7 +1545,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                         gradient: LinearGradient(
                           colors: trip.isDriverToDriver
                               ? const [Color(0xFF6366F1), Color(0xFF4F46E5)]
-                              : const [Color(0xFF10B981), Color(0xFF059669)],
+                              : const [AppColors.secondary, AppColors.secondary],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -1555,7 +1555,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                             color:
                                 (trip.isDriverToDriver
                                         ? const Color(0xFF4F46E5)
-                                        : const Color(0xFF10B981))
+                                        : AppColors.secondary)
                                     .withValues(alpha: 0.25),
                             blurRadius: 8,
                             offset: const Offset(0, 3),
@@ -1634,8 +1634,8 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           color: trip.isDriverToDriver
-                              ? const Color(0xFF4338CA)
-                              : const Color(0xFF047857),
+                              ? AppColors.info
+                              : AppColors.darkGreen,
                         ),
                       ),
                     ),
@@ -1655,8 +1655,8 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
                                   colors: [
-                                    Color(0xFF10B981),
-                                    Color(0xFF059669),
+                                    AppColors.secondary,
+                                    AppColors.secondary,
                                   ],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
@@ -1696,7 +1696,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFFBEB),
+                    color: AppColors.lightOrange,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: const Color(0xFFFDE68A)),
                   ),
@@ -1705,7 +1705,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                       const Icon(
                         Icons.card_giftcard_rounded,
                         size: 14,
-                        color: Color(0xFFB45309),
+                        color: AppColors.darkOrange,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -1714,7 +1714,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF92400E),
+                            color: AppColors.darkOrange,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1736,12 +1736,12 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                   decoration: BoxDecoration(
                     color: trip.isDriverToDriver
                         ? const Color(0xFFEEF2FF)
-                        : const Color(0xFFF8FAFC),
+                        : AppColors.background,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: trip.isDriverToDriver
                           ? const Color(0xFFC7D2FE)
-                          : const Color(0xFFE2E8F0),
+                          : AppColors.border,
                     ),
                   ),
                   child: Row(
@@ -1773,7 +1773,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                 ),
               ],
 
-              const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+              const Divider(height: 1, thickness: 1, color: AppColors.background),
 
               // 3. Route Timeline (Pickup -> Drop)
               Padding(
@@ -1789,7 +1789,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                           child: Icon(
                             Icons.circle,
                             size: 14,
-                            color: Color(0xFF10B981),
+                            color: AppColors.secondary,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -1852,7 +1852,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFEFF6FF),
+                                color: AppColors.lightOrange,
                                 borderRadius: BorderRadius.circular(4),
                                 border: Border.all(
                                   color: const Color(
@@ -1865,7 +1865,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                                 style: const TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF2563EB),
+                                  color: AppColors.info,
                                 ),
                               ),
                             )
@@ -1968,12 +1968,12 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                             vertical: 12,
                           ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppColors.background,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: _otpError != null
                           ? AppColors.error.withValues(alpha: 0.5)
-                          : const Color(0xFFE2E8F0),
+                          : AppColors.border,
                       width: _otpError != null ? 1.5 : 1,
                     ),
                   ),
@@ -1985,13 +1985,13 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                           Container(
                             padding: const EdgeInsets.all(5),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFEF3C7),
+                              color: AppColors.lightOrange,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: const Icon(
                               Icons.lock_outline_rounded,
                               size: 14,
-                              color: Color(0xFFD97706),
+                              color: AppColors.darkOrange,
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -2139,14 +2139,14 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                                     _isPreparingStart);
 
                             final Color activeBgColor = isTripStarted
-                                ? const Color(0xFFEF4444)
+                                ? AppColors.error
                                 : (isArrived
-                                      ? const Color(0xFF10B981)
+                                      ? AppColors.secondary
                                       : AppColors.primary);
 
                             final Color indicatorColor =
                                 (!isTripStarted && !isArrived)
-                                ? const Color(0xFF0F172A)
+                                ? AppColors.textPrimary
                                 : Colors.white;
 
                             return ElevatedButton(
@@ -2243,7 +2243,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFECFDF5),
+                            color: AppColors.lightGreen,
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
                               color: const Color(
@@ -2257,13 +2257,13 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                               Icon(
                                 Icons.check_circle_rounded,
                                 size: 16,
-                                color: Color(0xFF10B981),
+                                color: AppColors.secondary,
                               ),
                               SizedBox(width: 6),
                               Text(
                                 'Trip Completed',
                                 style: TextStyle(
-                                  color: Color(0xFF10B981),
+                                  color: AppColors.secondary,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),

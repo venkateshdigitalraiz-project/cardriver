@@ -44,7 +44,6 @@ Future<void> _requestAppPermissionsSafely() async {
     await [
       Permission.notification,
       Permission.camera,
-      Permission.storage,
     ].request();
   } catch (e) {
     debugPrint('Startup permissions note: $e');
@@ -58,7 +57,8 @@ class CarDriverApp extends StatefulWidget {
   State<CarDriverApp> createState() => _CarDriverAppState();
 }
 
-class _CarDriverAppState extends State<CarDriverApp> {
+class _CarDriverAppState extends State<CarDriverApp>
+    with WidgetsBindingObserver {
   late final AuthBloc _authBloc;
   late final NotificationBloc _notificationBloc;
   late final ThemeCubit _themeCubit;
@@ -67,7 +67,8 @@ class _CarDriverAppState extends State<CarDriverApp> {
   @override
   void initState() {
     super.initState();
-    _themeCubit = ThemeCubit(initialMode: ThemeMode.dark);
+    WidgetsBinding.instance.addObserver(this);
+    _themeCubit = ThemeCubit(initialMode: ThemeMode.light);
     _authBloc = InjectionContainer.createAuthBloc()
       ..add(const CheckAuthStatusEvent())
       ..add(const LoadIntroBannersEvent());
@@ -77,7 +78,21 @@ class _CarDriverAppState extends State<CarDriverApp> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshChargesSafely();
+    }
+  }
+
+  Future<void> _refreshChargesSafely() async {
+    try {
+      await InjectionContainer.getCommonChargesUseCase(forceRefresh: true);
+    } catch (_) {}
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _themeCubit.close();
     _authBloc.close();
     _notificationBloc.close();

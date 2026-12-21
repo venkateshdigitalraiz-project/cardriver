@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:developer';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/cache/common_charges_cache.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/services/socket_service.dart';
@@ -42,6 +43,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
   StreamSubscription<void>? _connectedSubscription;
   StreamSubscription<dynamic>? _rideNewAvailableSubscription;
+  StreamSubscription<List<CommonChargesEntity>>? _chargesChangedSubscription;
   DateTime? _lastRefreshTime;
   String? _lastPayload;
   final Set<String> _assignedRideIds = {};
@@ -90,6 +92,17 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<CreateDtoDBookingEvent>(_onCreateDtoDBooking);
     on<ClearDtoDBookingStatusEvent>(_onClearDtoDBookingStatus);
     on<LoadCommonChargesEvent>(_onLoadCommonCharges);
+    on<CommonChargesUpdatedFromCacheEvent>((event, emit) {
+      final updated = event.charges.whereType<CommonChargesEntity>().toList();
+      if (updated.isNotEmpty) {
+        emit(
+          state.copyWith(
+            commonChargesList: updated,
+            clearCommonChargesError: true,
+          ),
+        );
+      }
+    });
     on<LoadSubscriptionStatusEvent>(_onLoadSubscriptionStatus);
     on<ClearHomeErrorEvent>(
       (event, emit) => emit(state.copyWith(clearError: true)),
@@ -109,11 +122,19 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     _rideNewAvailableSubscription = socketService.onRideNewAvailable.listen((
       data,
     ) {
-      if (state.isOnline && state.hasActiveSubscription) {
+      if (state.isOnline && state.isVerified && state.hasActiveSubscription) {
         log('🚗 [HomeBloc] "ride:new_available" stream received: $data');
         _handleRideNewAvailable(data);
       }
     });
+
+    // 4b. Listen to live CommonChargesCache updates (triggered via socket)
+    _chargesChangedSubscription = CommonChargesCache.instance.onChargesChanged
+        .listen((charges) {
+          if (!isClosed && charges.isNotEmpty) {
+            add(CommonChargesUpdatedFromCacheEvent(charges));
+          }
+        });
 
     // 5. Pre-initialize audio player context for immediate foreground playback
     unawaited(_ensureAudioInitialized());
@@ -409,7 +430,12 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   /// Plays looping notification sound for a new ride until accepted/rejected or timeout.
   Future<void> _playNotificationSound({String? rideId}) async {
     try {
-      if (isClosed || !state.isOnline || !state.hasActiveSubscription) return;
+      if (isClosed ||
+          !state.isOnline ||
+          !state.isVerified ||
+          !state.hasActiveSubscription) {
+        return;
+      }
 
       final now = DateTime.now();
       // Guard against rapid duplicate playback within 1 second
@@ -432,7 +458,12 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       _lastSoundPlayedTime = now;
 
       await _ensureAudioInitialized();
-      if (isClosed || !state.isOnline || !state.hasActiveSubscription) return;
+      if (isClosed ||
+          !state.isOnline ||
+          !state.isVerified ||
+          !state.hasActiveSubscription) {
+        return;
+      }
 
       await _audioPlayer.stop();
       await _audioPlayer.setReleaseMode(ReleaseMode.loop);
@@ -591,6 +622,17 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     Emitter<HomeState> emit,
   ) async {
     if (!state.isOnline) return;
+    if (!state.isCheckingSubscription && !state.isVerified) {
+      unawaited(_stopNotificationSound());
+      emit(
+        state.copyWith(
+          isLoadingRides: false,
+          availableRides: const [],
+          clearNewRideAlert: true,
+        ),
+      );
+      return;
+    }
 
     if (!event.silent && state.availableRides.isEmpty) {
       emit(state.copyWith(isLoadingRides: true, clearError: true));
@@ -1084,6 +1126,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       final charges =
           await (getCommonChargesUseCase?.call(
                 token: event.token ?? driverToken,
+                forceRefresh: event.forceRefresh,
               ) ??
               Future.value(<CommonChargesEntity>[]));
 
@@ -1147,6 +1190,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       }
 
       bool isActive = false;
+      bool isVerified = false;
       if (getDriverProfileUseCase != null) {
         try {
           final profile = await getDriverProfileUseCase!(
@@ -1159,19 +1203,23 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           if (profile.phone.isNotEmpty) {
             _ownDriverIdentifiers.add(profile.phone);
           }
+          isVerified = profile.isVerified;
           isActive = profile.hasSubscription || profile.hasActivePass;
         } catch (e) {
           log('⚠️ [HomeBloc] Error checking active subscription: $e');
         }
       }
 
-      if (!isActive) {
+      if (!isVerified || !isActive) {
         unawaited(_stopNotificationSound());
       }
       emit(
         state.copyWith(
           isCheckingSubscription: false,
           hasActiveSubscription: isActive,
+          isVerified: isVerified,
+          availableRides: !isVerified ? const [] : null,
+          clearNewRideAlert: !isVerified,
         ),
       );
     } catch (e) {
@@ -1180,6 +1228,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         state.copyWith(
           isCheckingSubscription: false,
           hasActiveSubscription: false,
+          isVerified: false,
+          availableRides: const [],
+          clearNewRideAlert: true,
         ),
       );
     }
@@ -1190,6 +1241,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     _detachSocketListener();
     _connectedSubscription?.cancel();
     _rideNewAvailableSubscription?.cancel();
+    _chargesChangedSubscription?.cancel();
     _audioPlayer.stop();
     _audioPlayer.dispose();
     return super.close();

@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Cubit for managing live App Theme (Dark Mode vs Light Mode)
 class ThemeCubit extends Cubit<ThemeMode> {
-  ThemeCubit({ThemeMode initialMode = ThemeMode.dark}) : super(initialMode);
+  ThemeCubit({ThemeMode initialMode = ThemeMode.light}) : super(initialMode);
 
   bool get isDark => state == ThemeMode.dark;
 

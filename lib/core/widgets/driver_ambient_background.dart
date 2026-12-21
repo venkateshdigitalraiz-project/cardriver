@@ -32,13 +32,13 @@ class DriverAmbientBackground extends StatelessWidget {
               gradient: RadialGradient(
                 colors: isDark
                     ? [
-                        const Color(0xFF10B981).withValues(alpha: 0.18),
-                        const Color(0xFF10B981).withValues(alpha: 0.04),
+                        AppColors.secondary.withValues(alpha: 0.18),
+                        AppColors.secondary.withValues(alpha: 0.04),
                         Colors.transparent,
                       ]
                     : [
-                        const Color(0xFF10B981).withValues(alpha: 0.15),
-                        const Color(0xFF10B981).withValues(alpha: 0.03),
+                        AppColors.secondary.withValues(alpha: 0.15),
+                        AppColors.secondary.withValues(alpha: 0.03),
                         Colors.transparent,
                       ],
                 stops: const [0.0, 0.5, 1.0],

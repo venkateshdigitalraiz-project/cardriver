@@ -29,16 +29,9 @@ abstract class HomeRepository {
     required DtoDBookingRequestModel request,
     String? token,
   });
-  Future<DtoDBookingsPaginatedEntity> getDtoDBookings({
-    int page = 1,
-    int limit = 10,
+  Future<List<CommonChargesEntity>> getCommonCharges({
     String? token,
-    String? status,
-    String? serviceType,
-    String? tripType,
-    int? durationDays,
-    int? durationHours,
+    bool forceRefresh = false,
   });
-  Future<List<CommonChargesEntity>> getCommonCharges({String? token});
   Future<bool> updateDutyStatus({required bool isOnline, String? token});
 }

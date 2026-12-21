@@ -245,7 +245,7 @@ class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
               Container(
                 height: 2.5,
                 width: double.infinity,
-                color: const Color(0xFFF59E0B),
+                color: AppColors.warning,
               ),
 
               Padding(
@@ -329,7 +329,7 @@ class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
                                     );
                                   },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF10B981),
+                              backgroundColor: AppColors.secondary,
                               foregroundColor: Colors.white,
                               disabledBackgroundColor: const Color(
                                 0xFF10B981,
@@ -393,7 +393,7 @@ class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
       padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+          colors: [AppColors.textPrimary, AppColors.textPrimary],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -403,10 +403,10 @@ class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
           Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: const Color(0xFFF59E0B).withValues(alpha: 0.2),
+              color: AppColors.warning.withValues(alpha: 0.2),
               shape: BoxShape.circle,
               border: Border.all(
-                color: const Color(0xFFF59E0B).withValues(alpha: 0.6),
+                color: AppColors.warning.withValues(alpha: 0.6),
               ),
             ),
             child: const Icon(
@@ -469,12 +469,12 @@ class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
             margin: const EdgeInsets.only(right: 6),
             decoration: BoxDecoration(
               color: _secondsRemaining <= 10
-                  ? const Color(0xFFEF4444).withValues(alpha: 0.25)
-                  : const Color(0xFFF59E0B).withValues(alpha: 0.22),
+                  ? AppColors.error.withValues(alpha: 0.25)
+                  : AppColors.warning.withValues(alpha: 0.22),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: _secondsRemaining <= 10
-                    ? const Color(0xFFEF4444)
+                    ? AppColors.error
                     : const Color(0xFFFBBF24),
               ),
             ),
@@ -492,10 +492,10 @@ class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFFF59E0B).withValues(alpha: 0.18),
+              color: AppColors.warning.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: const Color(0xFFF59E0B).withValues(alpha: 0.5),
+                color: AppColors.warning.withValues(alpha: 0.5),
               ),
             ),
             child: const Row(
@@ -543,7 +543,7 @@ class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
         children: [
           CircleAvatar(
             radius: 16,
-            backgroundColor: const Color(0xFF0F172A),
+            backgroundColor: AppColors.textPrimary,
             child: Text(
               initial,
               style: const TextStyle(
@@ -563,7 +563,7 @@ class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
-                    color: Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -573,7 +573,7 @@ class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
                     ride.riderPhone,
                     style: const TextStyle(
                       fontSize: 11,
-                      color: Color(0xFF475569),
+                      color: AppColors.textSecondary,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -596,7 +596,7 @@ class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
                 style: const TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF15803D),
+                  color: AppColors.secondary,
                 ),
               ),
             ],
@@ -610,9 +610,9 @@ class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: AppColors.background,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
@@ -624,7 +624,7 @@ class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
                 child: Icon(
                   Icons.circle,
                   size: 9,
-                  color: Color(0xFF10B981),
+                  color: AppColors.secondary,
                 ),
               ),
               const SizedBox(width: 8),
@@ -636,7 +636,7 @@ class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF1E293B),
+                    color: AppColors.textPrimary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -653,7 +653,7 @@ class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
                 child: Icon(
                   Icons.location_on_rounded,
                   size: 12,
-                  color: Color(0xFFEF4444),
+                  color: AppColors.error,
                 ),
               ),
               const SizedBox(width: 6),
@@ -665,7 +665,7 @@ class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF1E293B),
+                    color: AppColors.textPrimary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -698,20 +698,20 @@ class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: AppColors.background,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: const Color(0xFF475569)),
+          Icon(icon, size: 12, color: AppColors.textSecondary),
           const SizedBox(width: 4),
           Text(
             label,
             style: const TextStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF334155),
+              color: AppColors.textSecondary,
             ),
           ),
         ],

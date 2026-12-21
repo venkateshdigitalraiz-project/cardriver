@@ -130,25 +130,3 @@ class DtoDBookingEntity extends Equatable {
       ];
 }
 
-/// Paginated list entity for D-to-D bookings
-class DtoDBookingsPaginatedEntity extends Equatable {
-  final List<DtoDBookingEntity> bookings;
-  final int total;
-  final int page;
-  final int limit;
-  final int totalPages;
-  final bool hasMore;
-
-  const DtoDBookingsPaginatedEntity({
-    this.bookings = const [],
-    this.total = 0,
-    this.page = 1,
-    this.limit = 10,
-    this.totalPages = 1,
-    this.hasMore = false,
-  });
-
-  @override
-  List<Object?> get props => [bookings, total, page, limit, totalPages, hasMore];
-}
-

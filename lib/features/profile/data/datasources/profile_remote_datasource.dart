@@ -43,7 +43,6 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       'Accept': 'application/json',
       'Content-Type': 'application/json',
       'Authorization': 'Bearer $cleanToken',
-      'Cookie': 'driver_token=$cleanToken',
     };
 
     final response = await _client
@@ -160,7 +159,6 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       'Accept': 'application/json',
       'Content-Type': 'application/json',
       'Authorization': 'Bearer $cleanToken',
-      'Cookie': 'driver_token=$cleanToken',
     };
 
     final response = await _client

@@ -44,7 +44,6 @@ class RatingRemoteDataSourceImpl implements RatingRemoteDataSource {
         uri,
         headers: {
           'Authorization': 'Bearer $effectiveToken',
-          'Cookie': 'driver_token=$effectiveToken',
           'Content-Type': 'application/json',
         },
         body: jsonEncode(model.toJson()),
@@ -72,7 +71,6 @@ class RatingRemoteDataSourceImpl implements RatingRemoteDataSource {
           fallbackUri,
           headers: {
             'Authorization': 'Bearer $effectiveToken',
-            'Cookie': 'driver_token=$effectiveToken',
             'Content-Type': 'application/json',
           },
           body: jsonEncode(model.toJson()),

@@ -30,16 +30,6 @@ abstract class AvailableRidesRemoteDataSource {
     required DtoDBookingRequestModel request,
     String? token,
   });
-  Future<DtoDBookingsPaginatedEntity> getDtoDBookings({
-    int page = 1,
-    int limit = 10,
-    String? token,
-    String? status,
-    String? serviceType,
-    String? tripType,
-    int? durationDays,
-    int? durationHours,
-  });
 }
 
 class AvailableRidesRemoteDataSourceImpl implements AvailableRidesRemoteDataSource {
@@ -242,7 +232,6 @@ class AvailableRidesRemoteDataSourceImpl implements AvailableRidesRemoteDataSour
       uri,
       headers: {
         'Authorization': 'Bearer $cleanToken',
-        'Cookie': 'driver_token=$cleanToken',
         'Content-Type': 'application/json',
         'Accept': 'application/json',
       },
@@ -335,105 +324,6 @@ class AvailableRidesRemoteDataSourceImpl implements AvailableRidesRemoteDataSour
       }
     } catch (e) {
       log('❌ [AvailableRidesRemoteDataSource] Error in D-to-D Booking: $e');
-      rethrow;
-    }
-  }
-
-  @override
-  Future<DtoDBookingsPaginatedEntity> getDtoDBookings({
-    int page = 1,
-    int limit = 10,
-    String? token,
-    String? status,
-    String? serviceType,
-    String? tripType,
-    int? durationDays,
-    int? durationHours,
-  }) async {
-    final cleanToken = await _resolveCleanToken(token);
-
-    final queryParams = <String, String>{
-      'page': page.toString(),
-      'limit': limit.toString(),
-    };
-
-    if (status != null && status.trim().isNotEmpty && status.trim().toLowerCase() != 'all') {
-      queryParams['status'] = status.trim().toLowerCase();
-    }
-    if (serviceType != null && serviceType.trim().isNotEmpty && serviceType.trim().toLowerCase() != 'all') {
-      queryParams['serviceType'] = serviceType.trim().toLowerCase();
-    }
-    if (tripType != null && tripType.trim().isNotEmpty && tripType.trim().toLowerCase() != 'all') {
-      queryParams['tripType'] = tripType.trim().toLowerCase();
-    }
-    if (durationDays != null && durationDays > 0) {
-      queryParams['durationDays'] = durationDays.toString();
-    }
-    if (durationHours != null && durationHours > 0) {
-      queryParams['durationHours'] = durationHours.toString();
-    }
-
-    final uri = Uri.parse(ApiEndpoints.driverDtoDBookings).replace(queryParameters: queryParams);
-
-    log('================================================================');
-    log('🚀 [AvailableRidesRemoteDataSource] GET D-to-D Bookings API');
-    log('🌐 URL: $uri');
-    log('🔑 Authorization: Bearer ${cleanToken.length > 20 ? "${cleanToken.substring(0, 15)}..." : cleanToken}');
-    log('📋 Query Parameters: $queryParams');
-    log('================================================================');
-
-    try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Authorization': 'Bearer $cleanToken',
-          'Content-Type': 'application/json',
-        },
-      ).timeout(
-        const Duration(seconds: 15),
-        onTimeout: () {
-          log('⏱️ [AvailableRidesRemoteDataSource] Request timed out after 15 seconds');
-          throw Exception('Connection timed out while fetching bookings.');
-        },
-      );
-
-      log('================================================================');
-      log('📥 [AvailableRidesRemoteDataSource] D-to-D Bookings Status: ${response.statusCode}');
-      log('📄 Body: ${response.body}');
-      log('================================================================');
-
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        final dynamic decoded = jsonDecode(response.body);
-        if (decoded is Map) {
-          return DtoDBookingsPaginatedModel.fromJson(
-            Map<String, dynamic>.from(decoded),
-            requestedPage: page,
-            requestedLimit: limit,
-          );
-        }
-        if (decoded is List) {
-          return DtoDBookingsPaginatedModel.fromJson(
-            {'data': decoded},
-            requestedPage: page,
-            requestedLimit: limit,
-          );
-        }
-        return DtoDBookingsPaginatedModel(page: page, limit: limit);
-      } else {
-        String errorMessage =
-            'Failed to fetch D-to-D bookings. Status: ${response.statusCode}';
-        try {
-          final decoded = jsonDecode(response.body);
-          if (decoded is Map &&
-              (decoded['message'] != null || decoded['error'] != null)) {
-            errorMessage =
-                (decoded['message'] ?? decoded['error']).toString();
-          }
-        } catch (_) {}
-        throw Exception(errorMessage);
-      }
-    } catch (e) {
-      log('❌ [AvailableRidesRemoteDataSource] Error fetching D-to-D Bookings: $e');
       rethrow;
     }
   }

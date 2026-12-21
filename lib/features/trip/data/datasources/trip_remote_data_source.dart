@@ -220,7 +220,6 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
       if (selfiePath != null && selfiePath.isNotEmpty) {
         final multipartRequest = http.MultipartRequest('POST', uri)
           ..headers['Authorization'] = 'Bearer $effectiveToken'
-          ..headers['Cookie'] = 'driver_token=$effectiveToken'
           ..headers['Accept'] = 'application/json'
           ..fields['bookingId'] = bookingId
           ..fields['action'] = action;
@@ -263,7 +262,6 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
           uri,
           headers: {
             'Authorization': 'Bearer $effectiveToken',
-            'Cookie': 'driver_token=$effectiveToken',
             'Content-Type': 'application/json',
           },
           body: jsonEncode(requestBody),
@@ -324,7 +322,6 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
             uri,
             headers: {
               'Authorization': 'Bearer $effectiveToken',
-              'Cookie': 'driver_token=$effectiveToken',
               'Content-Type': 'application/json',
             },
             body: jsonEncode(requestBody),
@@ -371,7 +368,6 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
           uri,
           headers: {
             'Authorization': 'Bearer $effectiveToken',
-            'Cookie': 'driver_token=$effectiveToken',
             'Content-Type': 'application/json',
             'Accept': 'application/json',
           },

@@ -32,12 +32,9 @@ import 'features/home/domain/usecases/accept_ride_usecase.dart';
 import 'features/home/domain/usecases/create_d_to_d_booking_usecase.dart';
 import 'features/home/domain/usecases/get_available_rides_usecase.dart';
 import 'features/home/domain/usecases/get_common_charges_usecase.dart';
-import 'features/home/domain/usecases/get_d_to_d_bookings_usecase.dart';
 import 'features/home/domain/usecases/cancel_expired_booking_usecase.dart';
 import 'features/home/domain/usecases/reject_ride_usecase.dart';
 import 'features/home/domain/usecases/update_duty_status_usecase.dart';
-import 'features/home/presentation/bloc/d_to_d_bookings/d_to_d_bookings_bloc.dart';
-import 'features/home/presentation/bloc/d_to_d_bookings/d_to_d_bookings_event.dart';
 import 'features/home/presentation/bloc/home_bloc.dart';
 import 'features/trip/data/datasources/trip_remote_data_source.dart';
 import 'features/trip/data/repositories/trip_repository_impl.dart';
@@ -132,7 +129,6 @@ class InjectionContainer {
   static late final RejectRideUseCase rejectRideUseCase;
   static late final CancelExpiredBookingUseCase cancelExpiredBookingUseCase;
   static late final CreateDtoDBookingUseCase createDtoDBookingUseCase;
-  static late final GetDtoDBookingsUseCase getDtoDBookingsUseCase;
   static late final GetCommonChargesUseCase getCommonChargesUseCase;
   static late final UpdateDutyStatusUseCase updateDutyStatusUseCase;
 
@@ -258,7 +254,6 @@ class InjectionContainer {
     rejectRideUseCase = RejectRideUseCase(homeRepository);
     cancelExpiredBookingUseCase = CancelExpiredBookingUseCase(homeRepository);
     createDtoDBookingUseCase = CreateDtoDBookingUseCase(homeRepository);
-    getDtoDBookingsUseCase = GetDtoDBookingsUseCase(homeRepository);
     getCommonChargesUseCase = GetCommonChargesUseCase(homeRepository);
     updateDutyStatusUseCase = UpdateDutyStatusUseCase(homeRepository);
 
@@ -404,15 +399,6 @@ class InjectionContainer {
       getSubscriptionPlansUseCase: getSubscriptionPlansUseCase,
       getDriverProfileUseCase: getDriverProfileUseCase,
     );
-  }
-
-  static DtoDBookingsBloc createDtoDBookingsBloc({String? driverToken}) {
-    final bloc = DtoDBookingsBloc(
-      getDtoDBookingsUseCase: getDtoDBookingsUseCase,
-      driverToken: driverToken,
-    );
-    bloc.add(LoadDtoDBookingsEvent(token: driverToken));
-    return bloc;
   }
 
   static TripBloc createTripBloc({String? driverToken}) {

@@ -30,7 +30,6 @@ class ReferralRemoteDataSourceImpl implements ReferralRemoteDataSource {
     final effectiveToken = await _resolveCleanToken(token);
     final authHeaders = {
       'Authorization': 'Bearer $effectiveToken',
-      'Cookie': 'driver_token=$effectiveToken',
       'Accept': 'application/json',
     };
 

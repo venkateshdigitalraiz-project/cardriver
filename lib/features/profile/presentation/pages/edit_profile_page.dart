@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
-// import '../../../../core/style/app_colors.dart';
+import '../../../../core/style/app_colors.dart';
 import '../../../../injection_container.dart';
 import '../bloc/edit_profile_bloc.dart';
 import '../bloc/edit_profile_event.dart';
@@ -111,11 +111,11 @@ class _EditProfileViewState extends State<_EditProfileView> {
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.white,
-        iconTheme: const IconThemeData(color: Color(0xFF1E3A8A)), // Dark blue
+        iconTheme: const IconThemeData(color: AppColors.info), // Dark blue
         title: const Text(
           'Edit Profile',
           style: TextStyle(
-            color: Color(0xFF1E3A8A),
+            color: AppColors.info,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -135,7 +135,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                           ? null
                           : () => _onSavePressed(formState),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0066FF),
+                        backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -176,7 +176,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text('Profile updated successfully'),
-                  backgroundColor: Color(0xFF10B981),
+                  backgroundColor: AppColors.secondary,
                   behavior: SnackBarBehavior.floating,
                 ),
               );
@@ -199,7 +199,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
 
           if (formState.isLoading) {
             return const Center(
-              child: CircularProgressIndicator(color: Color(0xFF0066FF)),
+              child: CircularProgressIndicator(color: AppColors.primary),
             );
           }
 
@@ -315,14 +315,14 @@ class _EditProfileViewState extends State<_EditProfileView> {
   Widget _buildSectionHeader(IconData icon, String title) {
     return Row(
       children: [
-        Icon(icon, color: const Color(0xFF1E3A8A), size: 24),
+        Icon(icon, color: AppColors.info, size: 24),
         const SizedBox(width: 12),
         Text(
           title,
           style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF1E3A8A),
+            color: AppColors.info,
           ),
         ),
       ],
@@ -359,7 +359,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF0066FF)),
+          borderSide: const BorderSide(color: AppColors.primary),
         ),
         filled: true,
         fillColor: Colors.white,
@@ -409,7 +409,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF0066FF)),
+          borderSide: const BorderSide(color: AppColors.primary),
         ),
         filled: true,
         fillColor: Colors.white,
@@ -461,7 +461,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                       ListTile(
                         leading: const Icon(
                           Icons.photo_library,
-                          color: Color(0xFF0066FF),
+                          color: AppColors.primary,
                         ),
                         title: const Text('Photo Gallery'),
                         onTap: () {
@@ -477,7 +477,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                       ListTile(
                         leading: const Icon(
                           Icons.camera_alt,
-                          color: Color(0xFF0066FF),
+                          color: AppColors.primary,
                         ),
                         title: const Text('Camera'),
                         onTap: () {
@@ -652,7 +652,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                           ListTile(
                             leading: const Icon(
                               Icons.photo_library,
-                              color: Color(0xFF0066FF),
+                              color: AppColors.primary,
                             ),
                             title: const Text('Photo Gallery'),
                             onTap: () {
@@ -668,7 +668,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
                           ListTile(
                             leading: const Icon(
                               Icons.camera_alt,
-                              color: Color(0xFF0066FF),
+                              color: AppColors.primary,
                             ),
                             title: const Text('Camera'),
                             onTap: () {
@@ -690,7 +690,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
               child: Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0066FF),
+                  color: AppColors.primary,
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 2),
                 ),
@@ -711,7 +711,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
               const Text(
                 'Change Photo',
                 style: TextStyle(
-                  color: Color(0xFF0066FF),
+                  color: AppColors.primary,
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
                 ),

@@ -5,19 +5,20 @@ import '../style/app_spacing.dart';
 import '../style/app_typography.dart';
 import '../style/app_button_styles.dart';
 
-/// Dark Theme specification for Car Driver app
+/// Unified DRIVONIX Theme specification for Car Driver app
 ThemeData createDarkTheme() {
   return ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
     scaffoldBackgroundColor: AppColors.darkBackground,
+    primaryColor: AppColors.primary,
     colorScheme: const ColorScheme.dark(
       primary: AppColors.primary,
-      onPrimary: AppColors.black,
-      primaryContainer: AppColors.primaryDark,
+      onPrimary: AppColors.white,
+      primaryContainer: AppColors.darkOrange,
       onPrimaryContainer: AppColors.white,
       secondary: AppColors.secondary,
-      onSecondary: AppColors.black,
+      onSecondary: AppColors.white,
       surface: AppColors.darkSurface,
       onSurface: AppColors.textPrimaryDark,
       error: AppColors.error,

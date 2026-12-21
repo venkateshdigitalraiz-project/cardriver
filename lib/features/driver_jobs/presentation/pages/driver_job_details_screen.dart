@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/style/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -77,7 +78,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                   ),
                 ],
               ),
-              backgroundColor: const Color(0xFF059669),
+              backgroundColor: AppColors.secondary,
               behavior: SnackBarBehavior.floating,
               duration: const Duration(seconds: 4),
             ),
@@ -86,7 +87,7 @@ class _DriverJobDetailsView extends StatelessWidget {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(state.errorMessage!),
-              backgroundColor: const Color(0xFFDC2626),
+              backgroundColor: AppColors.error,
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -94,14 +95,14 @@ class _DriverJobDetailsView extends StatelessWidget {
       },
       builder: (context, state) {
         return Scaffold(
-          backgroundColor: const Color(0xFFF8FAFC),
+          backgroundColor: AppColors.background,
           appBar: AppBar(
             backgroundColor: Colors.white,
             elevation: 0,
             leading: IconButton(
               icon: const Icon(
                 Icons.arrow_back_ios_new_rounded,
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 size: 20,
               ),
               onPressed: () => context.pop(),
@@ -110,7 +111,7 @@ class _DriverJobDetailsView extends StatelessWidget {
               'Job Details',
               style: GoogleFonts.inter(
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 fontSize: 18,
               ),
             ),
@@ -119,7 +120,7 @@ class _DriverJobDetailsView extends StatelessWidget {
               IconButton(
                 icon: const Icon(
                   Icons.refresh_rounded,
-                  color: Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                 ),
                 tooltip: 'Refresh',
                 onPressed: () {
@@ -135,7 +136,7 @@ class _DriverJobDetailsView extends StatelessWidget {
             ],
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(1),
-              child: Container(color: const Color(0xFFE2E8F0), height: 1),
+              child: Container(color: AppColors.border, height: 1),
             ),
           ),
           body: _buildBody(context, state),
@@ -152,7 +153,7 @@ class _DriverJobDetailsView extends StatelessWidget {
       return const Center(
         child: CircularProgressIndicator(
           strokeWidth: 2.5,
-          color: Color(0xFF0066FF),
+          color: AppColors.primary,
         ),
       );
     }
@@ -174,7 +175,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                 'Failed to Load Job Details',
                 style: GoogleFonts.inter(
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                   fontSize: 17,
                 ),
               ),
@@ -184,7 +185,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                     'Please check your internet connection and try again.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.inter(
-                  color: const Color(0xFF64748B),
+                  color: AppColors.hint,
                   fontSize: 13,
                 ),
               ),
@@ -199,7 +200,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                       );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0066FF),
+                  backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -216,7 +217,7 @@ class _DriverJobDetailsView extends StatelessWidget {
     final job = state.job!;
 
     return RefreshIndicator(
-      color: const Color(0xFF0066FF),
+      color: AppColors.primary,
       onRefresh: () async {
         context.read<DriverJobDetailsBloc>().add(
               LoadDriverJobDetailsEvent(
@@ -239,7 +240,7 @@ class _DriverJobDetailsView extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppColors.border),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -250,7 +251,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 9, vertical: 4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: AppColors.background,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -258,7 +259,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                           style: GoogleFonts.jetBrainsMono(
                             fontWeight: FontWeight.w700,
                             fontSize: 12,
-                            color: const Color(0xFF334155),
+                            color: AppColors.textSecondary,
                           ),
                         ),
                       ),
@@ -267,7 +268,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                         icon: const Icon(
                           Icons.copy_rounded,
                           size: 15,
-                          color: Color(0xFF64748B),
+                          color: AppColors.hint,
                         ),
                         tooltip: 'Copy Job ID',
                         padding: EdgeInsets.zero,
@@ -289,7 +290,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFECFDF5),
+                      color: AppColors.lightGreen,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: const Color(0xFFA7F3D0)),
                     ),
@@ -300,7 +301,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                           width: 7,
                           height: 7,
                           decoration: const BoxDecoration(
-                            color: Color(0xFF059669),
+                            color: AppColors.secondary,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -310,7 +311,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                           style: GoogleFonts.inter(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: const Color(0xFF059669),
+                            color: AppColors.secondary,
                             letterSpacing: 0.4,
                           ),
                         ),
@@ -329,7 +330,7 @@ class _DriverJobDetailsView extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppColors.border),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.02),
@@ -346,7 +347,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                     style: GoogleFonts.inter(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF0F172A),
+                      color: AppColors.textPrimary,
                       height: 1.3,
                     ),
                   ),
@@ -369,7 +370,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                               style: GoogleFonts.inter(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
-                                color: const Color(0xFF15803D),
+                                color: AppColors.secondary,
                                 letterSpacing: 0.5,
                               ),
                             ),
@@ -379,7 +380,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                               style: GoogleFonts.inter(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w900,
-                                color: const Color(0xFF166534),
+                                color: AppColors.darkGreen,
                               ),
                             ),
                           ],
@@ -388,7 +389,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
+                            color: AppColors.lightOrange,
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: const Color(0xFFBFDBFE)),
                           ),
@@ -397,7 +398,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                             style: GoogleFonts.inter(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFF1D4ED8),
+                              color: AppColors.info,
                             ),
                           ),
                         ),
@@ -410,7 +411,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                       const Icon(
                         Icons.calendar_month_rounded,
                         size: 16,
-                        color: Color(0xFF64748B),
+                        color: AppColors.hint,
                       ),
                       const SizedBox(width: 8),
                       Text(
@@ -418,7 +419,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                         style: GoogleFonts.inter(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: const Color(0xFF64748B),
+                          color: AppColors.hint,
                         ),
                       ),
                       Text(
@@ -426,7 +427,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                         style: GoogleFonts.inter(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                         ),
                       ),
                     ],
@@ -438,7 +439,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                         const Icon(
                           Icons.schedule_rounded,
                           size: 16,
-                          color: Color(0xFF64748B),
+                          color: AppColors.hint,
                         ),
                         const SizedBox(width: 8),
                         Text(
@@ -446,7 +447,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                           style: GoogleFonts.inter(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
-                            color: const Color(0xFF64748B),
+                            color: AppColors.hint,
                           ),
                         ),
                         Text(
@@ -454,7 +455,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                           style: GoogleFonts.inter(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF1E3A8A),
+                            color: AppColors.info,
                           ),
                         ),
                       ],
@@ -472,7 +473,7 @@ class _DriverJobDetailsView extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppColors.border),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -482,7 +483,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                       const Icon(
                         Icons.location_on_rounded,
                         size: 18,
-                        color: Color(0xFF0066FF),
+                        color: AppColors.primary,
                       ),
                       const SizedBox(width: 8),
                       Text(
@@ -490,7 +491,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                         style: GoogleFonts.inter(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                         ),
                       ),
                     ],
@@ -503,7 +504,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                     style: GoogleFonts.inter(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w500,
-                      color: const Color(0xFF334155),
+                      color: AppColors.textSecondary,
                       height: 1.4,
                     ),
                   ),
@@ -520,7 +521,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -530,7 +531,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                         const Icon(
                           Icons.description_rounded,
                           size: 18,
-                          color: Color(0xFF0066FF),
+                          color: AppColors.primary,
                         ),
                         const SizedBox(width: 8),
                         Text(
@@ -538,7 +539,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                           style: GoogleFonts.inter(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
-                            color: const Color(0xFF0F172A),
+                            color: AppColors.textPrimary,
                           ),
                         ),
                       ],
@@ -548,7 +549,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                       job.description,
                       style: GoogleFonts.inter(
                         fontSize: 13.5,
-                        color: const Color(0xFF475569),
+                        color: AppColors.textSecondary,
                         height: 1.5,
                         fontWeight: FontWeight.w400,
                       ),
@@ -566,7 +567,7 @@ class _DriverJobDetailsView extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppColors.border),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -576,7 +577,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                       const Icon(
                         Icons.verified_rounded,
                         size: 18,
-                        color: Color(0xFF10B981),
+                        color: AppColors.secondary,
                       ),
                       const SizedBox(width: 8),
                       Text(
@@ -584,7 +585,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                         style: GoogleFonts.inter(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                         ),
                       ),
                     ],
@@ -592,11 +593,11 @@ class _DriverJobDetailsView extends StatelessWidget {
                   const SizedBox(height: 12),
                   if (job.customerName != null && job.customerName!.isNotEmpty) ...[
                     _buildDetailRow('Posted By', job.customerName!),
-                    const Divider(height: 16, color: Color(0xFFF1F5F9)),
+                    const Divider(height: 16, color: AppColors.background),
                   ],
                   _buildDetailRow('Listing Status', 'Active & Verified', isBadge: true),
                   if (job.formattedCreatedAt.isNotEmpty) ...[
-                    const Divider(height: 16, color: Color(0xFFF1F5F9)),
+                    const Divider(height: 16, color: AppColors.background),
                     _buildDetailRow('Posted On', job.formattedCreatedAt),
                   ],
                 ],
@@ -620,7 +621,7 @@ class _DriverJobDetailsView extends StatelessWidget {
           label,
           style: GoogleFonts.inter(
             fontSize: 13,
-            color: const Color(0xFF64748B),
+            color: AppColors.hint,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -628,7 +629,7 @@ class _DriverJobDetailsView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: const Color(0xFFECFDF5),
+              color: AppColors.lightGreen,
               borderRadius: BorderRadius.circular(6),
               border: Border.all(color: const Color(0xFFA7F3D0)),
             ),
@@ -637,7 +638,7 @@ class _DriverJobDetailsView extends StatelessWidget {
               style: GoogleFonts.inter(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF047857),
+                color: AppColors.darkGreen,
               ),
             ),
           )
@@ -647,7 +648,7 @@ class _DriverJobDetailsView extends StatelessWidget {
             style: GoogleFonts.inter(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: const Color(0xFF1E293B),
+              color: AppColors.textPrimary,
             ),
           ),
       ],
@@ -665,7 +666,7 @@ class _DriverJobDetailsView extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
       decoration: BoxDecoration(
         color: Colors.white,
-        border: const Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+        border: const Border(top: BorderSide(color: AppColors.border)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -710,8 +711,8 @@ class _DriverJobDetailsView extends StatelessWidget {
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: isApplied
-                  ? const Color(0xFF059669)
-                  : const Color(0xFF0066FF),
+                  ? AppColors.secondary
+                  : AppColors.primary,
               foregroundColor: Colors.white,
               elevation: 0,
               shape: RoundedRectangleBorder(
@@ -738,12 +739,12 @@ class _DriverJobDetailsView extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: AppColors.lightOrange,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
                   Icons.work_rounded,
-                  color: Color(0xFF0066FF),
+                  color: AppColors.primary,
                   size: 22,
                 ),
               ),
@@ -754,7 +755,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                   style: GoogleFonts.inter(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ),
@@ -777,9 +778,9 @@ class _DriverJobDetailsView extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: AppColors.background,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Row(
                   children: [
@@ -788,7 +789,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                       style: GoogleFonts.jetBrainsMono(
                         fontWeight: FontWeight.w700,
                         fontSize: 12,
-                        color: const Color(0xFF0066FF),
+                        color: AppColors.primary,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -798,7 +799,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                         style: GoogleFonts.inter(
                           fontWeight: FontWeight.w600,
                           fontSize: 12.5,
-                          color: const Color(0xFF334155),
+                          color: AppColors.textSecondary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -812,7 +813,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                 'Your verified driver profile will be shared with the employer.',
                 style: GoogleFonts.inter(
                   fontSize: 11.5,
-                  color: const Color(0xFF94A3B8),
+                  color: AppColors.hint,
                 ),
               ),
             ],
@@ -822,7 +823,7 @@ class _DriverJobDetailsView extends StatelessWidget {
             TextButton(
               onPressed: () => Navigator.of(dialogCtx).pop(),
               style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFF64748B),
+                foregroundColor: AppColors.hint,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               ),
@@ -839,7 +840,7 @@ class _DriverJobDetailsView extends StatelessWidget {
                     );
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0066FF),
+                backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 padding:

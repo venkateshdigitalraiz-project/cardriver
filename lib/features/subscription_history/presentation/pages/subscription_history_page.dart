@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/style/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -31,14 +32,14 @@ class _SubscriptionHistoryScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             size: 18,
           ),
           onPressed: () => context.safePop(),
@@ -49,7 +50,7 @@ class _SubscriptionHistoryScaffold extends StatelessWidget {
             Text(
               'Subscription History',
               style: TextStyle(
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 fontWeight: FontWeight.bold,
                 fontSize: 18,
               ),
@@ -57,7 +58,7 @@ class _SubscriptionHistoryScaffold extends StatelessWidget {
             Text(
               'Passes, Receipts & Duty Logs',
               style: TextStyle(
-                color: Color(0xFF64748B),
+                color: AppColors.hint,
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
               ),
@@ -137,7 +138,7 @@ class _SubscriptionHistoryScaffold extends StatelessWidget {
                               ? 'All Pass Purchases'
                               : '${state.currentFilter} Passes',
                           style: const TextStyle(
-                            color: Color(0xFF0F172A),
+                            color: AppColors.textPrimary,
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
@@ -222,10 +223,10 @@ class _SubscriptionHistoryScaffold extends StatelessWidget {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.2),
+                    color: AppColors.secondary.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: const Color(0xFF10B981),
+                      color: AppColors.secondary,
                       width: 1,
                     ),
                   ),
@@ -294,7 +295,7 @@ class _SubscriptionHistoryScaffold extends StatelessWidget {
                 Text(
                   sub.formattedAmount,
                   style: const TextStyle(
-                    color: Color(0xFFFCD34D),
+                    color: AppColors.premiumGold,
                     fontSize: 22,
                     fontWeight: FontWeight.w900,
                   ),
@@ -423,7 +424,7 @@ class _SubscriptionHistoryScaffold extends StatelessWidget {
             ),
             child: const Icon(
               Icons.workspace_premium_outlined,
-              color: Color(0xFFD97706),
+              color: AppColors.darkOrange,
               size: 28,
             ),
           ),
@@ -437,7 +438,7 @@ class _SubscriptionHistoryScaffold extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -477,7 +478,7 @@ class _SubscriptionHistoryScaffold extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: const Color(0xFFFCD34D), size: 12),
+            Icon(icon, color: AppColors.premiumGold, size: 12),
             const SizedBox(width: 4),
             Text(
               value,
@@ -542,7 +543,7 @@ class _SubscriptionHistoryScaffold extends StatelessWidget {
                 child: Text(
                   f,
                   style: TextStyle(
-                    color: isSelected ? Colors.white : const Color(0xFF334155),
+                    color: isSelected ? Colors.white : AppColors.textSecondary,
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
                     fontSize: 12,
                   ),
@@ -577,7 +578,7 @@ class _SubscriptionHistoryScaffold extends StatelessWidget {
             style: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF0F172A),
+              color: AppColors.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
@@ -628,12 +629,12 @@ class _SubscriptionHistoryScaffold extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: const BoxDecoration(
-                        color: Color(0xFFEFF6FF),
+                        color: AppColors.lightOrange,
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
                         Icons.receipt_long_rounded,
-                        color: Color(0xFF1D4ED8),
+                        color: AppColors.info,
                         size: 24,
                       ),
                     ),
@@ -647,7 +648,7 @@ class _SubscriptionHistoryScaffold extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF0F172A),
+                              color: AppColors.textPrimary,
                             ),
                           ),
                           Text(
@@ -667,7 +668,7 @@ class _SubscriptionHistoryScaffold extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppColors.background,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: Colors.grey.shade200),
                   ),
@@ -746,7 +747,7 @@ class _SubscriptionHistoryScaffold extends StatelessWidget {
           style: TextStyle(
             fontSize: isTotal ? 14 : 12,
             fontWeight: isTotal ? FontWeight.bold : FontWeight.w500,
-            color: isTotal ? const Color(0xFF0F172A) : Colors.grey.shade600,
+            color: isTotal ? AppColors.textPrimary : Colors.grey.shade600,
           ),
         ),
         Text(
@@ -754,7 +755,7 @@ class _SubscriptionHistoryScaffold extends StatelessWidget {
           style: TextStyle(
             fontSize: isTotal ? 16 : 12,
             fontWeight: FontWeight.bold,
-            color: isTotal ? const Color(0xFF021B45) : const Color(0xFF0F172A),
+            color: isTotal ? const Color(0xFF021B45) : AppColors.textPrimary,
           ),
         ),
       ],
@@ -779,14 +780,14 @@ class _SubscriptionRecordCard extends StatelessWidget {
     Color statusBgColor;
 
     if (subscription.isActive) {
-      statusColor = const Color(0xFF10B981);
-      statusBgColor = const Color(0xFFD1FAE5);
+      statusColor = AppColors.secondary;
+      statusBgColor = AppColors.lightGreen;
     } else if (subscription.isCancelled) {
-      statusColor = const Color(0xFFEF4444);
+      statusColor = AppColors.error;
       statusBgColor = const Color(0xFFFEE2E2);
     } else {
-      statusColor = const Color(0xFF64748B);
-      statusBgColor = const Color(0xFFF1F5F9);
+      statusColor = AppColors.hint;
+      statusBgColor = AppColors.background;
     }
 
     return InkWell(
@@ -817,8 +818,8 @@ class _SubscriptionRecordCard extends StatelessWidget {
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: subscription.isActive
-                        ? const Color(0xFFFEF3C7)
-                        : const Color(0xFFF1F5F9),
+                        ? AppColors.lightOrange
+                        : AppColors.background,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -826,8 +827,8 @@ class _SubscriptionRecordCard extends StatelessWidget {
                         ? Icons.workspace_premium_rounded
                         : Icons.history_rounded,
                     color: subscription.isActive
-                        ? const Color(0xFFB45309)
-                        : const Color(0xFF64748B),
+                        ? AppColors.darkOrange
+                        : AppColors.hint,
                     size: 20,
                   ),
                 ),
@@ -841,7 +842,7 @@ class _SubscriptionRecordCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -865,7 +866,7 @@ class _SubscriptionRecordCard extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w900,
-                        color: Color(0xFF0F172A),
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -942,7 +943,7 @@ class _SubscriptionRecordCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 11,
                     fontFamily: 'monospace',
-                    color: Color(0xFF64748B),
+                    color: AppColors.hint,
                   ),
                 ),
                 const Spacer(),
@@ -1051,7 +1052,7 @@ class _HistoryErrorView extends StatelessWidget {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 8),

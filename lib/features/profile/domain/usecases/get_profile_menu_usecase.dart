@@ -39,11 +39,11 @@ class GetProfileMenuUseCase {
         subtitle: 'Balance: ₹1,250 • Payouts & Settlement',
         icon: Icons.account_balance_wallet_rounded,
       ),
-      ProfileMenuItem(
-        title: 'Notifications',
-        subtitle: 'Alert, Updates and Message',
-        icon: Icons.notifications_none,
-      ),
+      // ProfileMenuItem(
+      //   title: 'Notifications',
+      //   subtitle: 'Alert, Updates and Message',
+      //   icon: Icons.notifications_none,
+      // ),
 
       // ProfileMenuItem(
       //   title: 'Rewards',

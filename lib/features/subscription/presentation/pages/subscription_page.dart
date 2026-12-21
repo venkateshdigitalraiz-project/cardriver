@@ -98,14 +98,14 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             size: 18,
           ),
           onPressed: () => context.safePop(),
@@ -116,7 +116,7 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
             Text(
               'Subscription Plans',
               style: TextStyle(
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 fontWeight: FontWeight.bold,
                 fontSize: 18,
               ),
@@ -124,7 +124,7 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
             Text(
               '0% Commission • Keep 100% Earnings',
               style: TextStyle(
-                color: Color(0xFF64748B),
+                color: AppColors.hint,
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
               ),
@@ -283,7 +283,7 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
                           const Text(
                             'Choose Driver Pass',
                             style: TextStyle(
-                              color: Color(0xFF0F172A),
+                              color: AppColors.textPrimary,
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                             ),
@@ -294,7 +294,7 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEFF6FF),
+                              color: AppColors.lightOrange,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                 color: const Color(0xFFBFDBFE),
@@ -303,7 +303,7 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
                             child: Text(
                               '${state.plans.length} ${state.plans.length == 1 ? 'Pass' : 'Passes'} Available',
                               style: const TextStyle(
-                                color: Color(0xFF1D4ED8),
+                                color: AppColors.info,
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -381,7 +381,7 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
                 ),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+                    colors: [AppColors.warning, AppColors.darkOrange],
                   ),
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -417,7 +417,7 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
                   children: [
                     Icon(
                       Icons.verified_rounded,
-                      color: Color(0xFF10B981),
+                      color: AppColors.secondary,
                       size: 13,
                     ),
                     SizedBox(width: 4),
@@ -482,7 +482,7 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: const Color(0xFFFCD34D), size: 13),
+          Icon(icon, color: AppColors.premiumGold, size: 13),
           const SizedBox(width: 4),
           Text(
             text,
@@ -510,7 +510,7 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFF0FDF4), Color(0xFFDCFCE7)],
+          colors: [Color(0xFFF0FDF4), AppColors.lightGreen],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -518,7 +518,7 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
         border: Border.all(color: const Color(0xFF86EFAC), width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF16A34A).withValues(alpha: 0.08),
+            color: AppColors.secondary.withValues(alpha: 0.08),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -532,7 +532,7 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: const BoxDecoration(
-                  color: Color(0xFF16A34A),
+                  color: AppColors.secondary,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -566,7 +566,7 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF16A34A),
+                            color: AppColors.secondary,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Text(
@@ -586,7 +586,7 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
                       '$daysLeft days remaining ${formattedDate.isNotEmpty ? '• $formattedDate' : ''}',
                       style: const TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF15803D),
+                        color: AppColors.secondary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -608,7 +608,7 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
           //       Icon(
           //         Icons.lock_outline_rounded,
           //         size: 14,
-          //         color: Color(0xFF15803D),
+          //         color: AppColors.secondary,
           //       ),
           //       SizedBox(width: 6),
           //       Expanded(
@@ -664,7 +664,7 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -758,7 +758,7 @@ class _PlanCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected
-                ? (hasGold ? const Color(0xFFF59E0B) : const Color(0xFF10B981))
+                ? (hasGold ? AppColors.warning : AppColors.secondary)
                 : Colors.grey.shade200,
             width: isSelected ? 2 : 1,
           ),
@@ -766,8 +766,8 @@ class _PlanCard extends StatelessWidget {
             BoxShadow(
               color: isSelected
                   ? (hasGold
-                        ? const Color(0xFFF59E0B).withValues(alpha: 0.18)
-                        : const Color(0xFF10B981).withValues(alpha: 0.15))
+                        ? AppColors.warning.withValues(alpha: 0.18)
+                        : AppColors.secondary.withValues(alpha: 0.15))
                   : Colors.black.withValues(alpha: 0.03),
               blurRadius: isSelected ? 12 : 4,
               offset: const Offset(0, 4),
@@ -785,9 +785,9 @@ class _PlanCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: isSelected
                         ? (hasGold
-                              ? const Color(0xFFFEF3C7)
-                              : const Color(0xFFDCFCE7))
-                        : const Color(0xFFF1F5F9),
+                              ? AppColors.lightOrange
+                              : AppColors.lightGreen)
+                        : AppColors.background,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -796,9 +796,9 @@ class _PlanCard extends StatelessWidget {
                         : Icons.star_rounded,
                     color: isSelected
                         ? (hasGold
-                              ? const Color(0xFFB45309)
-                              : const Color(0xFF15803D))
-                        : const Color(0xFF64748B),
+                              ? AppColors.darkOrange
+                              : AppColors.secondary)
+                        : AppColors.hint,
                     size: 22,
                   ),
                 ),
@@ -815,7 +815,7 @@ class _PlanCard extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF0F172A),
+                                color: AppColors.textPrimary,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -828,10 +828,10 @@ class _PlanCard extends StatelessWidget {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFFFBEB),
+                                color: AppColors.lightOrange,
                                 borderRadius: BorderRadius.circular(6),
                                 border: Border.all(
-                                  color: const Color(0xFFFCD34D),
+                                  color: AppColors.premiumGold,
                                 ),
                               ),
                               child: const Text(
@@ -839,7 +839,7 @@ class _PlanCard extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 9,
                                   fontWeight: FontWeight.w900,
-                                  color: Color(0xFFB45309),
+                                  color: AppColors.darkOrange,
                                 ),
                               ),
                             ),
@@ -867,14 +867,14 @@ class _PlanCard extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: isSelected
                         ? (hasGold
-                              ? const Color(0xFFF59E0B)
-                              : const Color(0xFF10B981))
+                              ? AppColors.warning
+                              : AppColors.secondary)
                         : Colors.transparent,
                     border: Border.all(
                       color: isSelected
                           ? (hasGold
-                                ? const Color(0xFFF59E0B)
-                                : const Color(0xFF10B981))
+                                ? AppColors.warning
+                                : AppColors.secondary)
                           : Colors.grey.shade400,
                       width: 2,
                     ),
@@ -898,7 +898,7 @@ class _PlanCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 Text(
@@ -917,7 +917,7 @@ class _PlanCard extends StatelessWidget {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: AppColors.lightOrange,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: const Color(0xFFBFDBFE)),
                     ),
@@ -926,7 +926,7 @@ class _PlanCard extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF1D4ED8),
+                        color: AppColors.info,
                       ),
                     ),
                   ),
@@ -965,15 +965,15 @@ class _PlanCard extends StatelessWidget {
                   _buildEligibilityChip(
                     Icons.explore_rounded,
                     'Outstation Eligible',
-                    const Color(0xFF059669),
-                    const Color(0xFFD1FAE5),
+                    AppColors.secondary,
+                    AppColors.lightGreen,
                   ),
                 if (plan.maxRequestsPerDay > 0)
                   _buildEligibilityChip(
                     Icons.all_inclusive_rounded,
                     '${plan.maxRequestsPerDay} Requests/Day',
-                    const Color(0xFFD97706),
-                    const Color(0xFFFEF3C7),
+                    AppColors.darkOrange,
+                    AppColors.lightOrange,
                   ),
               ],
             ),
@@ -990,7 +990,7 @@ class _PlanCard extends StatelessWidget {
                       children: [
                         const Icon(
                           Icons.check_circle_rounded,
-                          color: Color(0xFF10B981),
+                          color: AppColors.secondary,
                           size: 16,
                         ),
                         const SizedBox(width: 8),
@@ -999,7 +999,7 @@ class _PlanCard extends StatelessWidget {
                             feature,
                             style: const TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF334155),
+                              color: AppColors.textSecondary,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -1101,7 +1101,7 @@ class _BottomSubscribeBar extends StatelessWidget {
                 //         const Icon(
                 //           Icons.verified_rounded,
                 //           size: 14,
-                //           color: Color(0xFF16A34A),
+                //           color: AppColors.secondary,
                 //         ),
                 //         const SizedBox(width: 6),
                 //         Expanded(
@@ -1109,7 +1109,7 @@ class _BottomSubscribeBar extends StatelessWidget {
                 //             'Active pass in effect (${state.activeSubscription?.planName ?? "Driver Pass"}). New pass activation is disabled.',
                 //             style: const TextStyle(
                 //               fontSize: 11,
-                //               color: Color(0xFF15803D),
+                //               color: AppColors.secondary,
                 //               fontWeight: FontWeight.w600,
                 //             ),
                 //           ),
@@ -1131,7 +1131,7 @@ class _BottomSubscribeBar extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF64748B),
+                              color: AppColors.hint,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1184,7 +1184,7 @@ class _BottomSubscribeBar extends StatelessWidget {
                             backgroundColor: const Color(0xFF021B45),
                             foregroundColor: Colors.white,
                             disabledBackgroundColor: hasActiveSub
-                                ? const Color(0xFF94A3B8)
+                                ? AppColors.hint
                                 : const Color(
                                     0xFF021B45,
                                   ).withValues(alpha: 0.6),
@@ -1347,12 +1347,12 @@ class _SubscriptionConfirmationSheetState
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: const BoxDecoration(
-                      color: Color(0xFFFEF3C7),
+                      color: AppColors.lightOrange,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.workspace_premium_rounded,
-                      color: Color(0xFFB45309),
+                      color: AppColors.darkOrange,
                       size: 24,
                     ),
                   ),
@@ -1366,7 +1366,7 @@ class _SubscriptionConfirmationSheetState
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
+                            color: AppColors.textPrimary,
                           ),
                         ),
                         Text(
@@ -1398,7 +1398,7 @@ class _SubscriptionConfirmationSheetState
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 10),
@@ -1436,7 +1436,7 @@ class _SubscriptionConfirmationSheetState
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: AppColors.background,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: Colors.grey.shade200),
                 ),
@@ -1552,10 +1552,10 @@ class _SubscriptionConfirmationSheetState
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
+          color: isSelected ? AppColors.lightOrange : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2563EB) : Colors.grey.shade300,
+            color: isSelected ? AppColors.info : Colors.grey.shade300,
             width: isSelected ? 1.5 : 1,
           ),
         ),
@@ -1566,14 +1566,14 @@ class _SubscriptionConfirmationSheetState
               decoration: BoxDecoration(
                 color: isSelected
                     ? const Color(0xFFDBEAFE)
-                    : const Color(0xFFF1F5F9),
+                    : AppColors.background,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 icon,
                 color: isSelected
-                    ? const Color(0xFF1D4ED8)
-                    : const Color(0xFF64748B),
+                    ? AppColors.info
+                    : AppColors.hint,
                 size: 18,
               ),
             ),
@@ -1593,8 +1593,8 @@ class _SubscriptionConfirmationSheetState
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
                           color: isSelected
-                              ? const Color(0xFF1E3A8A)
-                              : const Color(0xFF0F172A),
+                              ? AppColors.info
+                              : AppColors.textPrimary,
                         ),
                       ),
                       if (isRecommended)
@@ -1604,7 +1604,7 @@ class _SubscriptionConfirmationSheetState
                             vertical: 1.5,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFDCFCE7),
+                            color: AppColors.lightGreen,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: const Text(
@@ -1612,7 +1612,7 @@ class _SubscriptionConfirmationSheetState
                             style: TextStyle(
                               fontSize: 9,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFF166534),
+                              color: AppColors.darkGreen,
                             ),
                           ),
                         ),
@@ -1630,7 +1630,7 @@ class _SubscriptionConfirmationSheetState
                   ? Icons.radio_button_checked_rounded
                   : Icons.radio_button_off_rounded,
               color: isSelected
-                  ? const Color(0xFF2563EB)
+                  ? AppColors.info
                   : Colors.grey.shade400,
               size: 20,
             ),
@@ -1649,7 +1649,7 @@ class _SubscriptionConfirmationSheetState
             style: TextStyle(
               fontSize: isTotal ? 14 : 12,
               fontWeight: isTotal ? FontWeight.bold : FontWeight.w500,
-              color: isTotal ? const Color(0xFF0F172A) : Colors.grey.shade600,
+              color: isTotal ? AppColors.textPrimary : Colors.grey.shade600,
             ),
           ),
         ),
@@ -1659,7 +1659,7 @@ class _SubscriptionConfirmationSheetState
           style: TextStyle(
             fontSize: isTotal ? 16 : 12,
             fontWeight: FontWeight.bold,
-            color: isTotal ? const Color(0xFF021B45) : const Color(0xFF0F172A),
+            color: isTotal ? const Color(0xFF021B45) : AppColors.textPrimary,
           ),
         ),
       ],
@@ -1719,7 +1719,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
                         colors: [
                           Color(0xFF021B45),
                           Color(0xFF0B2C6F),
-                          Color(0xFF065F46),
+                          AppColors.darkGreen,
                         ],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
@@ -1783,7 +1783,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [Color(0xFFFFFBEB), Color(0xFFFEF3C7)],
+                              colors: [AppColors.lightOrange, AppColors.lightOrange],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
@@ -1797,7 +1797,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
                                 children: [
                                   const Icon(
                                     Icons.workspace_premium_rounded,
-                                    color: Color(0xFFB45309),
+                                    color: AppColors.darkOrange,
                                     size: 22,
                                   ),
                                   const SizedBox(width: 8),
@@ -1807,7 +1807,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
                                       style: const TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.w900,
-                                        color: Color(0xFF92400E),
+                                        color: AppColors.darkOrange,
                                       ),
                                     ),
                                   ),
@@ -1817,7 +1817,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
                                       vertical: 3,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF10B981),
+                                      color: AppColors.secondary,
                                       borderRadius: BorderRadius.circular(20),
                                     ),
                                     child: Row(
@@ -1857,7 +1857,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
                                     style: const TextStyle(
                                       fontSize: 22,
                                       fontWeight: FontWeight.w900,
-                                      color: Color(0xFF0F172A),
+                                      color: AppColors.textPrimary,
                                     ),
                                   ),
                                   Container(
@@ -1869,7 +1869,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
                                       color: Colors.white,
                                       borderRadius: BorderRadius.circular(8),
                                       border: Border.all(
-                                        color: const Color(0xFFFCD34D),
+                                        color: AppColors.premiumGold,
                                       ),
                                     ),
                                     child: Text(
@@ -1877,7 +1877,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
                                       style: const TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.bold,
-                                        color: Color(0xFFB45309),
+                                        color: AppColors.darkOrange,
                                       ),
                                     ),
                                   ),
@@ -1890,7 +1890,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
                                     const Icon(
                                       Icons.calendar_today_rounded,
                                       size: 12,
-                                      color: Color(0xFF78350F),
+                                      color: AppColors.darkOrange,
                                     ),
                                     const SizedBox(width: 6),
                                     Text(
@@ -1898,7 +1898,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
                                       style: const TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
-                                        color: Color(0xFF78350F),
+                                        color: AppColors.darkOrange,
                                       ),
                                     ),
                                   ],
@@ -1914,9 +1914,9 @@ class _ActivationSuccessDialog extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
+                            color: AppColors.background,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: AppColors.border),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1926,7 +1926,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
                                 children: [
                                   CircleAvatar(
                                     radius: 18,
-                                    backgroundColor: const Color(0xFFE2E8F0),
+                                    backgroundColor: AppColors.border,
                                     backgroundImage:
                                         activation.driverAvatar.isNotEmpty
                                         ? NetworkImage(activation.driverAvatar)
@@ -1934,7 +1934,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
                                     child: activation.driverAvatar.isEmpty
                                         ? const Icon(
                                             Icons.person,
-                                            color: Color(0xFF64748B),
+                                            color: AppColors.hint,
                                             size: 20,
                                           )
                                         : null,
@@ -1950,14 +1950,14 @@ class _ActivationSuccessDialog extends StatelessWidget {
                                           style: const TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.bold,
-                                            color: Color(0xFF0F172A),
+                                            color: AppColors.textPrimary,
                                           ),
                                         ),
                                         Text(
                                           'ID: ${activation.driverId} • ${activation.driverPhone}',
                                           style: const TextStyle(
                                             fontSize: 11,
-                                            color: Color(0xFF64748B),
+                                            color: AppColors.hint,
                                           ),
                                         ),
                                       ],
@@ -1968,7 +1968,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
 
                               const Divider(
                                 height: 20,
-                                color: Color(0xFFE2E8F0),
+                                color: AppColors.border,
                               ),
 
                               _buildDetailRow(
@@ -1986,7 +1986,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
                               _buildDetailRow(
                                 'Payment Status',
                                 activation.paymentStatus,
-                                valueColor: const Color(0xFF10B981),
+                                valueColor: AppColors.secondary,
                                 isBold: true,
                               ),
                               const SizedBox(height: 8),
@@ -2011,7 +2011,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF0F172A),
+                              color: AppColors.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -2025,7 +2025,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
                                 children: [
                                   const Icon(
                                     Icons.check_circle_rounded,
-                                    color: Color(0xFF10B981),
+                                    color: AppColors.secondary,
                                     size: 14,
                                   ),
                                   const SizedBox(width: 6),
@@ -2035,7 +2035,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
                                       style: const TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w500,
-                                        color: Color(0xFF334155),
+                                        color: AppColors.textSecondary,
                                       ),
                                     ),
                                   ),
@@ -2077,7 +2077,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
                           child: TextButton(
                             onPressed: onDismiss,
                             style: TextButton.styleFrom(
-                              foregroundColor: const Color(0xFF64748B),
+                              foregroundColor: AppColors.hint,
                             ),
                             child: const Text(
                               'Done & Close',
@@ -2115,7 +2115,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
             label,
             style: const TextStyle(
               fontSize: 11,
-              color: Color(0xFF64748B),
+              color: AppColors.hint,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -2129,7 +2129,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
-                color: valueColor ?? const Color(0xFF0F172A),
+                color: valueColor ?? AppColors.textPrimary,
               ),
             ),
             if (isCopyable && context != null) ...[
@@ -2150,7 +2150,7 @@ class _ActivationSuccessDialog extends StatelessWidget {
                   child: Icon(
                     Icons.copy_rounded,
                     size: 14,
-                    color: Color(0xFF64748B),
+                    color: AppColors.hint,
                   ),
                 ),
               ),
@@ -2239,7 +2239,7 @@ class _SubscriptionErrorView extends StatelessWidget {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 8),

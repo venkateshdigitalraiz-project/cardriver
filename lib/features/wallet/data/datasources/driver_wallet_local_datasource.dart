@@ -33,7 +33,6 @@ class DriverWalletLocalDataSourceImpl implements DriverWalletLocalDataSource {
       uri,
       headers: {
         'Authorization': 'Bearer $token',
-        'Cookie': 'driver_token=$token',
         'Accept': 'application/json',
       },
     );

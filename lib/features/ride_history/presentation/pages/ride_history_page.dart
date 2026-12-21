@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/style/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/datasources/ride_history_remote_datasource.dart';
 import '../../data/repositories/ride_history_repository_impl.dart';
@@ -29,10 +30,10 @@ class RideHistoryPage extends StatelessWidget {
         ),
       )..add(LoadRideHistory()),
       child: Scaffold(
-        backgroundColor: const Color(0xFFF1F5F9), // Light slate gray background for contrast
+        backgroundColor: AppColors.background, // Light slate gray background for contrast
         appBar: AppBar(
           title: const Text('Ride History'),
-          backgroundColor: const Color(0xFF0066FF),
+          backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
           elevation: 0,
         ),
@@ -56,14 +57,14 @@ class RideHistoryPage extends StatelessWidget {
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF0066FF).withOpacity(0.06), // Subtle brand-tinted shadow
+                          color: AppColors.primary.withOpacity(0.06), // Subtle brand-tinted shadow
                           blurRadius: 20,
                           spreadRadius: 4,
                           offset: const Offset(0, 8),
                         ),
                       ],
                       border: Border.all(
-                        color: const Color(0xFFF1F5F9), // Very light border
+                        color: AppColors.background, // Very light border
                         width: 1.5,
                       ),
                     ),
@@ -84,7 +85,7 @@ class RideHistoryPage extends StatelessWidget {
                                     style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 14,
-                                      color: Color(0xFF1E293B),
+                                      color: AppColors.textPrimary,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
@@ -100,7 +101,7 @@ class RideHistoryPage extends StatelessWidget {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: ride.status == 'Completed' ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
+                                  color: ride.status == 'Completed' ? AppColors.lightGreen : const Color(0xFFFEF2F2),
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(
                                     color: ride.status == 'Completed' ? const Color(0xFFA7F3D0) : const Color(0xFFFECACA),
@@ -111,13 +112,13 @@ class RideHistoryPage extends StatelessWidget {
                                     Icon(
                                       ride.status == 'Completed' ? Icons.check_circle : Icons.cancel,
                                       size: 14,
-                                      color: ride.status == 'Completed' ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                                      color: ride.status == 'Completed' ? AppColors.secondary : AppColors.error,
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
                                       ride.status,
                                       style: TextStyle(
-                                        color: ride.status == 'Completed' ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                                        color: ride.status == 'Completed' ? AppColors.secondary : AppColors.error,
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -130,7 +131,7 @@ class RideHistoryPage extends StatelessWidget {
                           
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 16),
-                            child: Divider(height: 1, color: Color(0xFFF1F5F9)),
+                            child: Divider(height: 1, color: AppColors.background),
                           ),
                           
                           // Locations with Timeline
@@ -145,7 +146,7 @@ class RideHistoryPage extends StatelessWidget {
                                     width: 12,
                                     height: 12,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF3B82F6),
+                                      color: AppColors.info,
                                       shape: BoxShape.circle,
                                       border: Border.all(color: const Color(0xFFDBEAFE), width: 3),
                                     ),
@@ -153,13 +154,13 @@ class RideHistoryPage extends StatelessWidget {
                                   Container(
                                     width: 2,
                                     height: 24,
-                                    color: const Color(0xFFE2E8F0),
+                                    color: AppColors.border,
                                   ),
                                   Container(
                                     width: 12,
                                     height: 12,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFEF4444),
+                                      color: AppColors.error,
                                       shape: BoxShape.circle,
                                       border: Border.all(color: const Color(0xFFFEE2E2), width: 3),
                                     ),
@@ -176,7 +177,7 @@ class RideHistoryPage extends StatelessWidget {
                                       ride.pickupLocation,
                                       style: const TextStyle(
                                         fontSize: 15,
-                                        color: Color(0xFF334155),
+                                        color: AppColors.textSecondary,
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
@@ -185,7 +186,7 @@ class RideHistoryPage extends StatelessWidget {
                                       ride.dropLocation,
                                       style: const TextStyle(
                                         fontSize: 15,
-                                        color: Color(0xFF334155),
+                                        color: AppColors.textSecondary,
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
@@ -201,7 +202,7 @@ class RideHistoryPage extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: AppColors.background,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Row(
@@ -210,7 +211,7 @@ class RideHistoryPage extends StatelessWidget {
                                 const Text(
                                   'Total Fare',
                                   style: TextStyle(
-                                    color: Color(0xFF64748B),
+                                    color: AppColors.hint,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -219,7 +220,7 @@ class RideHistoryPage extends StatelessWidget {
                                   style: const TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.w900,
-                                    color: Color(0xFF0F172A),
+                                    color: AppColors.textPrimary,
                                   ),
                                 ),
                               ],

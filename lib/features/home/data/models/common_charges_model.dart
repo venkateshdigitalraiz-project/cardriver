@@ -159,6 +159,7 @@ class HoursChargeModel extends HoursChargeEntity {
     required super.timeRange,
     required super.customerPrice,
     required super.driverPrice,
+    super.driverPayoutPercentage,
     super.chargeType,
     super.distanceLimit,
     super.perSecondChargeEnabled,
@@ -171,6 +172,7 @@ class HoursChargeModel extends HoursChargeEntity {
       timeRange: json['timeRange']?.toString() ?? '',
       customerPrice: _parseDouble(json['customerPrice'] ?? json['customerprice']),
       driverPrice: _parseDouble(json['driverPrice'] ?? json['driverprice']),
+      driverPayoutPercentage: _parseDouble(json['driverPayoutPercentage']),
       chargeType: json['chargeType']?.toString(),
       distanceLimit: _parseDouble(json['distanceLimit']),
       perSecondChargeEnabled: json['perSecondChargeEnabled'] == true,
@@ -184,6 +186,7 @@ class HoursChargeModel extends HoursChargeEntity {
       'timeRange': timeRange,
       'customerPrice': customerPrice,
       'driverPrice': driverPrice,
+      'driverPayoutPercentage': driverPayoutPercentage,
       if (chargeType != null) 'chargeType': chargeType,
       'distanceLimit': distanceLimit,
       'perSecondChargeEnabled': perSecondChargeEnabled,
@@ -225,6 +228,7 @@ class OutstationTripChargesModel extends OutstationTripChargesEntity {
     required super.day,
     required super.customerPrice,
     required super.driverPrice,
+    super.driverPayoutPercentage,
     super.note = '',
     super.discountPercentage,
     super.perSecondChargeEnabled,
@@ -239,6 +243,7 @@ class OutstationTripChargesModel extends OutstationTripChargesEntity {
       day: _parseInt(json['day']),
       customerPrice: _parseDouble(json['customerPrice'] ?? json['customerprice']),
       driverPrice: _parseDouble(json['driverPrice'] ?? json['driverprice']),
+      driverPayoutPercentage: _parseDouble(json['driverPayoutPercentage']),
       note: json['note']?.toString() ?? '',
       discountPercentage: _parseDouble(json['discountPercentage']),
       perSecondChargeEnabled: json['perSecondChargeEnabled'] == true,
@@ -345,6 +350,8 @@ class ChargesLimitsModel extends ChargesLimitsEntity {
     super.driverReferConfig,
     super.rejectionConfig,
     super.taxConfig,
+    super.jobPostingConfig,
+    super.localStationRadiusKm,
   });
 
   factory ChargesLimitsModel.fromJson(Map<String, dynamic> json) {
@@ -352,6 +359,7 @@ class ChargesLimitsModel extends ChargesLimitsEntity {
     final driverRefer = json['driverReferConfig'];
     final rejection = json['rejectionConfig'];
     final tax = json['taxConfig'];
+    final jobPosting = json['jobPostingConfig'];
 
     return ChargesLimitsModel(
       id: json['_id']?.toString() ?? '',
@@ -369,6 +377,24 @@ class ChargesLimitsModel extends ChargesLimitsEntity {
       taxConfig: tax is Map
           ? TaxConfigModel.fromJson(Map<String, dynamic>.from(tax))
           : const TaxConfigEntity(),
+      jobPostingConfig: jobPosting is Map
+          ? JobPostingConfigModel.fromJson(
+              Map<String, dynamic>.from(jobPosting),
+            )
+          : const JobPostingConfigEntity(),
+      localStationRadiusKm: json['localStationRadiusKm'] != null
+          ? _parseDouble(json['localStationRadiusKm'])
+          : 30.0,
+    );
+  }
+}
+
+class JobPostingConfigModel extends JobPostingConfigEntity {
+  const JobPostingConfigModel({super.postingFee});
+
+  factory JobPostingConfigModel.fromJson(Map<String, dynamic> json) {
+    return JobPostingConfigModel(
+      postingFee: _parseDouble(json['postingFee']),
     );
   }
 }
@@ -414,7 +440,9 @@ class RejectionConfigModel extends RejectionConfigEntity {
   factory RejectionConfigModel.fromJson(Map<String, dynamic> json) {
     return RejectionConfigModel(
       rejectionLimit: _parseInt(json['rejectionLimit']),
-      deductionPercentage: _parseDouble(json['deductionPercentage']),
+      deductionPercentage: _parseDouble(
+        json['deductionAmount'] ?? json['deductionPercentage'],
+      ),
     );
   }
 }

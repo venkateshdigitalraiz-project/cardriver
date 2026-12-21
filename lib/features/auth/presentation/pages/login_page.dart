@@ -267,7 +267,7 @@ class _LoginPageState extends State<LoginPage> {
                               return Container(
                                 width: double.infinity,
                                 height: double.infinity,
-                                color: const Color(0xFF1B2838),
+                                color: AppColors.black,
                                 child: fullUrl.isNotEmpty
                                     ? Image.network(
                                         fullUrl,
@@ -287,7 +287,7 @@ class _LoginPageState extends State<LoginPage> {
                                                 return child;
                                               }
                                               return Container(
-                                                color: const Color(0xFF1B2838),
+                                                color: AppColors.black,
                                               );
                                             },
                                         loadingBuilder: (context, child, loadingProgress) {
@@ -295,7 +295,7 @@ class _LoginPageState extends State<LoginPage> {
                                             return child;
                                           }
                                           return Container(
-                                            color: const Color(0xFF1B2838),
+                                            color: AppColors.black,
                                             child: Center(
                                               child: CircularProgressIndicator(
                                                 strokeWidth: 2,
@@ -362,7 +362,7 @@ class _LoginPageState extends State<LoginPage> {
                             alignment: Alignment.topCenter,
                             gaplessPlayback: true,
                             errorBuilder: (context, error, stackTrace) =>
-                                Container(color: const Color(0xFF1B2838)),
+                                Container(color: AppColors.black),
                           ),
 
                         // 2. Gradient overlay to ensure text is readable
@@ -846,24 +846,16 @@ class _LoginPageState extends State<LoginPage> {
                                         borderRadius: BorderRadius.circular(16),
                                         gradient: state.isLoading
                                             ? null
-                                            : const LinearGradient(
-                                                colors: [
-                                                  Color(0xFFFFB800),
-                                                  Color(0xFFFF9800),
-                                                ],
-                                                begin: Alignment.centerLeft,
-                                                end: Alignment.centerRight,
-                                              ),
+                                            : AppColors.primaryGradient,
                                         color: state.isLoading
-                                            ? Colors.grey[300]
+                                            ? AppColors.borderLight
                                             : null,
                                         boxShadow: state.isLoading
                                             ? null
                                             : [
                                                 BoxShadow(
-                                                  color: const Color(
-                                                    0xFFFFB800,
-                                                  ).withValues(alpha: 0.35),
+                                                  color: AppColors.primary
+                                                      .withValues(alpha: 0.35),
                                                   blurRadius: 16,
                                                   offset: const Offset(0, 6),
                                                 ),
@@ -936,7 +928,7 @@ class _LoginPageState extends State<LoginPage> {
                                     //       "Don't have an account? ",
                                     //       style: TextStyle(
                                     //         fontSize: 14,
-                                    //         color: Color(0xFF64748B),
+                                    //         color: AppColors.hint,
                                     //         fontWeight: FontWeight.w500,
                                     //       ),
                                     //     ),
@@ -948,7 +940,7 @@ class _LoginPageState extends State<LoginPage> {
                                     //         'Register',
                                     //         style: TextStyle(
                                     //           fontSize: 14,
-                                    //           color: Color(0xFFE5A600),
+                                    //           color: AppColors.darkOrange,
                                     //           fontWeight: FontWeight.bold,
                                     //         ),
                                     //       ),

@@ -197,11 +197,26 @@ class ClearDtoDBookingStatusEvent extends HomeEvent {}
 class LoadCommonChargesEvent extends HomeEvent {
   final String? token;
   final bool silent;
+  final bool forceRefresh;
 
-  const LoadCommonChargesEvent({this.token, this.silent = false});
+  const LoadCommonChargesEvent({
+    this.token,
+    this.silent = false,
+    this.forceRefresh = false,
+  });
 
   @override
-  List<Object?> get props => [token, silent];
+  List<Object?> get props => [token, silent, forceRefresh];
+}
+
+/// Dispatched internally when CommonChargesCache receives live socket updates.
+class CommonChargesUpdatedFromCacheEvent extends HomeEvent {
+  final List<dynamic> charges;
+
+  const CommonChargesUpdatedFromCacheEvent(this.charges);
+
+  @override
+  List<Object?> get props => [charges];
 }
 
 /// Dispatched to clear general error message from HomeState.

@@ -91,12 +91,12 @@ class _CustomerRegisterSheetState extends State<CustomerRegisterSheet> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                      color: AppColors.secondary.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Icon(
                       Icons.person_add_alt_1_rounded,
-                      color: Color(0xFF10B981),
+                      color: AppColors.secondary,
                       size: 22,
                     ),
                   ),
@@ -136,7 +136,7 @@ class _CustomerRegisterSheetState extends State<CustomerRegisterSheet> {
                       hintText: 'e.g. Sarah',
                       prefixIcon: const Icon(
                         Icons.person_outline_rounded,
-                        color: Color(0xFF10B981),
+                        color: AppColors.secondary,
                         size: 20,
                       ),
                       validator: (val) => (val == null || val.trim().isEmpty)
@@ -152,7 +152,7 @@ class _CustomerRegisterSheetState extends State<CustomerRegisterSheet> {
                       hintText: 'e.g. Jenkins',
                       prefixIcon: const Icon(
                         Icons.person_outline_rounded,
-                        color: Color(0xFF10B981),
+                        color: AppColors.secondary,
                         size: 20,
                       ),
                       validator: (val) => (val == null || val.trim().isEmpty)
@@ -172,7 +172,7 @@ class _CustomerRegisterSheetState extends State<CustomerRegisterSheet> {
                 keyboardType: TextInputType.emailAddress,
                 prefixIcon: const Icon(
                   Icons.mail_outline_rounded,
-                  color: Color(0xFF10B981),
+                  color: AppColors.secondary,
                   size: 20,
                 ),
                 validator: InputValidators.validateEmail,
@@ -187,7 +187,7 @@ class _CustomerRegisterSheetState extends State<CustomerRegisterSheet> {
                 keyboardType: TextInputType.phone,
                 prefixIcon: const Icon(
                   Icons.phone_rounded,
-                  color: Color(0xFF10B981),
+                  color: AppColors.secondary,
                   size: 20,
                 ),
                 validator: InputValidators.validatePhone,
@@ -221,13 +221,13 @@ class _CustomerRegisterSheetState extends State<CustomerRegisterSheet> {
                       ),
                     ),
                     selected: isSelected,
-                    selectedColor: const Color(0xFF10B981),
+                    selectedColor: AppColors.secondary,
                     backgroundColor: isDark
                         ? AppColors.darkInputFill
                         : AppColors.lightInputFill,
                     side: BorderSide(
                       color: isSelected
-                          ? const Color(0xFF10B981)
+                          ? AppColors.secondary
                           : (isDark
                                 ? AppColors.darkCardBorder
                                 : AppColors.lightCardBorder),
@@ -252,7 +252,7 @@ class _CustomerRegisterSheetState extends State<CustomerRegisterSheet> {
                 isPassword: true,
                 prefixIcon: const Icon(
                   Icons.lock_outline_rounded,
-                  color: Color(0xFF10B981),
+                  color: AppColors.secondary,
                   size: 20,
                 ),
                 validator: InputValidators.validatePassword,
@@ -263,7 +263,7 @@ class _CustomerRegisterSheetState extends State<CustomerRegisterSheet> {
               CustomElevatedButton(
                 text: 'Create Account & Start Riding',
                 icon: Icons.check_circle_outline_rounded,
-                backgroundColor: const Color(0xFF10B981),
+                backgroundColor: AppColors.secondary,
                 useGradient: false,
                 onPressed: _onRegisterSubmit,
               ),

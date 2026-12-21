@@ -30,14 +30,6 @@ class BookingDriverCard extends StatelessWidget {
     );
   }
 
-  void _handleViewAll(BuildContext context) {
-    // Navigate to Driver-to-Driver Bookings list screen
-    context.push(
-      AppRoutes.dToDBookings,
-      extra: {'customer': customer, 'driverToken': customer.token},
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final primaryTextColor = AppColors.textPrimaryLight;
@@ -61,14 +53,14 @@ class BookingDriverCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: hasManualBooking
-                  ? const Color(0xFF10B981).withValues(alpha: 0.6)
+                  ? AppColors.secondary.withValues(alpha: 0.6)
                   : Colors.grey.shade200,
               width: hasManualBooking ? 1.5 : 1.0,
             ),
             boxShadow: [
               BoxShadow(
                 color: hasManualBooking
-                    ? const Color(0xFF10B981).withValues(alpha: 0.1)
+                    ? AppColors.secondary.withValues(alpha: 0.1)
                     : Colors.black.withValues(alpha: 0.04),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
@@ -81,8 +73,8 @@ class BookingDriverCard extends StatelessWidget {
             child: InkWell(
               onTap: () => _handleTap(context),
               borderRadius: BorderRadius.circular(16),
-              splashColor: const Color(0xFF10B981).withValues(alpha: 0.1),
-              highlightColor: const Color(0xFF10B981).withValues(alpha: 0.05),
+              splashColor: AppColors.secondary.withValues(alpha: 0.1),
+              highlightColor: AppColors.secondary.withValues(alpha: 0.05),
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -97,7 +89,10 @@ class BookingDriverCard extends StatelessWidget {
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [Color(0xFF10B981), Color(0xFF059669)],
+                              colors: [
+                                AppColors.secondary,
+                                AppColors.secondary,
+                              ],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
@@ -159,65 +154,13 @@ class BookingDriverCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        InkWell(
-                          onTap: () => _handleViewAll(context),
-                          borderRadius: BorderRadius.circular(6),
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'View All',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.blue,
-                                  ),
-                                ),
-                                SizedBox(width: 3),
-                                Icon(
-                                  Icons.arrow_forward_ios_rounded,
-                                  size: 14,
-                                  color: Colors.blue,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        // Action Button
-                      ],
-                    ),
-
-                    const SizedBox(height: 12),
-                    const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                    const SizedBox(height: 10),
-
-                    // Feature highlights tags and View All action
-                    Row(
-                      children: [
-                        _buildFeatureTag(
-                          icon: Icons.bolt_rounded,
-                          label: 'Instant Ride',
-                          color: const Color(0xFFF59E0B),
-                        ),
-                        const SizedBox(width: 10),
-                        _buildFeatureTag(
-                          icon: Icons.navigation_rounded,
-                          label: 'Live Route',
-                          color: const Color(0xFF3B82F6),
-                        ),
-                        const Spacer(),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF10B981),
+                            color: AppColors.secondary,
                             borderRadius: BorderRadius.circular(10),
                             boxShadow: [
                               BoxShadow(
@@ -249,8 +192,99 @@ class BookingDriverCard extends StatelessWidget {
                             ],
                           ),
                         ),
+
+                        // InkWell(
+                        //   onTap: () => _handleViewAll(context),
+                        //   borderRadius: BorderRadius.circular(6),
+                        //   child: const Padding(
+                        //     padding: EdgeInsets.symmetric(
+                        //       horizontal: 6,
+                        //       vertical: 2,
+                        //     ),
+                        //     child: Row(
+                        //       mainAxisSize: MainAxisSize.min,
+                        //       children: [
+                        //         Text(
+                        //           'View All',
+                        //           style: TextStyle(
+                        //             fontSize: 14,
+                        //             fontWeight: FontWeight.bold,
+                        //             color: Colors.blue,
+                        //           ),
+                        //         ),
+                        //         SizedBox(width: 3),
+                        //         Icon(
+                        //           Icons.arrow_forward_ios_rounded,
+                        //           size: 14,
+                        //           color: Colors.blue,
+                        //         ),
+                        //       ],
+                        //     ),
+                        //   ),
+                        // ),
+                        // // Action Button
                       ],
                     ),
+
+                    const SizedBox(height: 12),
+                    // const Divider(height: 1, color: AppColors.background),
+                    // const SizedBox(height: 10),
+
+                    // Feature highlights tags and View All action
+                    // Row(
+                    //   children: [
+                    //     _buildFeatureTag(
+                    //       icon: Icons.bolt_rounded,
+                    //       label: 'Instant Ride',
+                    //       color: AppColors.warning,
+                    //     ),
+                    //     const SizedBox(width: 10),
+                    //     _buildFeatureTag(
+                    //       icon: Icons.navigation_rounded,
+                    //       label: 'Live Route',
+                    //       color: AppColors.info,
+                    //     ),
+                    //     const Spacer(),
+                    //     Container(
+                    //       padding: const EdgeInsets.symmetric(
+                    //         horizontal: 12,
+                    //         vertical: 8,
+                    //       ),
+                    //       decoration: BoxDecoration(
+                    //         color: AppColors.secondary,
+                    //         borderRadius: BorderRadius.circular(10),
+                    //         boxShadow: [
+                    //           BoxShadow(
+                    //             color: const Color(
+                    //               0xFF10B981,
+                    //             ).withValues(alpha: 0.3),
+                    //             blurRadius: 6,
+                    //             offset: const Offset(0, 2),
+                    //           ),
+                    //         ],
+                    //       ),
+                    //       child: Row(
+                    //         mainAxisSize: MainAxisSize.min,
+                    //         children: const [
+                    //           Icon(
+                    //             Icons.add_rounded,
+                    //             color: Colors.white,
+                    //             size: 16,
+                    //           ),
+                    //           SizedBox(width: 4),
+                    //           Text(
+                    //             'Book',
+                    //             style: TextStyle(
+                    //               color: Colors.white,
+                    //               fontWeight: FontWeight.bold,
+                    //               fontSize: 12.5,
+                    //             ),
+                    //           ),
+                    //         ],
+                    //       ),
+                    //     ),
+                    //   ],
+                    // ),
                   ],
                 ),
               ),

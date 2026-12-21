@@ -57,7 +57,7 @@ class DocumentUploadTile extends StatelessWidget {
                   ? const Color(0xFFF0FDF4) // Light subtle green
                   : (hasError
                         ? const Color(0xFFFEF2F2)
-                        : const Color(0xFFF8FAFC)),
+                        : AppColors.background),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: hasError
@@ -117,14 +117,14 @@ class DocumentUploadTile extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: hasError
                           ? AppColors.error.withValues(alpha: 0.1)
-                          : const Color(0xFFFFB800).withValues(alpha: 0.12),
+                          : AppColors.primary.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
                       icon,
                       color: hasError
                           ? AppColors.error
-                          : const Color(0xFFE5A600),
+                          : AppColors.darkOrange,
                       size: 24,
                     ),
                   ),
@@ -174,7 +174,7 @@ class DocumentUploadTile extends StatelessWidget {
                             const Icon(
                               Icons.check_circle_rounded,
                               size: 14,
-                              color: Color(0xFF16A34A),
+                              color: AppColors.secondary,
                             ),
                             const SizedBox(width: 4),
                             Expanded(
@@ -182,7 +182,7 @@ class DocumentUploadTile extends StatelessWidget {
                                 '${file!.path.split(Platform.pathSeparator).last} • ${_getFileSizeString(file!)}',
                                 style: const TextStyle(
                                   fontSize: 12,
-                                  color: Color(0xFF15803D),
+                                  color: AppColors.secondary,
                                   fontWeight: FontWeight.w500,
                                 ),
                                 overflow: TextOverflow.ellipsis,
@@ -243,7 +243,7 @@ class DocumentUploadTile extends StatelessWidget {
                         color: isRequired
                             ? (hasError
                                   ? AppColors.error
-                                  : const Color(0xFFB45309))
+                                  : AppColors.darkOrange)
                             : Colors.grey[700],
                       ),
                     ),

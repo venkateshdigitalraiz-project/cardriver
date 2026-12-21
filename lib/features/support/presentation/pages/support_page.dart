@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../../../../core/style/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
@@ -16,14 +17,14 @@ class SupportPage extends StatelessWidget {
     return BlocProvider(
       create: (context) => SupportBloc()..add(LoadSupportDataEvent()),
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: AppColors.background,
         appBar: AppBar(
-          backgroundColor: const Color(0xFFF8FAFC),
+          backgroundColor: AppColors.background,
           elevation: 0,
           leading: IconButton(
             icon: const Icon(
               Icons.arrow_back_ios_new,
-              color: Color(0xFF0F172A),
+              color: AppColors.textPrimary,
               size: 20,
             ),
             onPressed: () => context.safePop(),
@@ -32,7 +33,7 @@ class SupportPage extends StatelessWidget {
           title: const Text(
             'Help & Support',
             style: TextStyle(
-              color: Color(0xFF0F172A),
+              color: AppColors.textPrimary,
               fontSize: 18,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.5,
@@ -55,7 +56,7 @@ class SupportPage extends StatelessWidget {
               child: IconButton(
                 icon: const Icon(
                   Icons.receipt_long,
-                  color: Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                   size: 20,
                 ),
                 onPressed: () {},
@@ -217,7 +218,7 @@ class _EmergencyBanner extends StatelessWidget {
 //         ],
 //       ),
 //       child: TextField(
-//         style: const TextStyle(color: Color(0xFF0F172A), fontSize: 15),
+//         style: const TextStyle(color: AppColors.textPrimary, fontSize: 15),
 //         decoration: InputDecoration(
 //           hintText: 'Search for issues, topics, or FAQs',
 //           hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
@@ -246,7 +247,7 @@ class _HelpCategories extends StatelessWidget {
         const Text(
           'How can we help?',
           style: TextStyle(
-            color: Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             fontSize: 20,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.5,
@@ -292,8 +293,8 @@ class _CategoryCard extends StatelessWidget {
         break;
       case 1:
         icon = Icons.account_balance_wallet_rounded;
-        gradientColors = [const Color(0xFFDCFCE7), const Color(0xFFBBF7D0)];
-        iconColor = const Color(0xFF16A34A);
+        gradientColors = [AppColors.lightGreen, const Color(0xFFBBF7D0)];
+        iconColor = AppColors.secondary;
         break;
       case 2:
         icon = Icons.article_rounded;
@@ -344,7 +345,7 @@ class _CategoryCard extends StatelessWidget {
             Text(
               category.title,
               style: const TextStyle(
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 fontWeight: FontWeight.bold,
                 fontSize: 15,
               ),
@@ -439,7 +440,7 @@ class _SupportTicketSheetState extends State<_SupportTicketSheet> {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -450,7 +451,7 @@ class _SupportTicketSheetState extends State<_SupportTicketSheet> {
                   ),
                   title: const Text(
                     'Take a photo',
-                    style: TextStyle(color: Color(0xFF0F172A)),
+                    style: TextStyle(color: AppColors.textPrimary),
                   ),
                   onTap: () {
                     Navigator.pop(context);
@@ -464,7 +465,7 @@ class _SupportTicketSheetState extends State<_SupportTicketSheet> {
                   ),
                   title: const Text(
                     'Choose from gallery',
-                    style: TextStyle(color: Color(0xFF0F172A)),
+                    style: TextStyle(color: AppColors.textPrimary),
                   ),
                   onTap: () {
                     Navigator.pop(context);
@@ -533,7 +534,7 @@ class _SupportTicketSheetState extends State<_SupportTicketSheet> {
                       Text(
                         widget.category.title,
                         style: const TextStyle(
-                          color: Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
@@ -555,7 +556,7 @@ class _SupportTicketSheetState extends State<_SupportTicketSheet> {
             const Text(
               'Describe your issue',
               style: TextStyle(
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
               ),
@@ -590,7 +591,7 @@ class _SupportTicketSheetState extends State<_SupportTicketSheet> {
             const Text(
               'Attachments',
               style: TextStyle(
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
               ),
@@ -658,7 +659,7 @@ class _SupportTicketSheetState extends State<_SupportTicketSheet> {
                                 'Image Attached',
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF0F172A),
+                                  color: AppColors.textPrimary,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -704,7 +705,7 @@ class _SupportTicketSheetState extends State<_SupportTicketSheet> {
                   );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F172A),
+                  backgroundColor: AppColors.textPrimary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
@@ -744,7 +745,7 @@ class _RecentTickets extends StatelessWidget {
             const Text(
               'Recent Tickets',
               style: TextStyle(
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.5,
@@ -770,8 +771,8 @@ class _RecentTickets extends StatelessWidget {
             final ticket = recentTickets[index];
             final isInProgress = ticket.status == 'In progress';
             final statusColor = isInProgress
-                ? const Color(0xFFF59E0B)
-                : const Color(0xFF10B981);
+                ? AppColors.warning
+                : AppColors.secondary;
 
             return Container(
               decoration: BoxDecoration(
@@ -822,7 +823,7 @@ class _RecentTickets extends StatelessWidget {
                             Text(
                               ticket.title,
                               style: const TextStyle(
-                                color: Color(0xFF0F172A),
+                                color: AppColors.textPrimary,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 15,
                               ),
@@ -882,7 +883,7 @@ class _ContactUs extends StatelessWidget {
         const Text(
           'Still need help?',
           style: TextStyle(
-            color: Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             fontSize: 20,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.5,
@@ -895,12 +896,12 @@ class _ContactUs extends StatelessWidget {
             //   child: Container(
             //     decoration: BoxDecoration(
             //       gradient: const LinearGradient(
-            //         colors: [Color(0xFF3B82F6), Color(0xFF2563EB)],
+            //         colors: [AppColors.info, AppColors.info],
             //       ),
             //       borderRadius: BorderRadius.circular(16),
             //       boxShadow: [
             //         BoxShadow(
-            //           color: const Color(0xFF3B82F6).withOpacity(0.4),
+            //           color: AppColors.info.withOpacity(0.4),
             //           blurRadius: 12,
             //           offset: const Offset(0, 4),
             //         ),

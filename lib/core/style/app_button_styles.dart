@@ -9,14 +9,14 @@ class AppButtonStyles {
 
   static ButtonStyle primaryDriverButton = ElevatedButton.styleFrom(
     backgroundColor: AppColors.primary,
-    foregroundColor: AppColors.black,
-    elevation: 4,
-    shadowColor: AppColors.primary.withValues(alpha: 0.5),
+    foregroundColor: AppColors.white,
+    elevation: 2,
+    shadowColor: AppColors.primary.withValues(alpha: 0.35),
     padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 24.0),
     shape: RoundedRectangleBorder(
       borderRadius: AppSpacing.roundedMd,
     ),
-    textStyle: AppTypography.buttonPrimary().copyWith(inherit: true),
+    textStyle: AppTypography.buttonPrimary(color: AppColors.white).copyWith(inherit: true),
   );
 
   static ButtonStyle secondaryGhostButton = TextButton.styleFrom(

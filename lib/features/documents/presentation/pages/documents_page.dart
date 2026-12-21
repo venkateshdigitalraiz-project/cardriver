@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/style/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -34,7 +35,7 @@ class _DocumentsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -42,7 +43,7 @@ class _DocumentsView extends StatelessWidget {
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: Color(0xFF1E293B),
+            color: AppColors.textPrimary,
             size: 20,
           ),
           onPressed: () => context.safePop(),
@@ -51,7 +52,7 @@ class _DocumentsView extends StatelessWidget {
         title: const Text(
           'Verification Documents',
           style: TextStyle(
-            color: Color(0xFF1E293B),
+            color: AppColors.textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
@@ -86,7 +87,7 @@ class _DocumentsView extends StatelessWidget {
                 content: Text(state.message!),
                 behavior: SnackBarBehavior.floating,
                 duration: const Duration(seconds: 2),
-                backgroundColor: const Color(0xFF10B981),
+                backgroundColor: AppColors.secondary,
               ),
             );
           } else if (state is DocumentsError) {
@@ -95,7 +96,7 @@ class _DocumentsView extends StatelessWidget {
               SnackBar(
                 content: Text(state.message),
                 behavior: SnackBarBehavior.floating,
-                backgroundColor: const Color(0xFFEF4444),
+                backgroundColor: AppColors.error,
               ),
             );
           }
@@ -110,7 +111,7 @@ class _DocumentsView extends StatelessWidget {
                   SizedBox(height: 16),
                   Text(
                     'Loading driver documents...',
-                    style: TextStyle(color: Color(0xFF64748B), fontSize: 14),
+                    style: TextStyle(color: AppColors.hint, fontSize: 14),
                   ),
                 ],
               ),
@@ -124,7 +125,7 @@ class _DocumentsView extends StatelessWidget {
                   children: [
                     const Icon(
                       Icons.error_outline_rounded,
-                      color: Color(0xFFEF4444),
+                      color: AppColors.error,
                       size: 48,
                     ),
                     const SizedBox(height: 16),
@@ -133,7 +134,7 @@ class _DocumentsView extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 14,
-                        color: Color(0xFF1E293B),
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -199,7 +200,7 @@ class _DocumentsView extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF1E293B),
+                            color: AppColors.textPrimary,
                           ),
                         ),
                         Text(
@@ -207,7 +208,7 @@ class _DocumentsView extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF64748B),
+                            color: AppColors.hint,
                           ),
                         ),
                       ],
@@ -276,7 +277,7 @@ class _VerificationSummaryCard extends StatelessWidget {
             blurRadius: 12,
           ),
         ],
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -287,14 +288,14 @@ class _VerificationSummaryCard extends StatelessWidget {
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: isAllVerified
-                      ? const Color(0xFFECFDF5)
+                      ? AppColors.lightGreen
                       : const Color(0xFFEBF3FF),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
                   Icons.verified_user_rounded,
                   color: isAllVerified
-                      ? const Color(0xFF10B981)
+                      ? AppColors.secondary
                       : const Color(0xFF2B78E4),
                   size: 24,
                 ),
@@ -309,7 +310,7 @@ class _VerificationSummaryCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF1E293B),
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -318,7 +319,7 @@ class _VerificationSummaryCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12,
                         color: isAllVerified
-                            ? const Color(0xFF10B981)
+                            ? AppColors.secondary
                             : const Color(0xFFEA580C),
                         fontWeight: FontWeight.w500,
                       ),
@@ -332,7 +333,7 @@ class _VerificationSummaryCard extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: AppColors.background,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -340,7 +341,7 @@ class _VerificationSummaryCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1E293B),
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ),
@@ -352,9 +353,9 @@ class _VerificationSummaryCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 8,
-              backgroundColor: const Color(0xFFE2E8F0),
+              backgroundColor: AppColors.border,
               valueColor: const AlwaysStoppedAnimation<Color>(
-                Color(0xFF10B981),
+                AppColors.secondary,
               ),
             ),
           ),
@@ -405,7 +406,7 @@ class _DocumentCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isVerified ? const Color(0xFFD1FAE5) : const Color(0xFFFFEDD5),
+          color: isVerified ? AppColors.lightGreen : const Color(0xFFFFEDD5),
           width: 1.2,
         ),
         boxShadow: [
@@ -445,7 +446,7 @@ class _DocumentCard extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF1E293B),
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     if (((doc.documentNumber != null &&
@@ -467,7 +468,7 @@ class _DocumentCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           color: isVerified
-                              ? const Color(0xFF64748B)
+                              ? AppColors.hint
                               : const Color(0xFFEA580C),
                           fontWeight: isVerified
                               ? FontWeight.normal
@@ -501,7 +502,7 @@ class _StatusBadge extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: const Color(0xFFECFDF5),
+          color: AppColors.lightGreen,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: const Color(0xFFA7F3D0)),
         ),
@@ -510,14 +511,14 @@ class _StatusBadge extends StatelessWidget {
           children: [
             Icon(
               Icons.check_circle_rounded,
-              color: Color(0xFF10B981),
+              color: AppColors.secondary,
               size: 14,
             ),
             SizedBox(width: 4),
             Text(
               'Verified',
               style: TextStyle(
-                color: Color(0xFF065F46),
+                color: AppColors.darkGreen,
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
               ),

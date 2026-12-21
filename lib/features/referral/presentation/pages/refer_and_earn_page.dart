@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/style/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../bloc/referral_bloc.dart';
 import '../bloc/referral_event.dart';
@@ -39,20 +40,20 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: Color(0xFF0F172A), size: 20),
+              color: AppColors.textPrimary, size: 20),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         title: const Text(
           'Refer & Earn',
           style: TextStyle(
-            color: Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.w800,
             fontSize: 18,
           ),
@@ -67,7 +68,7 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
                   state.message!,
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                backgroundColor: const Color(0xFF0066FF),
+                backgroundColor: AppColors.primary,
                 behavior: SnackBarBehavior.floating,
                 duration: const Duration(seconds: 2),
                 shape: RoundedRectangleBorder(
@@ -80,7 +81,7 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
         builder: (context, state) {
           if (state is ReferralLoading || state is ReferralInitial) {
             return const Center(
-              child: CircularProgressIndicator(color: Color(0xFF0066FF)),
+              child: CircularProgressIndicator(color: AppColors.primary),
             );
           }
 
@@ -97,7 +98,7 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
                     Text(
                       state.message,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Color(0xFF475569)),
+                      style: const TextStyle(color: AppColors.textSecondary),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(
@@ -107,7 +108,7 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
                             );
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0066FF),
+                        backgroundColor: AppColors.primary,
                       ),
                       child: const Text('Try Again',
                           style: TextStyle(color: Colors.white)),
@@ -194,10 +195,10 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: AppColors.border),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                        color: AppColors.textPrimary.withValues(alpha: 0.04),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
@@ -211,7 +212,7 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF64748B),
+                          color: AppColors.hint,
                           letterSpacing: 1.2,
                         ),
                       ),
@@ -220,10 +221,10 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: AppColors.background,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: const Color(0xFFCBD5E1),
+                            color: AppColors.border,
                             style: BorderStyle.solid,
                           ),
                         ),
@@ -240,7 +241,7 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
                                   style: const TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.w900,
-                                    color: Color(0xFF0F172A),
+                                    color: AppColors.textPrimary,
                                     letterSpacing: 1.2,
                                   ),
                                 ),
@@ -260,8 +261,8 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
                                     horizontal: 14, vertical: 8),
                                 decoration: BoxDecoration(
                                   color: isCopied
-                                      ? const Color(0xFF10B981)
-                                      : const Color(0xFF0066FF),
+                                      ? AppColors.secondary
+                                      : AppColors.primary,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Row(
@@ -314,7 +315,7 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
                             ),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF0066FF),
+                            backgroundColor: AppColors.primary,
                             elevation: 0,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
@@ -336,7 +337,7 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
                         title: 'Total Referrals',
                         value: '${referral.totalReferrals}',
                         icon: Icons.people_alt_rounded,
-                        color: const Color(0xFF0066FF),
+                        color: AppColors.primary,
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -346,7 +347,7 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
                         value:
                             '${referral.currency}${referral.totalEarned.toInt()}',
                         icon: Icons.account_balance_wallet_rounded,
-                        color: const Color(0xFF10B981),
+                        color: AppColors.secondary,
                       ),
                     ),
                   ],
@@ -360,7 +361,7 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: AppColors.border),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -368,14 +369,14 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
                       const Row(
                         children: [
                           Icon(Icons.lightbulb_outline_rounded,
-                              color: Color(0xFFF59E0B), size: 22),
+                              color: AppColors.warning, size: 22),
                           SizedBox(width: 8),
                           Text(
                             'How it works',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF0F172A),
+                              color: AppColors.textPrimary,
                             ),
                           ),
                         ],
@@ -391,10 +392,10 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
                                 width: 26,
                                 height: 26,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEFF6FF),
+                                  color: AppColors.lightOrange,
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: const Color(0xFF0066FF),
+                                    color: AppColors.primary,
                                     width: 1.5,
                                   ),
                                 ),
@@ -402,7 +403,7 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
                                   child: Text(
                                     '${i + 1}',
                                     style: const TextStyle(
-                                      color: Color(0xFF0066FF),
+                                      color: AppColors.primary,
                                       fontWeight: FontWeight.w800,
                                       fontSize: 12,
                                     ),
@@ -415,7 +416,7 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
                                   referral.howItWorks[i],
                                   style: const TextStyle(
                                     fontSize: 13,
-                                    color: Color(0xFF334155),
+                                    color: AppColors.textSecondary,
                                     height: 1.4,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -448,10 +449,10 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+            color: AppColors.textPrimary.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -474,7 +475,7 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
             style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w900,
-              color: Color(0xFF0F172A),
+              color: AppColors.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
@@ -483,7 +484,7 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF64748B),
+              color: AppColors.hint,
             ),
           ),
         ],

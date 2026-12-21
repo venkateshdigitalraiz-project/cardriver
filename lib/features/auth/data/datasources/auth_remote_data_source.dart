@@ -827,8 +827,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final resData = response.data;
         Map<String, dynamic> driverData = {};
-        String token =
-            'jwt_driver_token_${DateTime.now().millisecondsSinceEpoch}';
+        String token = '';
 
         if (resData is Map<String, dynamic>) {
           if (resData['driver'] is Map<String, dynamic>) {
@@ -838,9 +837,11 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           } else {
             driverData = resData;
           }
-          if (resData['token'] != null) {
+          if (resData['token'] != null &&
+              resData['token'].toString().isNotEmpty) {
             token = resData['token'].toString();
-          } else if (driverData['token'] != null) {
+          } else if (driverData['token'] != null &&
+              driverData['token'].toString().isNotEmpty) {
             token = driverData['token'].toString();
           }
         }

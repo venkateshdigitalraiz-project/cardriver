@@ -66,7 +66,7 @@ class _ProfileView extends StatelessWidget {
               SnackBar(
                 content: Text(friendlyMsg),
                 behavior: SnackBarBehavior.floating,
-                backgroundColor: const Color(0xFFDC2626),
+                backgroundColor: AppColors.error,
                 duration: const Duration(seconds: 4),
               ),
             );
@@ -92,7 +92,7 @@ class _ProfileView extends StatelessWidget {
               SnackBar(
                 content: Text(state.message),
                 behavior: SnackBarBehavior.floating,
-                backgroundColor: const Color(0xFFDC2626),
+                backgroundColor: AppColors.error,
                 duration: const Duration(seconds: 4),
               ),
             );
@@ -196,23 +196,34 @@ class _ProfileView extends StatelessWidget {
                                   ),
                                   child: CircleAvatar(
                                     radius: 30,
-                                    backgroundColor: AppColors.lightInputFill,
-                                    backgroundImage: avatarUrl.isNotEmpty
-                                        ? NetworkImage(avatarUrl)
-                                        : null,
-                                    child: avatarUrl.isEmpty
-                                        ? const Icon(
-                                            Icons.person_rounded,
-                                            size: 36,
-                                            color: AppColors.primaryDark,
+                                    backgroundColor: AppColors.lightOrange,
+                                    child: avatarUrl.isNotEmpty
+                                        ? ClipOval(
+                                            child: Image.network(
+                                              avatarUrl,
+                                              width: 60,
+                                              height: 60,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, _, _) =>
+                                                  const Icon(
+                                                    Icons
+                                                        .account_circle_rounded,
+                                                    size: 40,
+                                                    color: AppColors.primary,
+                                                  ),
+                                            ),
                                           )
-                                        : null,
+                                        : const Icon(
+                                            Icons.account_circle_rounded,
+                                            size: 40,
+                                            color: AppColors.primary,
+                                          ),
                                   ),
                                 ),
                                 // Container(
                                 //   padding: const EdgeInsets.all(4),
                                 //   decoration: const BoxDecoration(
-                                //     color: Color(0xFF10B981), // Green
+                                //     color: AppColors.secondary, // Green
                                 //     shape: BoxShape.circle,
                                 //   ),
                                 //   child: const Icon(
@@ -252,7 +263,7 @@ class _ProfileView extends StatelessWidget {
                                         vertical: 4,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF10B981),
+                                        color: AppColors.secondary,
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: const Row(
@@ -302,7 +313,7 @@ class _ProfileView extends StatelessWidget {
                   Container(
                     width: double.infinity,
                     decoration: const BoxDecoration(
-                      color: Color(0xFFF8FAFC), // light grey/white background
+                      color: AppColors.background, // light grey/white background
                       borderRadius: BorderRadius.only(
                         topLeft: Radius.circular(24),
                         topRight: Radius.circular(24),
@@ -355,7 +366,7 @@ class _ProfileView extends StatelessWidget {
                                             item.title,
                                             style: const TextStyle(
                                               fontWeight: FontWeight.bold,
-                                              color: Color(0xFF1E293B),
+                                              color: AppColors.textPrimary,
                                             ),
                                           ),
                                           subtitle: Text(
@@ -434,13 +445,6 @@ class _ProfileView extends StatelessWidget {
                                             } else if (item.title ==
                                                 'My Tickets') {
                                               _showMyTicketsSheet(context);
-                                            } else if (item.title ==
-                                                    'My Booking' ||
-                                                item.title == 'My Bookings') {
-                                              context.push(
-                                                AppRoutes.dToDBookings,
-                                                extra: driverToken,
-                                              );
                                             } else if (item.title == 'Wallet') {
                                               context.push(AppRoutes.wallet);
                                             } else if (item.title ==
@@ -485,7 +489,7 @@ class _ProfileView extends StatelessWidget {
                             children: [
                               const Icon(
                                 Icons.check_circle,
-                                color: Color(0xFF10B981),
+                                color: AppColors.secondary,
                                 size: 32,
                               ),
                               const SizedBox(width: 16),
@@ -516,13 +520,13 @@ class _ProfileView extends StatelessWidget {
                                   vertical: 6,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFD1FAE5),
+                                  color: AppColors.lightGreen,
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: const Text(
                                   'Active',
                                   style: TextStyle(
-                                    color: Color(0xFF059669),
+                                    color: AppColors.secondary,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -540,7 +544,7 @@ class _ProfileView extends StatelessWidget {
                             'Quick Actions',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF1E293B),
+                              color: AppColors.textPrimary,
                             ),
                           ),
                         ),
@@ -664,7 +668,7 @@ class _ProfileView extends StatelessWidget {
   //                 ),
   //                 decoration: BoxDecoration(
   //                   gradient: const LinearGradient(
-  //                     colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+  //                     colors: [AppColors.warning, AppColors.darkOrange],
   //                   ),
   //                   borderRadius: BorderRadius.circular(6),
   //                 ),
@@ -702,7 +706,7 @@ class _ProfileView extends StatelessWidget {
   //                 child: Text(
   //                   '$daysLeft Days Left',
   //                   style: const TextStyle(
-  //                     color: Color(0xFFFCD34D),
+  //                     color: AppColors.premiumGold,
   //                     fontSize: 11,
   //                     fontWeight: FontWeight.bold,
   //                   ),
@@ -758,8 +762,8 @@ class _ProfileView extends StatelessWidget {
   //                     });
   //               },
   //               style: ElevatedButton.styleFrom(
-  //                 backgroundColor: const Color(0xFFFCD34D),
-  //                 foregroundColor: const Color(0xFF0F172A),
+  //                 backgroundColor: AppColors.premiumGold,
+  //                 foregroundColor: AppColors.textPrimary,
   //                 elevation: 0,
   //                 shape: RoundedRectangleBorder(
   //                   borderRadius: BorderRadius.circular(10),
@@ -795,12 +799,12 @@ class _ProfileView extends StatelessWidget {
   //           Container(
   //             padding: const EdgeInsets.all(10),
   //             decoration: BoxDecoration(
-  //               color: const Color(0xFFEFF6FF),
+  //               color: AppColors.lightOrange,
   //               borderRadius: BorderRadius.circular(12),
   //             ),
   //             child: const Icon(
   //               Icons.stars_rounded,
-  //               color: Color(0xFF0066FF),
+  //               color: AppColors.primary,
   //               size: 24,
   //             ),
   //           ),
@@ -814,13 +818,13 @@ class _ProfileView extends StatelessWidget {
   //                   style: TextStyle(
   //                     fontSize: 14,
   //                     fontWeight: FontWeight.bold,
-  //                     color: Color(0xFF0F172A),
+  //                     color: AppColors.textPrimary,
   //                   ),
   //                 ),
   //                 SizedBox(height: 2),
   //                 Text(
   //                   '0% commission & unlimited rides',
-  //                   style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+  //                   style: TextStyle(fontSize: 11, color: AppColors.hint),
   //                 ),
   //               ],
   //             ),
@@ -842,7 +846,7 @@ class _ProfileView extends StatelessWidget {
   //                   });
   //             },
   //             style: ElevatedButton.styleFrom(
-  //               backgroundColor: const Color(0xFF0066FF),
+  //               backgroundColor: AppColors.primary,
   //               foregroundColor: Colors.white,
   //               elevation: 0,
   //               padding: const EdgeInsets.symmetric(
@@ -909,7 +913,7 @@ class _ProfileView extends StatelessWidget {
   // }) {
   //   return Column(
   //     children: [
-  //       Icon(icon, color: const Color(0xFF0066FF), size: 24),
+  //       Icon(icon, color: AppColors.primary, size: 24),
   //       const SizedBox(height: 8),
   //       Text(
   //         label,
@@ -919,7 +923,7 @@ class _ProfileView extends StatelessWidget {
   //       Text(
   //         value,
   //         style: TextStyle(
-  //           color: valueColor ?? const Color(0xFF1E293B),
+  //           color: valueColor ?? AppColors.textPrimary,
   //           fontWeight: FontWeight.bold,
   //           fontSize: 14,
   //         ),
@@ -1026,7 +1030,7 @@ class _MyTicketsSheetState extends State<_MyTicketsSheet> {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -1037,7 +1041,7 @@ class _MyTicketsSheetState extends State<_MyTicketsSheet> {
                   ),
                   title: const Text(
                     'Take a photo',
-                    style: TextStyle(color: Color(0xFF0F172A)),
+                    style: TextStyle(color: AppColors.textPrimary),
                   ),
                   onTap: () {
                     Navigator.pop(context);
@@ -1051,7 +1055,7 @@ class _MyTicketsSheetState extends State<_MyTicketsSheet> {
                   ),
                   title: const Text(
                     'Choose from gallery',
-                    style: TextStyle(color: Color(0xFF0F172A)),
+                    style: TextStyle(color: AppColors.textPrimary),
                   ),
                   onTap: () {
                     Navigator.pop(context);
@@ -1127,7 +1131,7 @@ class _MyTicketsSheetState extends State<_MyTicketsSheet> {
                       Text(
                         'Submit a Ticket',
                         style: TextStyle(
-                          color: Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
@@ -1146,7 +1150,7 @@ class _MyTicketsSheetState extends State<_MyTicketsSheet> {
             const Text(
               'Ticket Title',
               style: TextStyle(
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
               ),
@@ -1180,7 +1184,7 @@ class _MyTicketsSheetState extends State<_MyTicketsSheet> {
             const Text(
               'Description',
               style: TextStyle(
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
               ),
@@ -1215,7 +1219,7 @@ class _MyTicketsSheetState extends State<_MyTicketsSheet> {
             const Text(
               'Attachments',
               style: TextStyle(
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
               ),
@@ -1283,7 +1287,7 @@ class _MyTicketsSheetState extends State<_MyTicketsSheet> {
                                 'Image Attached',
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF0F172A),
+                                  color: AppColors.textPrimary,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -1328,7 +1332,7 @@ class _MyTicketsSheetState extends State<_MyTicketsSheet> {
                   );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F172A),
+                  backgroundColor: AppColors.textPrimary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),

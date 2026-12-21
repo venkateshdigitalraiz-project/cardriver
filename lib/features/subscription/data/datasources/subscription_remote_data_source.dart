@@ -45,7 +45,6 @@ class SubscriptionRemoteDataSourceImpl
       'Accept': 'application/json',
       'Content-Type': 'application/json',
       'Authorization': 'Bearer $cleanToken',
-      'Cookie': 'driver_token=$cleanToken',
     };
 
     final response = await _client.get(uri, headers: headers).timeout(
@@ -118,7 +117,6 @@ class SubscriptionRemoteDataSourceImpl
       'Accept': 'application/json',
       'Content-Type': 'application/json',
       'Authorization': 'Bearer $cleanToken',
-      'Cookie': 'driver_token=$cleanToken',
     };
 
     final requestBody = jsonEncode({

@@ -59,7 +59,7 @@ class _TripDetailsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         elevation: 0.5,
         backgroundColor: Colors.white,
@@ -214,16 +214,16 @@ class _TripDetailsView extends StatelessWidget {
     IconData statusIcon;
 
     if (isCompleted) {
-      statusColor = const Color(0xFF10B981);
-      statusBgColor = const Color(0xFFECFDF5);
+      statusColor = AppColors.secondary;
+      statusBgColor = AppColors.lightGreen;
       statusIcon = Icons.check_circle_rounded;
     } else if (isCancelled) {
       statusColor = AppColors.error;
       statusBgColor = const Color(0xFFFEF2F2);
       statusIcon = Icons.cancel_rounded;
     } else {
-      statusColor = const Color(0xFF2563EB);
-      statusBgColor = const Color(0xFFEFF6FF);
+      statusColor = AppColors.info;
+      statusBgColor = AppColors.lightOrange;
       statusIcon = Icons.access_time_filled_rounded;
     }
 
@@ -253,7 +253,7 @@ class _TripDetailsView extends StatelessWidget {
               gradient: LinearGradient(
                 colors: trip.isDriverToDriver
                     ? const [Color(0xFF312E81), Color(0xFF4F46E5)]
-                    : const [Color(0xFF065F46), Color(0xFF059669)],
+                    : const [AppColors.darkGreen, AppColors.secondary],
               ),
               borderRadius: BorderRadius.circular(8),
             ),
@@ -379,7 +379,7 @@ class _TripDetailsView extends StatelessWidget {
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
+                    color: AppColors.lightGreen,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: const Color(0xFFA7F3D0)),
                   ),
@@ -391,7 +391,7 @@ class _TripDetailsView extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF065F46),
+                          color: AppColors.darkGreen,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -400,7 +400,7 @@ class _TripDetailsView extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF047857),
+                          color: AppColors.darkGreen,
                         ),
                       ),
                     ],
@@ -410,7 +410,7 @@ class _TripDetailsView extends StatelessWidget {
           ),
 
           const SizedBox(height: 14),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, thickness: 1, color: AppColors.background),
           const SizedBox(height: 12),
 
           // Row 3: Service Mode, Trip Type, and Payment Badge
@@ -422,32 +422,32 @@ class _TripDetailsView extends StatelessWidget {
               _buildMetaTag(
                 Icons.directions_car_rounded,
                 '${trip.serviceType.toUpperCase()} • ${trip.tripType.replaceAll('_', ' ').toUpperCase()}',
-                const Color(0xFFF1F5F9),
+                AppColors.background,
                 Colors.grey.shade700,
               ),
               if (trip.durationDays > 0)
                 _buildMetaTag(
                   Icons.calendar_today_rounded,
                   '${trip.durationDays} ${trip.durationDays == 1 ? 'DAY' : 'DAYS'}',
-                  const Color(0xFFEFF6FF),
-                  const Color(0xFF1D4ED8),
+                  AppColors.lightOrange,
+                  AppColors.info,
                 )
               else if (trip.durationHours > 0)
                 _buildMetaTag(
                   Icons.schedule_rounded,
                   '${trip.durationHours} HOURS',
-                  const Color(0xFFEFF6FF),
-                  const Color(0xFF1D4ED8),
+                  AppColors.lightOrange,
+                  AppColors.info,
                 ),
               _buildMetaTag(
                 Icons.payment_rounded,
                 '${trip.paymentMethod.toUpperCase()} (${trip.paymentStatus.toUpperCase()})',
                 trip.paymentStatus.toLowerCase() == 'paid'
-                    ? const Color(0xFFECFDF5)
-                    : const Color(0xFFFEF3C7),
+                    ? AppColors.lightGreen
+                    : AppColors.lightOrange,
                 trip.paymentStatus.toLowerCase() == 'paid'
-                    ? const Color(0xFF047857)
-                    : const Color(0xFFB45309),
+                    ? AppColors.darkGreen
+                    : AppColors.darkOrange,
               ),
             ],
           ),
@@ -557,10 +557,10 @@ class _TripDetailsView extends StatelessWidget {
                   width: 18,
                   height: 18,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
+                    color: AppColors.lightGreen,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: const Color(0xFF10B981),
+                      color: AppColors.secondary,
                       width: 2,
                     ),
                   ),
@@ -569,7 +569,7 @@ class _TripDetailsView extends StatelessWidget {
                       width: 6,
                       height: 6,
                       decoration: const BoxDecoration(
-                        color: Color(0xFF10B981),
+                        color: AppColors.secondary,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -657,7 +657,7 @@ class _TripDetailsView extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: AppColors.background,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
@@ -921,21 +921,21 @@ class _TripDetailsView extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
+              color: AppColors.lightOrange,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: const Color(0xFFBFDBFE)),
             ),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.map_rounded, size: 16, color: Color(0xFF2563EB)),
+                Icon(Icons.map_rounded, size: 16, color: AppColors.info),
                 SizedBox(width: 4),
                 Text(
                   'Map',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF2563EB),
+                    color: AppColors.info,
                   ),
                 ),
               ],
@@ -1022,8 +1022,8 @@ class _TripDetailsView extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: isRapido
-                      ? const Color(0xFFFEF3C7)
-                      : const Color(0xFFECFDF5),
+                      ? AppColors.lightOrange
+                      : AppColors.lightGreen,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -1032,8 +1032,8 @@ class _TripDetailsView extends StatelessWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: isRapido
-                        ? const Color(0xFFB45309)
-                        : const Color(0xFF047857),
+                        ? AppColors.darkOrange
+                        : AppColors.darkGreen,
                   ),
                 ),
               ),
@@ -1044,13 +1044,13 @@ class _TripDetailsView extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
               color: isRapido
-                  ? const Color(0xFFFFFBEB)
-                  : const Color(0xFFF8FAFC),
+                  ? AppColors.lightOrange
+                  : AppColors.background,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: isRapido
-                    ? const Color(0xFFFCD34D)
-                    : const Color(0xFFE2E8F0),
+                    ? AppColors.premiumGold
+                    : AppColors.border,
               ),
             ),
             child: Row(
@@ -1058,19 +1058,19 @@ class _TripDetailsView extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: isRapido ? const Color(0xFFFEF3C7) : Colors.white,
+                    color: isRapido ? AppColors.lightOrange : Colors.white,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
                       color: isRapido
                           ? const Color(0xFFFDE68A)
-                          : const Color(0xFFE2E8F0),
+                          : AppColors.border,
                     ),
                   ),
                   child: Icon(
                     returnIcon,
                     size: 22,
                     color: isRapido
-                        ? const Color(0xFFD97706)
+                        ? AppColors.darkOrange
                         : AppColors.primary,
                   ),
                 ),
@@ -1090,8 +1090,8 @@ class _TripDetailsView extends StatelessWidget {
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.5,
                               color: isRapido
-                                  ? const Color(0xFFB45309)
-                                  : const Color(0xFF64748B),
+                                  ? AppColors.darkOrange
+                                  : AppColors.hint,
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -1116,8 +1116,8 @@ class _TripDetailsView extends StatelessWidget {
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w700,
                                 color: isRapido
-                                    ? const Color(0xFF92400E)
-                                    : const Color(0xFF0F172A),
+                                    ? AppColors.darkOrange
+                                    : AppColors.textPrimary,
                               ),
                             ),
                           ),
@@ -1130,7 +1130,7 @@ class _TripDetailsView extends StatelessWidget {
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: isRapido
-                              ? const Color(0xFF78350F)
+                              ? AppColors.darkOrange
                               : AppColors.textPrimaryLight,
                         ),
                       ),
@@ -1149,7 +1149,7 @@ class _TripDetailsView extends StatelessWidget {
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(6),
                                 border: Border.all(
-                                  color: const Color(0xFFCBD5E1),
+                                  color: AppColors.border,
                                 ),
                               ),
                               child: Text(
@@ -1157,7 +1157,7 @@ class _TripDetailsView extends StatelessWidget {
                                 style: const TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF334155),
+                                  color: AppColors.textSecondary,
                                 ),
                               ),
                             );
@@ -1217,7 +1217,7 @@ class _TripDetailsView extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: AppColors.background,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Text(
@@ -1225,7 +1225,7 @@ class _TripDetailsView extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF475569),
+                    color: AppColors.textSecondary,
                   ),
                 ),
               ),
@@ -1236,9 +1236,9 @@ class _TripDetailsView extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: AppColors.background,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: AppColors.border),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1246,7 +1246,7 @@ class _TripDetailsView extends StatelessWidget {
                 const Icon(
                   Icons.format_quote_rounded,
                   size: 20,
-                  color: Color(0xFF94A3B8),
+                  color: AppColors.hint,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -1255,7 +1255,7 @@ class _TripDetailsView extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF1E293B),
+                      color: AppColors.textPrimary,
                       height: 1.45,
                     ),
                   ),
@@ -1313,7 +1313,7 @@ class _TripDetailsView extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: isD2D
                       ? const Color(0xFFEEF2FF)
-                      : const Color(0xFFECFDF5),
+                      : AppColors.lightGreen,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: isD2D
@@ -1327,8 +1327,8 @@ class _TripDetailsView extends StatelessWidget {
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
                     color: isD2D
-                        ? const Color(0xFF4338CA)
-                        : const Color(0xFF047857),
+                        ? AppColors.info
+                        : AppColors.darkGreen,
                   ),
                 ),
               ),
@@ -1403,7 +1403,7 @@ class _TripDetailsView extends StatelessWidget {
                 const Icon(
                   Icons.home_outlined,
                   size: 16,
-                  color: Color(0xFF64748B),
+                  color: AppColors.hint,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -1411,7 +1411,7 @@ class _TripDetailsView extends StatelessWidget {
                     trip.customerAddress,
                     style: const TextStyle(
                       fontSize: 12.5,
-                      color: Color(0xFF64748B),
+                      color: AppColors.hint,
                     ),
                   ),
                 ),
@@ -1515,7 +1515,7 @@ class _TripDetailsView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: AppColors.background,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.grey.shade200),
       ),
@@ -1588,8 +1588,8 @@ class _TripDetailsView extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: trip.paymentStatus.toLowerCase() == 'paid'
-                      ? const Color(0xFFECFDF5)
-                      : const Color(0xFFFFFBEB),
+                      ? AppColors.lightGreen
+                      : AppColors.lightOrange,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -1598,8 +1598,8 @@ class _TripDetailsView extends StatelessWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: trip.paymentStatus.toLowerCase() == 'paid'
-                        ? const Color(0xFF047857)
-                        : const Color(0xFFB45309),
+                        ? AppColors.darkGreen
+                        : AppColors.darkOrange,
                   ),
                 ),
               ),
@@ -1636,7 +1636,7 @@ class _TripDetailsView extends StatelessWidget {
 
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
-            child: Divider(height: 1, thickness: 1, color: Color(0xFFE2E8F0)),
+            child: Divider(height: 1, thickness: 1, color: AppColors.border),
           ),
 
           _buildCostRow(
@@ -1715,7 +1715,7 @@ class _TripDetailsView extends StatelessWidget {
               const Icon(
                 Icons.star_rounded,
                 size: 20,
-                color: Color(0xFFFFB800),
+                color: AppColors.primary,
               ),
               const SizedBox(width: 8),
               Text(
@@ -1732,7 +1732,7 @@ class _TripDetailsView extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
+                    color: AppColors.lightGreen,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Text(
@@ -1740,7 +1740,7 @@ class _TripDetailsView extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF047857),
+                      color: AppColors.darkGreen,
                     ),
                   ),
                 ),
@@ -1751,7 +1751,7 @@ class _TripDetailsView extends StatelessWidget {
             isAlreadyRated
                 ? 'Thank you for rating ${trip.customerName}. Your feedback helps our community.'
                 : 'Help us recognize great passengers by leaving a rating for ${trip.customerName}.',
-            style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 13, color: AppColors.hint),
           ),
           if (!isAlreadyRated) ...[
             const SizedBox(height: 14),
@@ -1790,7 +1790,7 @@ class _TripDetailsView extends StatelessWidget {
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
-                  foregroundColor: const Color(0xFF0F172A),
+                  foregroundColor: AppColors.textPrimary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),

@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -145,10 +146,10 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: Color(0xFF2563EB),
+              primary: AppColors.info,
               onPrimary: Colors.white,
               surface: Colors.white,
-              onSurface: Color(0xFF0F172A),
+              onSurface: AppColors.textPrimary,
             ),
           ),
           child: child!,
@@ -167,10 +168,10 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: Color(0xFF2563EB),
+              primary: AppColors.info,
               onPrimary: Colors.white,
               surface: Colors.white,
-              onSurface: Color(0xFF0F172A),
+              onSurface: AppColors.textPrimary,
             ),
           ),
           child: child!,
@@ -281,7 +282,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
             ),
           ],
         ),
-        backgroundColor: const Color(0xFFEF4444),
+        backgroundColor: AppColors.error,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         margin: const EdgeInsets.all(16),
@@ -404,6 +405,35 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
     final charges =
         context.read<HomeBloc>().state.currentCharges ??
         CommonChargesCache.instance.currentCharges;
+
+    if (_pickupLat != null &&
+        _pickupLng != null &&
+        _dropLat != null &&
+        _dropLng != null) {
+      final distanceLimit = charges?.resolveDistanceLimitKm(
+            serviceType: _serviceType,
+            tripType: _tripType,
+            scheduleHour: _selectedDateTime?.hour,
+          ) ??
+          0.0;
+      if (distanceLimit > 0) {
+        const p = 0.017453292519943295;
+        final a =
+            0.5 -
+            math.cos((_dropLat! - _pickupLat!) * p) / 2 +
+            math.cos(_pickupLat! * p) *
+                math.cos(_dropLat! * p) *
+                (1 - math.cos((_dropLng! - _pickupLng!) * p)) /
+                2;
+        final distanceKm = 12742 * math.asin(math.sqrt(a));
+        if (distanceKm > distanceLimit) {
+          _showErrorSnackBar(
+            'Distance (${distanceKm.toStringAsFixed(1)} km) exceeds the maximum ${distanceLimit.toInt()} km limit for this trip. Please select a closer destination or switch to Outstation.',
+          );
+          return null;
+        }
+      }
+    }
     final dynamicNote = charges?.outstation?.roundTrip?.note.trim() ?? '';
     final String resolvedNote = dynamicNote.isNotEmpty
         ? dynamicNote
@@ -551,7 +581,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF1E1E24),
+                                color: AppColors.black,
                               ),
                             ),
                             SizedBox(height: 2),
@@ -584,7 +614,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                       subtitle:
                           'Pay online securely via UPI, Card or NetBanking',
                       icon: Icons.account_balance_wallet_rounded,
-                      iconColor: const Color(0xFF4338CA),
+                      iconColor: AppColors.info,
                       onChanged: (val) {
                         setModalState(() => tempSelected = val);
                       },
@@ -596,7 +626,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                       title: 'Cash Payment',
                       subtitle: 'Proceed with cash payment',
                       icon: Icons.payments_rounded,
-                      iconColor: const Color(0xFF15803D),
+                      iconColor: AppColors.secondary,
                       onChanged: (val) {
                         setModalState(() => tempSelected = val);
                       },
@@ -614,7 +644,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                           _dispatchDtoDBooking(rootContext, request);
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2563EB),
+                          backgroundColor: AppColors.info,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
@@ -664,10 +694,10 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
           decoration: BoxDecoration(
             color: isSelected
                 ? iconColor.withValues(alpha: 0.06)
-                : const Color(0xFFF8FAFC),
+                : AppColors.background,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: isSelected ? iconColor : const Color(0xFFE2E8F0),
+              color: isSelected ? iconColor : AppColors.border,
               width: isSelected ? 1.6 : 1,
             ),
           ),
@@ -692,7 +722,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                       style: const TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -700,7 +730,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                       subtitle,
                       style: const TextStyle(
                         fontSize: 11.5,
-                        color: Color(0xFF64748B),
+                        color: AppColors.hint,
                       ),
                     ),
                   ],
@@ -848,7 +878,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
             ),
           ],
         ),
-        backgroundColor: const Color(0xFF10B981),
+        backgroundColor: AppColors.secondary,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         margin: const EdgeInsets.all(16),
@@ -1055,14 +1085,14 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
             width: 34,
             height: 34,
             decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
+              color: AppColors.lightOrange,
               borderRadius: BorderRadius.circular(9),
               border: Border.all(color: const Color(0xFFBFDBFE)),
             ),
             child: const Icon(
               Icons.directions_car_rounded,
               size: 20,
-              color: Color(0xFF2563EB),
+              color: AppColors.info,
             ),
           ),
           const SizedBox(width: 10),
@@ -1244,7 +1274,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                     width: 26,
                     height: 26,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: AppColors.lightOrange,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Center(
@@ -1252,7 +1282,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                         width: 9,
                         height: 9,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF2563EB),
+                          color: AppColors.info,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -1267,7 +1297,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                           'DROP DESTINATION',
                           style:
                               AppTypography.badgeText(
-                                color: const Color(0xFF2563EB),
+                                color: AppColors.info,
                               ).copyWith(
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w800,
@@ -1343,10 +1373,10 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+            color: AppColors.textPrimary.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -1500,14 +1530,14 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                               const Icon(
                                 Icons.calendar_today_rounded,
                                 size: 14,
-                                color: Color(0xFF2563EB),
+                                color: AppColors.info,
                               ),
                               const SizedBox(width: 6),
                               Text(
                                 'SCHEDULE',
                                 style:
                                     AppTypography.badgeText(
-                                      color: const Color(0xFF2563EB),
+                                      color: AppColors.info,
                                     ).copyWith(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w800,
@@ -1557,14 +1587,14 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                             const Icon(
                               Icons.timer_outlined,
                               size: 14,
-                              color: Color(0xFF2563EB),
+                              color: AppColors.info,
                             ),
                             const SizedBox(width: 6),
                             Text(
                               isLocal ? 'DURATION' : 'DAYS',
                               style:
                                   AppTypography.badgeText(
-                                    color: const Color(0xFF2563EB),
+                                    color: AppColors.info,
                                   ).copyWith(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
@@ -1585,7 +1615,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                                 width: 28,
                                 height: 28,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEFF6FF),
+                                  color: AppColors.lightOrange,
                                   borderRadius: BorderRadius.circular(6),
                                   border: Border.all(
                                     color: const Color(0xFFBFDBFE),
@@ -1595,7 +1625,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                                   child: Icon(
                                     Icons.remove,
                                     size: 16,
-                                    color: Color(0xFF2563EB),
+                                    color: AppColors.info,
                                   ),
                                 ),
                               ),
@@ -1621,7 +1651,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                                 width: 28,
                                 height: 28,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEFF6FF),
+                                  color: AppColors.lightOrange,
                                   borderRadius: BorderRadius.circular(6),
                                   border: Border.all(
                                     color: const Color(0xFFBFDBFE),
@@ -1631,7 +1661,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                                   child: Icon(
                                     Icons.add,
                                     size: 16,
-                                    color: Color(0xFF2563EB),
+                                    color: AppColors.info,
                                   ),
                                 ),
                               ),
@@ -1693,7 +1723,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.3,
                       ),
-                  cursorColor: const Color(0xFF2563EB),
+                  cursorColor: AppColors.info,
                   inputFormatters: [
                     FilteringTextInputFormatter.digitsOnly,
                     LengthLimitingTextInputFormatter(10),
@@ -1769,7 +1799,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                       borderSide: const BorderSide(
-                        color: Color(0xFF2563EB),
+                        color: AppColors.info,
                         width: 1.5,
                       ),
                     ),
@@ -1838,7 +1868,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                   style: AppTypography.headingSmall(
                     color: AppColors.textPrimaryLight,
                   ).copyWith(fontSize: 15, fontWeight: FontWeight.w800),
-                  cursorColor: const Color(0xFF2563EB),
+                  cursorColor: AppColors.info,
                   decoration: InputDecoration(
                     hintText: '0',
                     hintStyle: AppTypography.inputHint(
@@ -1857,7 +1887,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                             '₹',
                             style:
                                 AppTypography.headingSmall(
-                                  color: const Color(0xFF2563EB),
+                                  color: AppColors.info,
                                 ).copyWith(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w800,
@@ -1910,7 +1940,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                       borderSide: const BorderSide(
-                        color: Color(0xFF2563EB),
+                        color: AppColors.info,
                         width: 1.5,
                       ),
                     ),
@@ -1954,10 +1984,10 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+            color: AppColors.textPrimary.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -1970,7 +2000,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
           Text(
             'Vehicle Category',
             style: GoogleFonts.inter(
-              color: const Color(0xFF334155),
+              color: AppColors.textSecondary,
               fontWeight: FontWeight.w700,
               fontSize: 12.5,
             ),
@@ -2012,7 +2042,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
           Text(
             'Transmission',
             style: GoogleFonts.inter(
-              color: const Color(0xFF334155),
+              color: AppColors.textSecondary,
               fontWeight: FontWeight.w700,
               fontSize: 12.5,
             ),
@@ -2060,10 +2090,10 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+            color: AppColors.textPrimary.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -2076,7 +2106,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
           Text(
             'Trip Notes / Special Instructions',
             style: GoogleFonts.inter(
-              color: const Color(0xFF334155),
+              color: AppColors.textSecondary,
               fontWeight: FontWeight.w700,
               fontSize: 12.5,
             ),
@@ -2089,15 +2119,15 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
             minLines: 3,
             textCapitalization: TextCapitalization.sentences,
             style: GoogleFonts.inter(
-              color: const Color(0xFF0F172A),
+              color: AppColors.textPrimary,
               fontSize: 13.5,
               fontWeight: FontWeight.w500,
             ),
-            cursorColor: const Color(0xFF2563EB),
+            cursorColor: AppColors.info,
             decoration: InputDecoration(
               hintText: 'Enter pickup notes or instructions for driver...',
               hintStyle: GoogleFonts.inter(
-                color: const Color(0xFF94A3B8),
+                color: AppColors.hint,
                 fontSize: 13,
                 fontWeight: FontWeight.w400,
               ),
@@ -2110,25 +2140,25 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                       child: const Icon(
                         Icons.close_rounded,
                         size: 16,
-                        color: Color(0xFF94A3B8),
+                        color: AppColors.hint,
                       ),
                     )
                   : null,
               filled: true,
-              fillColor: const Color(0xFFF8FAFC),
+              fillColor: AppColors.background,
               contentPadding: const EdgeInsets.all(12),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                borderSide: const BorderSide(color: AppColors.border),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                borderSide: const BorderSide(color: AppColors.border),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: const BorderSide(
-                  color: Color(0xFF2563EB),
+                  color: AppColors.info,
                   width: 1.5,
                 ),
               ),
@@ -2161,12 +2191,12 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
         decoration: BoxDecoration(
           color: isSelected
-              ? const Color(0xFFEFF6FF)
+              ? AppColors.lightOrange
               : AppColors.lightInputFill,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: isSelected
-                ? const Color(0xFF2563EB)
+                ? AppColors.info
                 : AppColors.lightCardBorder,
             width: isSelected ? 1.5 : 1.0,
           ),
@@ -2177,7 +2207,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
               icon,
               size: 20,
               color: isSelected
-                  ? const Color(0xFF2563EB)
+                  ? AppColors.info
                   : AppColors.textMutedLight,
             ),
             const SizedBox(height: 4),
@@ -2186,7 +2216,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
               style:
                   AppTypography.headingSmall(
                     color: isSelected
-                        ? const Color(0xFF1D4ED8)
+                        ? AppColors.info
                         : AppColors.textPrimaryLight,
                   ).copyWith(
                     fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
@@ -2197,7 +2227,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
               subtitle,
               style: AppTypography.bodySmall(
                 color: isSelected
-                    ? const Color(0xFF2563EB)
+                    ? AppColors.info
                     : AppColors.textMutedLight,
               ).copyWith(fontSize: 9.5),
             ),
@@ -2223,12 +2253,12 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
         decoration: BoxDecoration(
           color: isSelected
-              ? const Color(0xFFEFF6FF)
+              ? AppColors.lightOrange
               : AppColors.lightInputFill,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: isSelected
-                ? const Color(0xFF2563EB)
+                ? AppColors.info
                 : AppColors.lightCardBorder,
             width: isSelected ? 1.5 : 1.0,
           ),
@@ -2240,7 +2270,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
               icon,
               size: 15,
               color: isSelected
-                  ? const Color(0xFF2563EB)
+                  ? AppColors.info
                   : AppColors.textMutedLight,
             ),
             const SizedBox(width: 6),
@@ -2253,7 +2283,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                   style:
                       AppTypography.headingSmall(
                         color: isSelected
-                            ? const Color(0xFF1D4ED8)
+                            ? AppColors.info
                             : AppColors.textPrimaryLight,
                       ).copyWith(
                         fontSize: 12,
@@ -2266,7 +2296,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                   subtitle,
                   style: AppTypography.bodySmall(
                     color: isSelected
-                        ? const Color(0xFF2563EB)
+                        ? AppColors.info
                         : AppColors.textMutedLight,
                   ).copyWith(fontSize: 9.5),
                 ),
@@ -2327,7 +2357,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                 height: 18,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: Color(0xFF2563EB),
+                  color: AppColors.info,
                 ),
               ),
             ),
@@ -2391,11 +2421,11 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       decoration: BoxDecoration(
-        color: isSelected ? const Color(0xFFEFF6FF) : AppColors.lightSurface,
+        color: isSelected ? AppColors.lightOrange : AppColors.lightSurface,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: isSelected
-              ? const Color(0xFF2563EB)
+              ? AppColors.info
               : AppColors.lightCardBorder,
           width: isSelected ? 1.5 : 1.0,
         ),
@@ -2416,12 +2446,12 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                   height: 16,
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? const Color(0xFF2563EB)
+                        ? AppColors.info
                         : AppColors.transparent,
                     borderRadius: BorderRadius.circular(4),
                     border: Border.all(
                       color: isSelected
-                          ? const Color(0xFF2563EB)
+                          ? AppColors.info
                           : AppColors.lightCardBorder,
                       width: 1.5,
                     ),
@@ -2441,7 +2471,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                   _getTransitIcon(vehicle),
                   size: 15,
                   color: isSelected
-                      ? const Color(0xFF2563EB)
+                      ? AppColors.info
                       : AppColors.textMutedLight,
                 ),
                 const SizedBox(width: 6),
@@ -2450,7 +2480,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                   style:
                       AppTypography.bodySmall(
                         color: isSelected
-                            ? const Color(0xFF1D4ED8)
+                            ? AppColors.info
                             : AppColors.textSecondaryLight,
                       ).copyWith(
                         fontSize: 12,
@@ -2655,11 +2685,11 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                     ? null
                     : () => _onPostDriverBookingPressed(context),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2563EB),
+                  backgroundColor: AppColors.info,
                   foregroundColor: Colors.white,
                   disabledBackgroundColor: const Color(0xFF93C5FD),
                   elevation: 2,
-                  shadowColor: const Color(0xFF2563EB).withValues(alpha: 0.35),
+                  shadowColor: AppColors.info.withValues(alpha: 0.35),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -2670,7 +2700,7 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
                     gradient: isSubmitting
                         ? null
                         : const LinearGradient(
-                            colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+                            colors: [AppColors.info, AppColors.info],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),

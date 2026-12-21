@@ -31,6 +31,46 @@ class CommonChargesEntity extends Equatable {
     this.version,
   });
 
+  /// Resolves the configured distanceLimit (km) for Local (one_way & round_trip).
+  /// Outstation is unrestricted (returns 0.0 to preserve previous logic).
+  double resolveDistanceLimitKm({
+    required String serviceType,
+    required String tripType,
+    int? scheduleHour,
+  }) {
+    final bool isOutstation = serviceType.toLowerCase().contains('outstation');
+    if (isOutstation) return 0.0;
+
+    final bool isOneWay = !tripType.toLowerCase().contains('round');
+    final int hour = scheduleHour ?? DateTime.now().hour;
+
+    final trip = isOneWay ? local?.oneWay : local?.roundTrip;
+    final morning = trip?.morningHours;
+    final night = trip?.nightHours;
+
+    final bool isNight = _isHourInRange(hour, night?.timeRange ?? '') ||
+        (!_isHourInRange(hour, morning?.timeRange ?? '') &&
+            (hour >= 22 || hour < 6));
+    final limit = isNight
+        ? (night?.distanceLimit ?? 0.0)
+        : (morning?.distanceLimit ?? 0.0);
+    if (limit > 0) return limit;
+    final radius = chargesLimits?.localStationRadiusKm ?? 0.0;
+    return radius > 0 ? radius : 0.0;
+  }
+
+  static bool _isHourInRange(int hour, String range) {
+    final parts = range.split('-');
+    if (parts.length != 2) return false;
+    final start = int.tryParse(parts[0].split(':').first.trim());
+    final end = int.tryParse(parts[1].split(':').first.trim());
+    if (start == null || end == null) return false;
+    if (start <= end) {
+      return hour >= start && hour < end;
+    }
+    return hour >= start || hour < end;
+  }
+
   @override
   List<Object?> get props => [
     id,
@@ -81,6 +121,7 @@ class HoursChargeEntity extends Equatable {
   final String timeRange;
   final double customerPrice;
   final double driverPrice;
+  final double driverPayoutPercentage;
   final String? chargeType;
   final double distanceLimit;
   final bool perSecondChargeEnabled;
@@ -91,6 +132,7 @@ class HoursChargeEntity extends Equatable {
     required this.timeRange,
     required this.customerPrice,
     required this.driverPrice,
+    this.driverPayoutPercentage = 0.0,
     this.chargeType,
     this.distanceLimit = 0.0,
     this.perSecondChargeEnabled = false,
@@ -103,6 +145,7 @@ class HoursChargeEntity extends Equatable {
     timeRange,
     customerPrice,
     driverPrice,
+    driverPayoutPercentage,
     chargeType,
     distanceLimit,
     perSecondChargeEnabled,
@@ -126,6 +169,7 @@ class OutstationTripChargesEntity extends Equatable {
   final int day;
   final double customerPrice;
   final double driverPrice;
+  final double driverPayoutPercentage;
   final String note;
   final double discountPercentage;
   final bool perSecondChargeEnabled;
@@ -138,6 +182,7 @@ class OutstationTripChargesEntity extends Equatable {
     required this.day,
     required this.customerPrice,
     required this.driverPrice,
+    this.driverPayoutPercentage = 0.0,
     this.note = '',
     this.discountPercentage = 0.0,
     this.perSecondChargeEnabled = false,
@@ -152,6 +197,7 @@ class OutstationTripChargesEntity extends Equatable {
     day,
     customerPrice,
     driverPrice,
+    driverPayoutPercentage,
     note,
     discountPercentage,
     perSecondChargeEnabled,
@@ -216,6 +262,8 @@ class ChargesLimitsEntity extends Equatable {
   final DriverReferConfigEntity driverReferConfig;
   final RejectionConfigEntity rejectionConfig;
   final TaxConfigEntity taxConfig;
+  final JobPostingConfigEntity jobPostingConfig;
+  final double localStationRadiusKm;
 
   const ChargesLimitsEntity({
     this.id = '',
@@ -223,6 +271,8 @@ class ChargesLimitsEntity extends Equatable {
     this.driverReferConfig = const DriverReferConfigEntity(),
     this.rejectionConfig = const RejectionConfigEntity(),
     this.taxConfig = const TaxConfigEntity(),
+    this.jobPostingConfig = const JobPostingConfigEntity(),
+    this.localStationRadiusKm = 30.0,
   });
 
   @override
@@ -232,7 +282,18 @@ class ChargesLimitsEntity extends Equatable {
     driverReferConfig,
     rejectionConfig,
     taxConfig,
+    jobPostingConfig,
+    localStationRadiusKm,
   ];
+}
+
+class JobPostingConfigEntity extends Equatable {
+  final double postingFee;
+
+  const JobPostingConfigEntity({this.postingFee = 0.0});
+
+  @override
+  List<Object?> get props => [postingFee];
 }
 
 class UserReferConfigEntity extends Equatable {

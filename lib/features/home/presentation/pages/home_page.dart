@@ -41,7 +41,13 @@ class HomePage extends StatelessWidget {
       create: (_) =>
           InjectionContainer.createHomeBloc(driverToken: customer.token)
             ..add(const ToggleOnlineStatusEvent(forceStatus: true))
-            ..add(LoadCommonChargesEvent(token: customer.token, silent: true)),
+            ..add(
+              LoadCommonChargesEvent(
+                token: customer.token,
+                silent: true,
+                forceRefresh: true,
+              ),
+            ),
       child: _HomeView(customer: customer),
     );
   }
@@ -112,6 +118,7 @@ class _HomeViewState extends State<_HomeView> {
 
     final homeBloc = context.read<HomeBloc>();
     if (!homeBloc.state.isOnline ||
+        !homeBloc.state.isVerified ||
         !homeBloc.state.hasActiveSubscription ||
         homeBloc.state.acceptedRide != null) {
       _activeAlertRidesNotifier.value = [];
@@ -154,7 +161,10 @@ class _HomeViewState extends State<_HomeView> {
               current.newRideAlert != previous.newRideAlert &&
               !previous.isLoadingRides),
       listener: (context, state) {
-        if (state.newRideAlert != null && state.isOnline) {
+        if (state.newRideAlert != null &&
+            state.isOnline &&
+            state.isVerified &&
+            state.hasActiveSubscription) {
           _enqueueRideAlert(state.newRideAlert!);
         }
         if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
@@ -176,12 +186,12 @@ class _HomeViewState extends State<_HomeView> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               elevation: 4,
-              backgroundColor: const Color(0xFF1E293B),
+              backgroundColor: AppColors.black,
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
                 side: BorderSide(
-                  color: Colors.red.shade400.withValues(alpha: 0.5),
+                  color: AppColors.error.withValues(alpha: 0.5),
                   width: 1,
                 ),
               ),
@@ -192,12 +202,12 @@ class _HomeViewState extends State<_HomeView> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444).withValues(alpha: 0.15),
+                      color: AppColors.error.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.cancel_rounded,
-                      color: Color(0xFFEF4444),
+                      color: AppColors.error,
                       size: 20,
                     ),
                   ),
@@ -258,7 +268,7 @@ class _HomeViewState extends State<_HomeView> {
                   ),
                 ],
               ),
-              backgroundColor: const Color(0xFF10B981),
+              backgroundColor: AppColors.secondary,
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -286,7 +296,7 @@ class _HomeViewState extends State<_HomeView> {
                     children: [
                       CircleAvatar(
                         radius: 20,
-                        backgroundColor: const Color(0xFFE2E8F0),
+                        backgroundColor: AppColors.lightOrange,
                         backgroundImage: customer.avatarUrl.isNotEmpty
                             ? NetworkImage(customer.avatarUrl)
                             : null,
@@ -294,7 +304,7 @@ class _HomeViewState extends State<_HomeView> {
                             ? const Icon(
                                 Icons.person_rounded,
                                 size: 22,
-                                color: Color(0xFF1E3A8A),
+                                color: AppColors.primary,
                               )
                             : null,
                       ),
@@ -326,8 +336,8 @@ class _HomeViewState extends State<_HomeView> {
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
                                       color: state.isOnline
-                                          ? const Color(0xFF10B981)
-                                          : AppColors.textMutedLight,
+                                          ? AppColors.secondary
+                                          : AppColors.hint,
                                     ),
                                   ),
                                   const SizedBox(width: 6),
@@ -337,8 +347,8 @@ class _HomeViewState extends State<_HomeView> {
                                         : 'Offline',
                                     style: AppTypography.bodySmall(
                                       color: state.isOnline
-                                          ? const Color(0xFF10B981)
-                                          : AppColors.textMutedLight,
+                                          ? AppColors.secondary
+                                          : AppColors.hint,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -362,7 +372,7 @@ class _HomeViewState extends State<_HomeView> {
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                         color: state.isOnline
-                            ? const Color(0xFF10B981)
+                            ? AppColors.secondary
                             : secondaryTextColor,
                       ),
                     ),
@@ -370,10 +380,10 @@ class _HomeViewState extends State<_HomeView> {
                     Switch(
                       value: state.isOnline,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      activeThumbColor: const Color(0xFF10B981),
-                      activeTrackColor: const Color(
-                        0xFF10B981,
-                      ).withValues(alpha: 0.3),
+                      activeThumbColor: AppColors.secondary,
+                      activeTrackColor: AppColors.secondary.withValues(
+                        alpha: 0.3,
+                      ),
                       onChanged: (value) {
                         context.read<HomeBloc>().add(
                           ToggleOnlineStatusEvent(forceStatus: value),
@@ -425,187 +435,6 @@ class _HomeViewState extends State<_HomeView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Stats Row
-                    Row(
-                      children: [
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              context.read<NavigationBloc>().add(
-                                const NavigationTabChanged(1),
-                              );
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.05),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                                border: Border.all(color: Colors.grey.shade200),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(8),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primary.withValues(
-                                        alpha: 0.1,
-                                      ),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(
-                                      Icons.account_balance_wallet_rounded,
-                                      color: AppColors.primary,
-                                      size: 24,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    '₹${state.todaysEarnings.toStringAsFixed(0)}',
-                                    style: AppTypography.headingMedium(
-                                      color: primaryTextColor,
-                                    ).copyWith(fontSize: 18),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    "Earnings",
-                                    style: AppTypography.bodySmall(
-                                      color: secondaryTextColor,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              context.read<NavigationBloc>().add(
-                                const NavigationTabChanged(1),
-                              );
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.05),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                                border: Border.all(color: Colors.grey.shade200),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(8),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.secondary.withValues(
-                                        alpha: 0.1,
-                                      ),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(
-                                      Icons.directions_car_rounded,
-                                      color: AppColors.secondary,
-                                      size: 24,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    '${state.todaysTrips}',
-                                    style: AppTypography.headingMedium(
-                                      color: primaryTextColor,
-                                    ).copyWith(fontSize: 18),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    "Trips",
-                                    style: AppTypography.bodySmall(
-                                      color: secondaryTextColor,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              context.read<NavigationBloc>().add(
-                                const NavigationTabChanged(2),
-                              );
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.05),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                                border: Border.all(color: Colors.grey.shade200),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(8),
-                                    decoration: BoxDecoration(
-                                      color: const Color(
-                                        0xFFF59E0B,
-                                      ).withValues(alpha: 0.1),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(
-                                      Icons.star_rounded,
-                                      color: Color(0xFFF59E0B),
-                                      size: 24,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    '${state.rating}',
-                                    style: AppTypography.headingMedium(
-                                      color: primaryTextColor,
-                                    ).copyWith(fontSize: 18),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    "Rating",
-                                    style: AppTypography.bodySmall(
-                                      color: secondaryTextColor,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 20),
-
                     // Feature Card for Booking Driver
                     BookingDriverCard(
                       customer: customer,
@@ -621,24 +450,27 @@ class _HomeViewState extends State<_HomeView> {
                           padding: const EdgeInsets.all(24),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AppColors.card,
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: Colors.grey.shade200),
+                            border: Border.all(color: AppColors.border),
                           ),
                           child: const Column(
                             children: [
                               CircularProgressIndicator(
                                 strokeWidth: 2.5,
-                                color: Color(0xFF10B981),
+                                color: AppColors.primary,
                               ),
                               SizedBox(height: 12),
                               Text(
                                 'Checking subscription status...',
-                                style: TextStyle(color: Colors.grey),
+                                style: TextStyle(color: AppColors.hint),
                               ),
                             ],
                           ),
                         ),
+                        const SizedBox(height: 24),
+                      ] else if (!state.isVerified) ...[
+                        _buildVerificationPendingCard(context),
                         const SizedBox(height: 24),
                       ] else if (!state.hasActiveSubscription) ...[
                         _buildSubscriptionAlertCard(context),
@@ -663,13 +495,13 @@ class _HomeViewState extends State<_HomeView> {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF10B981),
+                                      color: AppColors.primary,
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Text(
                                       '${state.availableRides.length}',
                                       style: const TextStyle(
-                                        color: Colors.white,
+                                        color: AppColors.white,
                                         fontWeight: FontWeight.bold,
                                         fontSize: 12,
                                       ),
@@ -684,9 +516,7 @@ class _HomeViewState extends State<_HomeView> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(
-                                  0xFF10B981,
-                                ).withValues(alpha: 0.15),
+                                color: AppColors.lightGreen,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: const Row(
@@ -695,7 +525,7 @@ class _HomeViewState extends State<_HomeView> {
                                   Icon(
                                     Icons.radar_rounded,
                                     size: 14,
-                                    color: Color(0xFF10B981),
+                                    color: AppColors.secondary,
                                   ),
                                   SizedBox(width: 4),
                                   Text(
@@ -703,7 +533,7 @@ class _HomeViewState extends State<_HomeView> {
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.bold,
-                                      color: Color(0xFF10B981),
+                                      color: AppColors.secondary,
                                     ),
                                   ),
                                 ],
@@ -739,13 +569,13 @@ class _HomeViewState extends State<_HomeView> {
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: Colors.grey.shade200),
+                              border: Border.all(color: AppColors.border),
                             ),
                             child: const Column(
                               children: [
                                 CircularProgressIndicator(
                                   strokeWidth: 2.5,
-                                  color: Color(0xFF10B981),
+                                  color: AppColors.secondary,
                                 ),
                                 SizedBox(height: 12),
                                 Text(
@@ -770,7 +600,7 @@ class _HomeViewState extends State<_HomeView> {
                                   offset: const Offset(0, 4),
                                 ),
                               ],
-                              border: Border.all(color: Colors.grey.shade200),
+                              border: Border.all(color: AppColors.border),
                             ),
                             child: Column(
                               children: [
@@ -784,7 +614,7 @@ class _HomeViewState extends State<_HomeView> {
                                   ),
                                   child: const Icon(
                                     Icons.radar_rounded,
-                                    color: Color(0xFF10B981),
+                                    color: AppColors.secondary,
                                     size: 36,
                                   ),
                                 ),
@@ -823,7 +653,7 @@ class _HomeViewState extends State<_HomeView> {
                               offset: const Offset(0, 4),
                             ),
                           ],
-                          border: Border.all(color: Colors.grey.shade200),
+                          border: Border.all(color: AppColors.border),
                         ),
                         child: Row(
                           children: [
@@ -865,130 +695,13 @@ class _HomeViewState extends State<_HomeView> {
                       ),
                       const SizedBox(height: 24),
                     ],
-
-                    // Weekly Goal Progress
-                    Text(
-                      'Weekly Goal',
-                      style: AppTypography.headingMedium(
-                        color: primaryTextColor,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.05),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                        border: Border.all(color: Colors.grey.shade200),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Earn ₹40,000 this week',
-                                style: AppTypography.bodyMedium(
-                                  color: primaryTextColor,
-                                ).copyWith(fontWeight: FontWeight.bold),
-                              ),
-                              Text(
-                                '₹9,640 / ₹40,000',
-                                style: AppTypography.bodySmall(
-                                  color: AppColors.primary,
-                                ).copyWith(fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: LinearProgressIndicator(
-                              value: 9640.0 / 40000.0,
-                              backgroundColor: AppColors.primary.withValues(
-                                alpha: 0.1,
-                              ),
-                              color: AppColors.primary,
-                              minHeight: 8,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'You are on track to reach your goal!',
-                            style: AppTypography.bodySmall(
-                              color: secondaryTextColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Recent Trips Section
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Recent Trips',
-                          style: AppTypography.headingMedium(
-                            color: primaryTextColor,
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            context.read<NavigationBloc>().add(
-                              const NavigationTabChanged(1),
-                            );
-                          },
-                          child: Text(
-                            'See All',
-                            style: AppTypography.bodyMedium(
-                              color: AppColors.primary,
-                            ).copyWith(fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    _buildRecentTripItem(
-                      'Koramangala, BLR',
-                      '₹1960',
-                      '2:30 PM',
-                      primaryTextColor,
-                      secondaryTextColor,
-                    ),
-                    const SizedBox(height: 12),
-                    _buildRecentTripItem(
-                      'Kempegowda Airport',
-                      '₹3600',
-                      '10:15 AM',
-                      primaryTextColor,
-                      secondaryTextColor,
-                    ),
-                    const SizedBox(height: 12),
-                    _buildRecentTripItem(
-                      'MG Road, BLR',
-                      '₹1450',
-                      'Yesterday',
-                      primaryTextColor,
-                      secondaryTextColor,
-                    ),
-                    const SizedBox(height: 24),
                   ],
                 ),
               ),
             ),
             floatingActionButton: FloatingActionButton(
               onPressed: () => _openCreateRide(context),
-              backgroundColor: const Color(0xFF10B981),
+              backgroundColor: AppColors.secondary,
               foregroundColor: Colors.black87,
               elevation: 4,
               shape: const CircleBorder(),
@@ -1009,84 +722,17 @@ class _HomeViewState extends State<_HomeView> {
     );
   }
 
-  Widget _buildRecentTripItem(
-    String destination,
-    String earnings,
-    String time,
-    Color primaryText,
-    Color secondaryText,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-        border: Border.all(color: Colors.grey.shade100),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.check_circle_outline,
-              color: AppColors.primary,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  destination,
-                  style: AppTypography.bodyMedium(
-                    color: primaryText,
-                  ).copyWith(fontWeight: FontWeight.bold),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  time,
-                  style: AppTypography.bodySmall(color: secondaryText),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            earnings,
-            style: AppTypography.bodyMedium(
-              color: const Color(0xFF10B981),
-            ).copyWith(fontWeight: FontWeight.bold),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSubscriptionAlertCard(BuildContext context) {
+  Widget _buildVerificationPendingCard(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
+        color: Colors.amber.shade50,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFF59E0B), width: 1.4),
+        border: Border.all(color: Colors.amber.shade600, width: 1.4),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+            color: Colors.amber.withValues(alpha: 0.14),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -1100,12 +746,72 @@ class _HomeViewState extends State<_HomeView> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF59E0B).withValues(alpha: 0.2),
+                  color: Colors.amber.shade100,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.hourglass_top_rounded,
+                  color: Colors.amber.shade900,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Document Verification Pending',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Your documents are currently under verification. Please wait for document approval—you will not receive any bookings or need a subscription until your documents are verified.',
+            style: TextStyle(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+              height: 1.45,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSubscriptionAlertCard(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.lightOrange,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.primary, width: 1.4),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.12),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.18),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.workspace_premium_rounded,
-                  color: Color(0xFFD97706),
+                  color: AppColors.darkOrange,
                   size: 20,
                 ),
               ),
@@ -1116,7 +822,7 @@ class _HomeViewState extends State<_HomeView> {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF92400E),
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ),
@@ -1127,7 +833,7 @@ class _HomeViewState extends State<_HomeView> {
             'Your subscription is currently inactive. Please take a subscription plan to accept incoming ride requests.',
             style: TextStyle(
               fontSize: 13,
-              color: Color(0xFF78350F),
+              color: AppColors.textSecondary,
               height: 1.4,
             ),
           ),
@@ -1155,8 +861,8 @@ class _HomeViewState extends State<_HomeView> {
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD97706),
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.white,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(vertical: 11),
                 shape: RoundedRectangleBorder(
@@ -1217,12 +923,12 @@ class _HomeViewState extends State<_HomeView> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF2563EB).withValues(alpha: 0.12),
+            color: AppColors.info.withValues(alpha: 0.12),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
         ],
-        border: Border.all(color: const Color(0xFF2563EB), width: 1.5),
+        border: Border.all(color: AppColors.info, width: 1.5),
       ),
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -1239,7 +945,7 @@ class _HomeViewState extends State<_HomeView> {
                 ),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
+                    colors: [AppColors.info, AppColors.info],
                   ),
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -1271,7 +977,7 @@ class _HomeViewState extends State<_HomeView> {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: AppColors.lightOrange,
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(color: const Color(0xFFBFDBFE)),
                   ),
@@ -1280,7 +986,7 @@ class _HomeViewState extends State<_HomeView> {
                     style: const TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF1E40AF),
+                      color: AppColors.info,
                     ),
                   ),
                 ),
@@ -1294,10 +1000,10 @@ class _HomeViewState extends State<_HomeView> {
             children: [
               CircleAvatar(
                 radius: 20,
-                backgroundColor: const Color(0xFFEFF6FF),
+                backgroundColor: AppColors.lightOrange,
                 child: const Icon(
                   Icons.airline_seat_recline_normal_rounded,
-                  color: Color(0xFF2563EB),
+                  color: AppColors.info,
                   size: 20,
                 ),
               ),
@@ -1324,7 +1030,7 @@ class _HomeViewState extends State<_HomeView> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEFF6FF),
+                              color: AppColors.lightOrange,
                               borderRadius: BorderRadius.circular(4),
                               border: Border.all(
                                 color: const Color(0xFFBFDBFE),
@@ -1336,7 +1042,7 @@ class _HomeViewState extends State<_HomeView> {
                                 const Icon(
                                   Icons.badge_rounded,
                                   size: 11,
-                                  color: Color(0xFF2563EB),
+                                  color: AppColors.info,
                                 ),
                                 const SizedBox(width: 3),
                                 Text(
@@ -1344,7 +1050,7 @@ class _HomeViewState extends State<_HomeView> {
                                   style: const TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
-                                    color: Color(0xFF1D4ED8),
+                                    color: AppColors.info,
                                   ),
                                 ),
                               ],
@@ -1361,7 +1067,7 @@ class _HomeViewState extends State<_HomeView> {
                           const Icon(
                             Icons.phone_rounded,
                             size: 12,
-                            color: Color(0xFF64748B),
+                            color: AppColors.hint,
                           ),
                           const SizedBox(width: 3),
                           Text(
@@ -1398,8 +1104,8 @@ class _HomeViewState extends State<_HomeView> {
             children: [
               _buildBadge(
                 ride.vehicleType.toUpperCase(),
-                const Color(0xFF2563EB),
-                const Color(0xFFEFF6FF),
+                AppColors.info,
+                AppColors.lightOrange,
               ),
               _buildBadge(
                 ride.serviceType.toUpperCase(),
@@ -1408,13 +1114,13 @@ class _HomeViewState extends State<_HomeView> {
               ),
               _buildBadge(
                 ride.tripType.replaceAll('_', ' ').toUpperCase(),
-                const Color(0xFF059669),
-                const Color(0xFFECFDF5),
+                AppColors.secondary,
+                AppColors.lightGreen,
               ),
               _buildBadge(
                 ride.durationDisplay,
-                const Color(0xFFD97706),
-                const Color(0xFFFFFBEB),
+                AppColors.darkOrange,
+                AppColors.lightOrange,
               ),
             ],
           ),
@@ -1434,7 +1140,7 @@ class _HomeViewState extends State<_HomeView> {
           //         const Icon(
           //           Icons.commute_rounded,
           //           size: 15,
-          //           color: Color(0xFF16A34A),
+          //           color: AppColors.secondary,
           //         ),
           //         const SizedBox(width: 6),
           //         const Text(
@@ -1442,7 +1148,7 @@ class _HomeViewState extends State<_HomeView> {
           //           style: TextStyle(
           //             fontSize: 11,
           //             fontWeight: FontWeight.w600,
-          //             color: Color(0xFF166534),
+          //             color: AppColors.darkGreen,
           //           ),
           //         ),
           //         Expanded(
@@ -1451,7 +1157,7 @@ class _HomeViewState extends State<_HomeView> {
           //             style: const TextStyle(
           //               fontSize: 11,
           //               fontWeight: FontWeight.bold,
-          //               color: Color(0xFF15803D),
+          //               color: AppColors.secondary,
           //             ),
           //             overflow: TextOverflow.ellipsis,
           //           ),
@@ -1482,7 +1188,7 @@ class _HomeViewState extends State<_HomeView> {
             context: context,
             isThisRideAccepting: isThisRideAccepting,
             isThisRideDeclining: isThisRideDeclining,
-            acceptColor: const Color(0xFF2563EB),
+            acceptColor: AppColors.info,
           ),
         ],
       ),
@@ -1509,12 +1215,12 @@ class _HomeViewState extends State<_HomeView> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF10B981).withValues(alpha: 0.15),
+            color: AppColors.secondary.withValues(alpha: 0.15),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
         ],
-        border: Border.all(color: const Color(0xFF10B981), width: 1.5),
+        border: Border.all(color: AppColors.secondary, width: 1.5),
       ),
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -1530,7 +1236,7 @@ class _HomeViewState extends State<_HomeView> {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFECFDF5),
+                  color: AppColors.lightGreen,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: const Color(0xFFA7F3D0)),
                 ),
@@ -1540,13 +1246,13 @@ class _HomeViewState extends State<_HomeView> {
                     Icon(
                       Icons.person_pin_rounded,
                       size: 13,
-                      color: Color(0xFF059669),
+                      color: AppColors.secondary,
                     ),
                     SizedBox(width: 5),
                     Text(
                       'USER BOOKING REQUEST',
                       style: TextStyle(
-                        color: Color(0xFF065F46),
+                        color: AppColors.darkGreen,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.4,
@@ -1613,7 +1319,7 @@ class _HomeViewState extends State<_HomeView> {
                     //       const Icon(
                     //         Icons.phone_rounded,
                     //         size: 12,
-                    //         color: Color(0xFF64748B),
+                    //         color: AppColors.hint,
                     //       ),
                     //       const SizedBox(width: 3),
                     //       Text(
@@ -1650,29 +1356,29 @@ class _HomeViewState extends State<_HomeView> {
             children: [
               _buildBadge(
                 ride.vehicleType.toUpperCase(),
-                const Color(0xFF2563EB),
-                const Color(0xFFEFF6FF),
+                AppColors.info,
+                AppColors.info.withValues(alpha: 0.1),
               ),
               if (transmission.isNotEmpty)
                 _buildBadge(
                   transmission.toUpperCase(),
-                  const Color(0xFF0284C7),
-                  const Color(0xFFE0F2FE),
+                  AppColors.info,
+                  AppColors.info.withValues(alpha: 0.1),
                 ),
               _buildBadge(
                 ride.serviceType.toUpperCase(),
-                const Color(0xFF7C3AED),
-                const Color(0xFFF5F3FF),
+                AppColors.primary,
+                AppColors.lightOrange,
               ),
               _buildBadge(
                 ride.tripType.replaceAll('_', ' ').toUpperCase(),
-                const Color(0xFF059669),
-                const Color(0xFFECFDF5),
+                AppColors.secondary,
+                AppColors.lightGreen,
               ),
               _buildBadge(
                 ride.durationDisplay,
-                const Color(0xFFD97706),
-                const Color(0xFFFFFBEB),
+                AppColors.darkOrange,
+                AppColors.lightOrange,
               ),
             ],
           ),
@@ -1699,7 +1405,7 @@ class _HomeViewState extends State<_HomeView> {
             context: context,
             isThisRideAccepting: isThisRideAccepting,
             isThisRideDeclining: isThisRideDeclining,
-            acceptColor: const Color(0xFF10B981),
+            acceptColor: AppColors.secondary,
           ),
         ],
       ),
@@ -1725,21 +1431,24 @@ class _HomeViewState extends State<_HomeView> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
+              color: AppColors.info.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFBFDBFE), width: 1),
+              border: Border.all(
+                color: AppColors.info.withValues(alpha: 0.35),
+                width: 1,
+              ),
             ),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.map_rounded, size: 16, color: Color(0xFF2563EB)),
+                Icon(Icons.map_rounded, size: 16, color: AppColors.info),
                 SizedBox(width: 4),
                 Text(
                   'Map',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF2563EB),
+                    color: AppColors.info,
                   ),
                 ),
               ],
@@ -1754,9 +1463,9 @@ class _HomeViewState extends State<_HomeView> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
+        color: AppColors.info.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFBFDBFE)),
+        border: Border.all(color: AppColors.info.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1766,15 +1475,15 @@ class _HomeViewState extends State<_HomeView> {
               const Icon(
                 Icons.schedule_rounded,
                 size: 15,
-                color: Color(0xFF2563EB),
+                color: AppColors.info,
               ),
               const SizedBox(width: 6),
-              Text(
+              const Text(
                 'Scheduled: ',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade700,
+                  color: AppColors.textSecondary,
                 ),
               ),
               Expanded(
@@ -1783,7 +1492,7 @@ class _HomeViewState extends State<_HomeView> {
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1D4ED8),
+                    color: AppColors.info,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1797,15 +1506,15 @@ class _HomeViewState extends State<_HomeView> {
                 const Icon(
                   Icons.keyboard_return_rounded,
                   size: 14,
-                  color: Color(0xFF3B82F6),
+                  color: AppColors.info,
                 ),
                 const SizedBox(width: 6),
-                Text(
+                const Text(
                   'Return: ',
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: Colors.grey.shade700,
+                    color: AppColors.textSecondary,
                   ),
                 ),
                 Expanded(
@@ -1814,7 +1523,7 @@ class _HomeViewState extends State<_HomeView> {
                     style: const TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF1E40AF),
+                      color: AppColors.info,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -1835,9 +1544,9 @@ class _HomeViewState extends State<_HomeView> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: AppColors.background,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1868,9 +1577,7 @@ class _HomeViewState extends State<_HomeView> {
                 const SizedBox(height: 4),
                 Text(
                   ride.formattedDriverFee,
-                  style: AppTypography.headingSmall(
-                    color: const Color(0xFF10B981),
-                  ),
+                  style: AppTypography.headingSmall(color: AppColors.secondary),
                 ),
               ],
             ),
@@ -1910,7 +1617,7 @@ class _HomeViewState extends State<_HomeView> {
               child: Icon(
                 Icons.my_location_rounded,
                 size: 18,
-                color: Color(0xFF10B981),
+                color: AppColors.secondary,
               ),
             ),
             const SizedBox(width: 8),
@@ -1928,7 +1635,7 @@ class _HomeViewState extends State<_HomeView> {
           padding: EdgeInsets.only(left: 8),
           child: SizedBox(
             height: 14,
-            child: VerticalDivider(color: Colors.grey, thickness: 1.5),
+            child: VerticalDivider(color: AppColors.border, thickness: 1.5),
           ),
         ),
         Row(
@@ -2118,7 +1825,7 @@ class _HomeViewState extends State<_HomeView> {
   //               const SizedBox(height: 6),
   //               const Text(
   //                 'Share the app with fellow drivers and colleagues.',
-  //                 style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+  //                 style: TextStyle(fontSize: 13, color: AppColors.hint),
   //               ),
   //               const SizedBox(height: 16),
   //               ListTile(
@@ -2167,12 +1874,12 @@ class _HomeViewState extends State<_HomeView> {
   //                 leading: Container(
   //                   padding: const EdgeInsets.all(10),
   //                   decoration: const BoxDecoration(
-  //                     color: Color(0xFFEFF6FF),
+  //                     color: AppColors.lightOrange,
   //                     shape: BoxShape.circle,
   //                   ),
   //                   child: const Icon(
   //                     Icons.copy_rounded,
-  //                     color: Color(0xFF2563EB),
+  //                     color: AppColors.info,
   //                     size: 18,
   //                   ),
   //                 ),
@@ -2334,12 +2041,12 @@ class _DriverJobsIconButtonState extends State<_DriverJobsIconButton>
             Container(
               padding: const EdgeInsets.all(6),
               decoration: const BoxDecoration(
-                color: Color(0xFF2563EB),
+                color: AppColors.primary,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.directions_car_outlined,
-                color: Colors.white,
+                color: AppColors.white,
                 size: 15,
               ),
             ),
@@ -2357,9 +2064,9 @@ class _DriverJobsIconButtonState extends State<_DriverJobsIconButton>
                     minHeight: 15,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEF4444),
+                    color: AppColors.error,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.white, width: 1.4),
+                    border: Border.all(color: AppColors.white, width: 1.4),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.25),

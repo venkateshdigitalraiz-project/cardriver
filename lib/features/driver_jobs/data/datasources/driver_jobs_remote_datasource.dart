@@ -72,7 +72,6 @@ class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
       'Accept': 'application/json',
       'Content-Type': 'application/json',
       'Authorization': 'Bearer $cleanToken',
-      'Cookie': 'driver_token=$cleanToken; token=$cleanToken',
     };
 
     try {
@@ -146,7 +145,6 @@ class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
       'Accept': 'application/json',
       'Content-Type': 'application/json',
       'Authorization': 'Bearer $cleanToken',
-      'Cookie': 'driver_token=$cleanToken; token=$cleanToken',
     };
 
     try {
@@ -206,7 +204,6 @@ class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
       'Accept': 'application/json',
       'Content-Type': 'application/json',
       'Authorization': 'Bearer $cleanToken',
-      'Cookie': 'driver_token=$cleanToken; token=$cleanToken',
     };
 
     print('════════════════════════════════════════════════════════════════');
@@ -265,7 +262,6 @@ class DriverJobsRemoteDataSourceImpl implements DriverJobsRemoteDataSource {
       'Accept': 'application/json',
       'Content-Type': 'application/json',
       'Authorization': 'Bearer $cleanToken',
-      'Cookie': 'driver_token=$cleanToken; token=$cleanToken',
     };
 
     final effectiveReason = (reason != null && reason.trim().isNotEmpty)

@@ -6,6 +6,7 @@ import '../../domain/entities/driver_entity.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_local_data_source.dart';
 import '../datasources/auth_remote_data_source.dart';
+import '../models/driver_model.dart';
 import '../../domain/entities/intro_banner.dart';
 import '../models/driver_register_body.dart';
 
@@ -147,9 +148,8 @@ class AuthRepositoryImpl implements AuthRepository {
     required String otp,
   }) async {
     final driver = await remoteDataSource.verifyOtp(phone: phone, otp: otp);
-    if (driver.isRegistered) {
-      await localDataSource.cacheDriver(driver);
-    }
+    await localDataSource.clearCache();
+    await localDataSource.cacheDriver(driver);
     return driver;
   }
 
@@ -192,6 +192,7 @@ class AuthRepositoryImpl implements AuthRepository {
     String? passportPath,
     String? profilePicPath,
   }) async {
+    final existingToken = (await localDataSource.getCachedDriver())?.token ?? '';
     final driver = await remoteDataSource.registerDriver(
       body: body,
       name: name,
@@ -224,9 +225,27 @@ class AuthRepositoryImpl implements AuthRepository {
       passportPath: passportPath,
       profilePicPath: profilePicPath,
     );
-    // Note: Registration does not authenticate or log the driver in locally.
-    // The driver logs in from the Login screen.
-    return driver;
+    final driverToCache = driver.token.isNotEmpty
+        ? driver
+        : DriverModel(
+            id: driver.id,
+            name: driver.name,
+            email: driver.email,
+            phone: driver.phone,
+            avatarUrl: driver.avatarUrl,
+            vehicleModel: driver.vehicleModel,
+            vehiclePlate: driver.vehiclePlate,
+            serviceType: driver.serviceType,
+            rating: driver.rating,
+            totalTrips: driver.totalTrips,
+            todayEarnings: driver.todayEarnings,
+            isOnline: driver.isOnline,
+            token: existingToken,
+            driverId: driver.driverId,
+            isRegistered: true,
+          );
+    await localDataSource.cacheDriver(driverToCache);
+    return driverToCache;
   }
 
   @override

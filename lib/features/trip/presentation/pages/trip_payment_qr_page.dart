@@ -36,14 +36,14 @@ class TripPaymentQrPage extends StatelessWidget {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: AppColors.background,
         appBar: AppBar(
           backgroundColor: AppColors.primary,
           elevation: 0,
           leading: IconButton(
             icon: const Icon(
               Icons.arrow_back_ios_new_rounded,
-              color: Color(0xFF0F172A),
+              color: AppColors.textPrimary,
               size: 20,
             ),
             onPressed: () {
@@ -56,7 +56,7 @@ class TripPaymentQrPage extends StatelessWidget {
           title: const Text(
             'Collect Payment',
             style: TextStyle(
-              color: Color(0xFF0F172A),
+              color: AppColors.textPrimary,
               fontWeight: FontWeight.w800,
               fontSize: 18,
             ),
@@ -88,8 +88,8 @@ class TripPaymentQrPage extends StatelessWidget {
                 SnackBar(
                   content: Text(displayMessage),
                   backgroundColor: isWarning
-                      ? const Color(0xFFF59E0B)
-                      : const Color(0xFF10B981),
+                      ? AppColors.warning
+                      : AppColors.secondary,
                   behavior: SnackBarBehavior.floating,
                 ),
               );
@@ -141,7 +141,7 @@ class TripPaymentQrPage extends StatelessWidget {
                             child: Text(
                               'Trip Completed • #${result.bookingId}',
                               style: const TextStyle(
-                                color: Color(0xFF0F172A),
+                                color: AppColors.textPrimary,
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -151,7 +151,7 @@ class TripPaymentQrPage extends StatelessWidget {
                           const Text(
                             'Payable Amount',
                             style: TextStyle(
-                              color: Color(0xFF334155),
+                              color: AppColors.textSecondary,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -160,7 +160,7 @@ class TripPaymentQrPage extends StatelessWidget {
                           Text(
                             formattedAmount,
                             style: const TextStyle(
-                              color: Color(0xFF0F172A),
+                              color: AppColors.textPrimary,
                               fontSize: 38,
                               fontWeight: FontWeight.w900,
                               letterSpacing: -0.5,
@@ -178,7 +178,7 @@ class TripPaymentQrPage extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: AppColors.border),
                         boxShadow: [
                           BoxShadow(
                             color: const Color(
@@ -194,7 +194,7 @@ class TripPaymentQrPage extends StatelessWidget {
                           const Text(
                             'Scan UPI QR to Pay',
                             style: TextStyle(
-                              color: Color(0xFF0F172A),
+                              color: AppColors.textPrimary,
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
                             ),
@@ -203,7 +203,7 @@ class TripPaymentQrPage extends StatelessWidget {
                           const Text(
                             'Ask the customer to scan using any UPI app',
                             style: TextStyle(
-                              color: Color(0xFF64748B),
+                              color: AppColors.hint,
                               fontSize: 12.5,
                             ),
                           ),
@@ -227,11 +227,11 @@ class TripPaymentQrPage extends StatelessWidget {
                               backgroundColor: Colors.white,
                               eyeStyle: const QrEyeStyle(
                                 eyeShape: QrEyeShape.square,
-                                color: Color(0xFF0F172A),
+                                color: AppColors.textPrimary,
                               ),
                               dataModuleStyle: const QrDataModuleStyle(
                                 dataModuleShape: QrDataModuleShape.square,
-                                color: Color(0xFF0F172A),
+                                color: AppColors.textPrimary,
                               ),
                             ),
                           ),
@@ -244,13 +244,13 @@ class TripPaymentQrPage extends StatelessWidget {
                                 vertical: 6,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
+                                color: AppColors.background,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
                                 'Ref: ${result.qrCodeId}',
                                 style: const TextStyle(
-                                  color: Color(0xFF475569),
+                                  color: AppColors.textSecondary,
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -269,7 +269,7 @@ class TripPaymentQrPage extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: AppColors.border),
                       ),
                       child: Column(
                         children: [
@@ -332,7 +332,7 @@ class TripPaymentQrPage extends StatelessWidget {
                           ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF10B981),
+                          backgroundColor: AppColors.secondary,
                           foregroundColor: Colors.white,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
@@ -369,8 +369,8 @@ class TripPaymentQrPage extends StatelessWidget {
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF0F172A),
-                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          foregroundColor: AppColors.textPrimary,
+                          side: const BorderSide(color: AppColors.border),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
                           ),
@@ -394,7 +394,7 @@ class TripPaymentQrPage extends StatelessWidget {
         Text(
           label,
           style: const TextStyle(
-            color: Color(0xFF64748B),
+            color: AppColors.hint,
             fontSize: 13,
             fontWeight: FontWeight.w600,
           ),
@@ -402,7 +402,7 @@ class TripPaymentQrPage extends StatelessWidget {
         Text(
           value,
           style: const TextStyle(
-            color: Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             fontSize: 13.5,
             fontWeight: FontWeight.w800,
           ),

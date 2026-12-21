@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/style/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -111,12 +112,12 @@ class _NotificationsViewState extends State<NotificationsView> {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF3B82F6).withValues(alpha: 0.1),
+                            color: AppColors.info.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Icon(
                             Icons.send_rounded,
-                            color: Color(0xFF2563EB),
+                            color: AppColors.info,
                             size: 22,
                           ),
                         ),
@@ -129,14 +130,14 @@ class _NotificationsViewState extends State<NotificationsView> {
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF0F172A),
+                                color: AppColors.textPrimary,
                               ),
                             ),
                             Text(
                               'Broadcast Firebase push message',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF64748B),
+                                color: AppColors.hint,
                               ),
                             ),
                           ],
@@ -180,7 +181,7 @@ class _NotificationsViewState extends State<NotificationsView> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF334155),
+                        color: AppColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -198,8 +199,8 @@ class _NotificationsViewState extends State<NotificationsView> {
                             ),
                           ),
                           selected: isSelected,
-                          selectedColor: const Color(0xFF2563EB),
-                          backgroundColor: const Color(0xFFF1F5F9),
+                          selectedColor: AppColors.info,
+                          backgroundColor: AppColors.background,
                           onSelected: (val) {
                             if (val) {
                               setModalState(() {
@@ -218,7 +219,7 @@ class _NotificationsViewState extends State<NotificationsView> {
                       height: 48,
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2563EB),
+                          backgroundColor: AppColors.info,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -270,7 +271,7 @@ class _NotificationsViewState extends State<NotificationsView> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Row(
           children: [
-            Icon(Icons.vpn_key_rounded, color: Color(0xFF2563EB)),
+            Icon(Icons.vpn_key_rounded, color: AppColors.info),
             SizedBox(width: 8),
             Text('FCM Push Token'),
           ],
@@ -281,22 +282,22 @@ class _NotificationsViewState extends State<NotificationsView> {
           children: [
             const Text(
               'Use this device token to send push notifications via Firebase Console or API:',
-              style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 13, color: AppColors.hint),
             ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: AppColors.background,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppColors.border),
               ),
               child: SelectableText(
                 token ?? 'Fetching FCM token...',
                 style: const TextStyle(
                   fontFamily: 'monospace',
                   fontSize: 12,
-                  color: Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),
@@ -309,8 +310,8 @@ class _NotificationsViewState extends State<NotificationsView> {
           ),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF2563EB),
-              side: const BorderSide(color: Color(0xFF2563EB)),
+              foregroundColor: AppColors.info,
+              side: const BorderSide(color: AppColors.info),
             ),
             icon: const Icon(Icons.refresh_rounded, size: 16),
             label: const Text('Refresh'),
@@ -322,7 +323,7 @@ class _NotificationsViewState extends State<NotificationsView> {
           ),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
+              backgroundColor: AppColors.info,
               foregroundColor: Colors.white,
             ),
             icon: const Icon(Icons.copy_rounded, size: 16),
@@ -356,12 +357,12 @@ class _NotificationsViewState extends State<NotificationsView> {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: AppColors.background,
         appBar: AppBar(
           title: const Text(
             'Notifications',
             style: TextStyle(
-              color: Color(0xFF1E293B),
+              color: AppColors.textPrimary,
               fontWeight: FontWeight.w700,
               fontSize: 22,
               letterSpacing: -0.5,
@@ -370,21 +371,21 @@ class _NotificationsViewState extends State<NotificationsView> {
           backgroundColor: Colors.transparent,
           elevation: 0,
           centerTitle: false,
-          iconTheme: const IconThemeData(color: Color(0xFF1E293B)),
+          iconTheme: const IconThemeData(color: AppColors.textPrimary),
           actions: [
             BlocBuilder<NotificationBloc, NotificationState>(
               builder: (context, state) {
                 final token = state is NotificationLoaded ? state.fcmToken : null;
                 return IconButton(
                   tooltip: 'View FCM Token',
-                  icon: const Icon(Icons.token_rounded, color: Color(0xFF2563EB)),
+                  icon: const Icon(Icons.token_rounded, color: AppColors.info),
                   onPressed: () => _showTokenDialog(context, token),
                 );
               },
             ),
             IconButton(
               tooltip: 'Refresh Notifications',
-              icon: const Icon(Icons.refresh_rounded, color: Color(0xFF64748B)),
+              icon: const Icon(Icons.refresh_rounded, color: AppColors.hint),
               onPressed: () {
                 context.read<NotificationBloc>().add(const LoadNotifications());
               },
@@ -392,7 +393,7 @@ class _NotificationsViewState extends State<NotificationsView> {
           ],
         ),
         floatingActionButton: FloatingActionButton.extended(
-          backgroundColor: const Color(0xFF2563EB),
+          backgroundColor: AppColors.info,
           foregroundColor: Colors.white,
           icon: const Icon(Icons.add_comment_rounded),
           label: const Text('Send Message'),
@@ -402,7 +403,7 @@ class _NotificationsViewState extends State<NotificationsView> {
           builder: (context, state) {
             if (state is NotificationLoading) {
               return const Center(
-                child: CircularProgressIndicator(color: Color(0xFF3B82F6)),
+                child: CircularProgressIndicator(color: AppColors.info),
               );
             } else if (state is NotificationError) {
               return Center(
@@ -413,7 +414,7 @@ class _NotificationsViewState extends State<NotificationsView> {
                     const SizedBox(height: 16),
                     Text(
                       state.message,
-                      style: const TextStyle(color: Color(0xFF64748B), fontSize: 16),
+                      style: const TextStyle(color: AppColors.hint, fontSize: 16),
                     ),
                     const SizedBox(height: 12),
                     ElevatedButton(
@@ -448,19 +449,19 @@ class _NotificationsViewState extends State<NotificationsView> {
                           child: FilterChip(
                             label: Text(filter),
                             selected: isSelected,
-                            selectedColor: const Color(0xFF2563EB).withValues(alpha: 0.15),
+                            selectedColor: AppColors.info.withValues(alpha: 0.15),
                             labelStyle: TextStyle(
                               color: isSelected
-                                  ? const Color(0xFF2563EB)
-                                  : const Color(0xFF475569),
+                                  ? AppColors.info
+                                  : AppColors.textSecondary,
                               fontWeight:
                                   isSelected ? FontWeight.bold : FontWeight.normal,
                             ),
                             backgroundColor: Colors.white,
                             side: BorderSide(
                               color: isSelected
-                                  ? const Color(0xFF2563EB)
-                                  : const Color(0xFFE2E8F0),
+                                  ? AppColors.info
+                                  : AppColors.border,
                             ),
                             onSelected: (_) {
                               setState(() {
@@ -483,7 +484,7 @@ class _NotificationsViewState extends State<NotificationsView> {
                                 Container(
                                   padding: const EdgeInsets.all(24),
                                   decoration: const BoxDecoration(
-                                    color: Color(0xFFEFF6FF),
+                                    color: AppColors.lightOrange,
                                     shape: BoxShape.circle,
                                   ),
                                   child: const Icon(
@@ -496,7 +497,7 @@ class _NotificationsViewState extends State<NotificationsView> {
                                 const Text(
                                   'No notifications found',
                                   style: TextStyle(
-                                    color: Color(0xFF0F172A),
+                                    color: AppColors.textPrimary,
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -505,7 +506,7 @@ class _NotificationsViewState extends State<NotificationsView> {
                                 const Text(
                                   'Send a test notification using the button below!',
                                   style: TextStyle(
-                                    color: Color(0xFF64748B),
+                                    color: AppColors.hint,
                                     fontSize: 14,
                                   ),
                                 ),
@@ -530,13 +531,13 @@ class _NotificationsViewState extends State<NotificationsView> {
                                   borderRadius: BorderRadius.circular(16),
                                   border: Border.all(
                                     color: notification.isRead
-                                        ? const Color(0xFFF1F5F9)
+                                        ? AppColors.background
                                         : const Color(0xFFBFDBFE),
                                     width: notification.isRead ? 1 : 1.5,
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: const Color(0xFF94A3B8)
+                                      color: AppColors.hint
                                           .withValues(alpha: 0.05),
                                       blurRadius: 10,
                                       offset: const Offset(0, 4),
@@ -577,7 +578,7 @@ class _NotificationsViewState extends State<NotificationsView> {
                                               left: 0,
                                               child: Container(
                                                 width: 4,
-                                                color: const Color(0xFF3B82F6),
+                                                color: AppColors.info,
                                               ),
                                             ),
                                           Padding(
@@ -591,8 +592,8 @@ class _NotificationsViewState extends State<NotificationsView> {
                                                       const EdgeInsets.all(10),
                                                   decoration: BoxDecoration(
                                                     color: notification.isRead
-                                                        ? const Color(0xFFF8FAFC)
-                                                        : const Color(0xFFEFF6FF),
+                                                        ? AppColors.background
+                                                        : AppColors.lightOrange,
                                                     shape: BoxShape.circle,
                                                   ),
                                                   child: Icon(
@@ -600,8 +601,8 @@ class _NotificationsViewState extends State<NotificationsView> {
                                                         notification.title,
                                                         notification.type),
                                                     color: notification.isRead
-                                                        ? const Color(0xFF94A3B8)
-                                                        : const Color(0xFF3B82F6),
+                                                        ? AppColors.hint
+                                                        : AppColors.info,
                                                     size: 24,
                                                   ),
                                                 ),
@@ -669,7 +670,7 @@ class _NotificationsViewState extends State<NotificationsView> {
                                                         notification.message,
                                                         style: const TextStyle(
                                                           color:
-                                                              Color(0xFF475569),
+                                                              AppColors.textSecondary,
                                                           fontSize: 14,
                                                           height: 1.4,
                                                         ),

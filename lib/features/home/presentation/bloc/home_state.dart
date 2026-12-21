@@ -30,9 +30,10 @@ class HomeState extends Equatable {
   final List<CommonChargesEntity> commonChargesList;
   final String? commonChargesError;
 
-  // Subscription status fields
+  // Subscription & verification status fields
   final bool isCheckingSubscription;
   final bool hasActiveSubscription;
+  final bool isVerified;
 
   const HomeState({
     this.isOnline = false,
@@ -40,9 +41,9 @@ class HomeState extends Equatable {
     this.availableRides = const [],
     this.newRideAlert,
     this.errorMessage,
-    this.todaysEarnings = 9640.0,
-    this.todaysTrips = 8,
-    this.rating = 4.8,
+    this.todaysEarnings = 0.0,
+    this.todaysTrips = 0,
+    this.rating = 0.0,
     this.acceptingRideId,
     this.acceptedRide,
     this.decliningRideId,
@@ -55,6 +56,7 @@ class HomeState extends Equatable {
     this.commonChargesError,
     this.isCheckingSubscription = true,
     this.hasActiveSubscription = false,
+    this.isVerified = false,
   });
 
   /// Convenience getters for UI compatibility
@@ -96,6 +98,7 @@ class HomeState extends Equatable {
     bool clearCommonChargesError = false,
     bool? isCheckingSubscription,
     bool? hasActiveSubscription,
+    bool? isVerified,
   }) {
     return HomeState(
       isOnline: isOnline ?? this.isOnline,
@@ -138,6 +141,7 @@ class HomeState extends Equatable {
           isCheckingSubscription ?? this.isCheckingSubscription,
       hasActiveSubscription:
           hasActiveSubscription ?? this.hasActiveSubscription,
+      isVerified: isVerified ?? this.isVerified,
     );
   }
 
@@ -163,5 +167,6 @@ class HomeState extends Equatable {
     commonChargesError,
     isCheckingSubscription,
     hasActiveSubscription,
+    isVerified,
   ];
 }

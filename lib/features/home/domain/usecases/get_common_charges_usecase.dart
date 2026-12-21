@@ -8,8 +8,14 @@ class GetCommonChargesUseCase {
 
   const GetCommonChargesUseCase(this.repository);
 
-  Future<List<CommonChargesEntity>> call({String? token}) async {
-    return await repository.getCommonCharges(token: token);
+  Future<List<CommonChargesEntity>> call({
+    String? token,
+    bool forceRefresh = false,
+  }) async {
+    return await repository.getCommonCharges(
+      token: token,
+      forceRefresh: forceRefresh,
+    );
   }
 }
 

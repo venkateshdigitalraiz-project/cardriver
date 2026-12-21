@@ -56,14 +56,14 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             size: 20,
           ),
           onPressed: () => context.pop(),
@@ -72,14 +72,14 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
           'Driver Jobs',
           style: GoogleFonts.inter(
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             fontSize: 18,
           ),
         ),
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Color(0xFF0F172A)),
+            icon: const Icon(Icons.refresh_rounded, color: AppColors.textPrimary),
             tooltip: 'Refresh Jobs',
             onPressed: () {
               context.read<DriverJobsBloc>().add(
@@ -90,7 +90,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(color: const Color(0xFFE2E8F0), height: 1),
+          child: Container(color: AppColors.border, height: 1),
         ),
       ),
       body: BlocConsumer<DriverJobsBloc, DriverJobsState>(
@@ -109,8 +109,8 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                 behavior: SnackBarBehavior.floating,
                 duration: const Duration(seconds: 2),
                 backgroundColor: state.actionMessage!.contains('accepted')
-                    ? const Color(0xFF059669)
-                    : const Color(0xFF334155),
+                    ? AppColors.secondary
+                    : AppColors.textSecondary,
               ),
             );
           }
@@ -151,7 +151,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                     child: Center(
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
-                        color: Color(0xFF0066FF),
+                        color: AppColors.primary,
                       ),
                     ),
                   )
@@ -192,7 +192,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFEFF6FF), Color(0xFFDBEAFE)],
+          colors: [AppColors.lightOrange, Color(0xFFDBEAFE)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -200,7 +200,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
         border: Border.all(color: const Color(0xFFBFDBFE)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF2563EB).withValues(alpha: 0.08),
+            color: AppColors.info.withValues(alpha: 0.08),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -217,7 +217,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
             ),
             child: const Icon(
               Icons.work_rounded,
-              color: Color(0xFF2563EB),
+              color: AppColors.info,
               size: 26,
             ),
           ),
@@ -231,7 +231,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                   style: GoogleFonts.inter(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -239,7 +239,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                   'Connect directly with car owners & corporate employers.',
                   style: GoogleFonts.inter(
                     fontSize: 12,
-                    color: const Color(0xFF475569),
+                    color: AppColors.textSecondary,
                   ),
                 ),
               ],
@@ -255,7 +255,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -268,7 +268,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
         controller: _searchController,
         style: GoogleFonts.inter(
           fontSize: 14,
-          color: const Color(0xFF0F172A),
+          color: AppColors.textPrimary,
           fontWeight: FontWeight.w600,
         ),
         textInputAction: TextInputAction.search,
@@ -289,19 +289,19 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
           hintText: 'Search by title, location, or Job ID...',
           hintStyle: GoogleFonts.inter(
             fontSize: 13,
-            color: const Color(0xFF94A3B8),
+            color: AppColors.hint,
             fontWeight: FontWeight.w500,
           ),
           prefixIcon: const Icon(
             Icons.search_rounded,
-            color: Color(0xFF0066FF),
+            color: AppColors.primary,
             size: 22,
           ),
           suffixIcon: _searchController.text.isNotEmpty
               ? IconButton(
                   icon: const Icon(
                     Icons.close_rounded,
-                    color: Color(0xFF64748B),
+                    color: AppColors.hint,
                     size: 18,
                   ),
                   onPressed: () {
@@ -356,10 +356,10 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                   );
                 }
               },
-              selectedColor: const Color(0xFF0F172A),
+              selectedColor: AppColors.textPrimary,
               backgroundColor: Colors.white,
               labelStyle: GoogleFonts.inter(
-                color: isSelected ? Colors.white : const Color(0xFF475569),
+                color: isSelected ? Colors.white : AppColors.textSecondary,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 fontSize: 12,
               ),
@@ -367,8 +367,8 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(
                   color: isSelected
-                      ? const Color(0xFF0F172A)
-                      : const Color(0xFFE2E8F0),
+                      ? AppColors.textPrimary
+                      : AppColors.border,
                 ),
               ),
             ),
@@ -398,7 +398,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -422,7 +422,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: AppColors.background,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -430,7 +430,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                     style: GoogleFonts.jetBrainsMono(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF475569),
+                      color: AppColors.textSecondary,
                     ),
                   ),
                 ),
@@ -446,7 +446,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                         ),
                         decoration: BoxDecoration(
                           color: action == 'accepted'
-                              ? const Color(0xFFECFDF5)
+                              ? AppColors.lightGreen
                               : const Color(0xFFFEF2F2),
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(
@@ -461,8 +461,8 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
                             color: action == 'accepted'
-                                ? const Color(0xFF059669)
-                                : const Color(0xFFDC2626),
+                                ? AppColors.secondary
+                                : AppColors.error,
                           ),
                         ),
                       ),
@@ -472,7 +472,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFECFDF5),
+                        color: AppColors.lightGreen,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: const Color(0xFFA7F3D0)),
                       ),
@@ -483,7 +483,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                             width: 6,
                             height: 6,
                             decoration: const BoxDecoration(
-                              color: Color(0xFF059669),
+                              color: AppColors.secondary,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -493,7 +493,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                             style: GoogleFonts.inter(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w800,
-                              color: const Color(0xFF059669),
+                              color: AppColors.secondary,
                               letterSpacing: 0.3,
                             ),
                           ),
@@ -512,7 +512,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
               style: GoogleFonts.inter(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 height: 1.25,
               ),
               maxLines: 2,
@@ -528,7 +528,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                   style: GoogleFonts.inter(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w900,
-                    color: const Color(0xFF059669),
+                    color: AppColors.secondary,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -538,7 +538,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: AppColors.lightOrange,
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(color: const Color(0xFFBFDBFE)),
                   ),
@@ -547,7 +547,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                     style: GoogleFonts.inter(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF1D4ED8),
+                      color: AppColors.info,
                     ),
                   ),
                 ),
@@ -559,7 +559,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3C7),
+                      color: AppColors.lightOrange,
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(color: const Color(0xFFFDE68A)),
                     ),
@@ -569,7 +569,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                         const Icon(
                           Icons.schedule_rounded,
                           size: 12,
-                          color: Color(0xFFB45309),
+                          color: AppColors.darkOrange,
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -577,7 +577,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                           style: GoogleFonts.inter(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFFB45309),
+                            color: AppColors.darkOrange,
                           ),
                         ),
                       ],
@@ -594,7 +594,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                 const Icon(
                   Icons.location_on_rounded,
                   size: 15,
-                  color: Color(0xFF64748B),
+                  color: AppColors.hint,
                 ),
                 const SizedBox(width: 5),
                 Expanded(
@@ -605,7 +605,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                     style: GoogleFonts.inter(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: const Color(0xFF334155),
+                      color: AppColors.textSecondary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -621,7 +621,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                 const Icon(
                   Icons.calendar_today_rounded,
                   size: 14,
-                  color: Color(0xFF64748B),
+                  color: AppColors.hint,
                 ),
                 const SizedBox(width: 6),
                 Text(
@@ -629,7 +629,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: const Color(0xFF475569),
+                    color: AppColors.textSecondary,
                   ),
                 ),
                 if (job.hours != null && job.hours! > 0) ...[
@@ -637,7 +637,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                   const Icon(
                     Icons.access_time_rounded,
                     size: 14,
-                    color: Color(0xFF64748B),
+                    color: AppColors.hint,
                   ),
                   const SizedBox(width: 5),
                   Text(
@@ -645,7 +645,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                     style: GoogleFonts.inter(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF1E3A8A),
+                      color: AppColors.info,
                     ),
                   ),
                 ],
@@ -659,15 +659,15 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: AppColors.background,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFF1F5F9)),
+                  border: Border.all(color: AppColors.background),
                 ),
                 child: Text(
                   job.description,
                   style: GoogleFonts.inter(
                     fontSize: 11.5,
-                    color: const Color(0xFF64748B),
+                    color: AppColors.hint,
                     height: 1.35,
                   ),
                   maxLines: 2,
@@ -701,7 +701,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0F172A),
+                    backgroundColor: AppColors.textPrimary,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -726,7 +726,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                     const Icon(
                       Icons.cancel_outlined,
                       size: 16,
-                      color: Color(0xFFDC2626),
+                      color: AppColors.error,
                     ),
                     const SizedBox(width: 8),
                     Text(
@@ -734,7 +734,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                       style: GoogleFonts.inter(
                         fontWeight: FontWeight.w700,
                         fontSize: 12.5,
-                        color: const Color(0xFFDC2626),
+                        color: AppColors.error,
                       ),
                     ),
                   ],
@@ -757,14 +757,14 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                         icon: const Icon(
                           Icons.close_rounded,
                           size: 16,
-                          color: Color(0xFFDC2626),
+                          color: AppColors.error,
                         ),
                         label: Text(
                           'Reject',
                           style: GoogleFonts.inter(
                             fontWeight: FontWeight.w700,
                             fontSize: 13,
-                            color: const Color(0xFFDC2626),
+                            color: AppColors.error,
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
@@ -791,7 +791,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                                 );
                               },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF059669),
+                          backgroundColor: AppColors.secondary,
                           foregroundColor: Colors.white,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
@@ -874,7 +874,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                       ),
                       child: const Icon(
                         Icons.cancel_outlined,
-                        color: Color(0xFFDC2626),
+                        color: AppColors.error,
                         size: 22,
                       ),
                     ),
@@ -888,7 +888,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                             style: GoogleFonts.inter(
                               fontSize: 16.5,
                               fontWeight: FontWeight.w800,
-                              color: const Color(0xFF0F172A),
+                              color: AppColors.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -897,7 +897,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                             style: GoogleFonts.jetBrainsMono(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: const Color(0xFF64748B),
+                              color: AppColors.hint,
                             ),
                           ),
                         ],
@@ -915,7 +915,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                         'Are you sure you want to decline this job opportunity?',
                         style: GoogleFonts.inter(
                           fontSize: 13,
-                          color: const Color(0xFF475569),
+                          color: AppColors.textSecondary,
                           height: 1.4,
                         ),
                       ),
@@ -923,9 +923,9 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: AppColors.background,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: AppColors.border),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -935,7 +935,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                               style: GoogleFonts.inter(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
-                                color: const Color(0xFF0F172A),
+                                color: AppColors.textPrimary,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -946,7 +946,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                               style: GoogleFonts.inter(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w800,
-                                color: const Color(0xFF059669),
+                                color: AppColors.secondary,
                               ),
                             ),
                           ],
@@ -958,7 +958,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFF334155),
+                          color: AppColors.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -985,7 +985,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                               border: Border.all(
                                 color: isSelected
                                     ? const Color(0xFFFECACA)
-                                    : const Color(0xFFE2E8F0),
+                                    : AppColors.border,
                               ),
                             ),
                             child: Row(
@@ -996,8 +996,8 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                                       : Icons.radio_button_off_rounded,
                                   size: 16,
                                   color: isSelected
-                                      ? const Color(0xFFDC2626)
-                                      : const Color(0xFF94A3B8),
+                                      ? AppColors.error
+                                      : AppColors.hint,
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
@@ -1010,7 +1010,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                                           : FontWeight.w500,
                                       color: isSelected
                                           ? const Color(0xFF991B1B)
-                                          : const Color(0xFF475569),
+                                          : AppColors.textSecondary,
                                     ),
                                   ),
                                 ),
@@ -1031,7 +1031,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                           child: OutlinedButton(
                             onPressed: () => Navigator.of(dialogCtx).pop(),
                             style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: Color(0xFFCBD5E1)),
+                              side: const BorderSide(color: AppColors.border),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
@@ -1041,7 +1041,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                               style: GoogleFonts.inter(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
-                                color: const Color(0xFF64748B),
+                                color: AppColors.hint,
                               ),
                             ),
                           ),
@@ -1065,7 +1065,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                               );
                             },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFDC2626),
+                              backgroundColor: AppColors.error,
                               foregroundColor: Colors.white,
                               elevation: 0,
                               shape: RoundedRectangleBorder(
@@ -1103,13 +1103,13 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFF0066FF).withValues(alpha: 0.08),
+                color: AppColors.primary.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.work_off_rounded,
                 size: 48,
-                color: Color(0xFF0066FF),
+                color: AppColors.primary,
               ),
             ),
             const SizedBox(height: 18),
@@ -1117,7 +1117,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
               'No Driver Jobs Found',
               style: GoogleFonts.inter(
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 fontSize: 18,
               ),
             ),
@@ -1126,7 +1126,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
               'There are no job postings matching your filter at the moment. Please check back later.',
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(
-                color: const Color(0xFF64748B),
+                color: AppColors.hint,
                 fontSize: 12.5,
               ),
             ),
@@ -1153,7 +1153,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
               'Unable to Load Jobs',
               style: GoogleFonts.inter(
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 fontSize: 16,
               ),
             ),
@@ -1162,7 +1162,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
               error,
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(
-                color: const Color(0xFF64748B),
+                color: AppColors.hint,
                 fontSize: 12,
               ),
             ),
@@ -1174,7 +1174,7 @@ class _DriverJobsViewState extends State<_DriverJobsView> {
                 );
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0066FF),
+                backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
