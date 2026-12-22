@@ -183,7 +183,7 @@ class _ProfileView extends StatelessWidget {
                           builder: (context) {
                             final rawSelfie = profile?.documents?.selfie ?? '';
                             final avatarUrl = ApiEndpoints.resolveImageUrl(
-                              rawSelfie,
+                              rawSelfie.replaceAll('\\', '/').trim(),
                             );
                             return Stack(
                               alignment: Alignment.bottomRight,
@@ -204,6 +204,29 @@ class _ProfileView extends StatelessWidget {
                                               width: 60,
                                               height: 60,
                                               fit: BoxFit.cover,
+                                              loadingBuilder:
+                                                  (
+                                                    context,
+                                                    child,
+                                                    loadingProgress,
+                                                  ) {
+                                                    if (loadingProgress ==
+                                                        null) {
+                                                      return child;
+                                                    }
+                                                    return const Center(
+                                                      child: SizedBox(
+                                                        width: 20,
+                                                        height: 20,
+                                                        child:
+                                                            CircularProgressIndicator(
+                                                              strokeWidth: 2,
+                                                              color: AppColors
+                                                                  .primary,
+                                                            ),
+                                                      ),
+                                                    );
+                                                  },
                                               errorBuilder: (_, _, _) =>
                                                   const Icon(
                                                     Icons

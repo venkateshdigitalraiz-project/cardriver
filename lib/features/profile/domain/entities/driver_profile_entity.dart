@@ -10,6 +10,7 @@ class DriverProfileEntity extends Equatable {
   final String email;
   final String phone;
   final String address;
+  final String dateOfBirth;
   final String driverId;
   final String licenseNumber;
   final String pancardNumber;
@@ -17,6 +18,11 @@ class DriverProfileEntity extends Equatable {
   final String passportId;
   String get pvcId => passportId;
   String get pvcNumber => passportId;
+  final String bankName;
+  final String accountHolderName;
+  final String accountNumber;
+  final String ifscCode;
+  final String upiId;
   final String status;
   final bool isOnline;
   final bool isVerified;
@@ -35,11 +41,17 @@ class DriverProfileEntity extends Equatable {
     required this.email,
     required this.phone,
     required this.address,
+    this.dateOfBirth = '',
     required this.driverId,
     required this.licenseNumber,
     required this.pancardNumber,
     required this.aadhaarNumber,
     required this.passportId,
+    this.bankName = '',
+    this.accountHolderName = '',
+    this.accountNumber = '',
+    this.ifscCode = '',
+    this.upiId = '',
     required this.status,
     required this.isOnline,
     required this.isVerified,
@@ -75,11 +87,17 @@ class DriverProfileEntity extends Equatable {
         email,
         phone,
         address,
+        dateOfBirth,
         driverId,
         licenseNumber,
         pancardNumber,
         aadhaarNumber,
         passportId,
+        bankName,
+        accountHolderName,
+        accountNumber,
+        ifscCode,
+        upiId,
         status,
         isOnline,
         isVerified,

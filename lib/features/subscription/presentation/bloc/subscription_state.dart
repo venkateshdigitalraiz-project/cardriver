@@ -15,6 +15,7 @@ class SubscriptionState extends Equatable {
   final String? activationErrorMessage;
   final bool hasSubscription;
   final DriverActiveSubscriptionEntity? activeSubscription;
+  final bool isProfileVerified;
 
   const SubscriptionState({
     this.isLoading = false,
@@ -28,6 +29,7 @@ class SubscriptionState extends Equatable {
     this.activationErrorMessage,
     this.hasSubscription = false,
     this.activeSubscription,
+    this.isProfileVerified = false,
   });
 
   /// Returns the currently selected plan object, or the first plan if available
@@ -59,6 +61,7 @@ class SubscriptionState extends Equatable {
     bool? hasSubscription,
     DriverActiveSubscriptionEntity? activeSubscription,
     bool clearActiveSubscription = false,
+    bool? isProfileVerified,
   }) {
     return SubscriptionState(
       isLoading: isLoading ?? this.isLoading,
@@ -79,6 +82,7 @@ class SubscriptionState extends Equatable {
       activeSubscription: clearActiveSubscription
           ? null
           : (activeSubscription ?? this.activeSubscription),
+      isProfileVerified: isProfileVerified ?? this.isProfileVerified,
     );
   }
 
@@ -95,5 +99,6 @@ class SubscriptionState extends Equatable {
         activationErrorMessage,
         hasSubscription,
         activeSubscription,
+        isProfileVerified,
       ];
 }

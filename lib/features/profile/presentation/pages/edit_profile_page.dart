@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/style/app_colors.dart';
@@ -79,6 +80,11 @@ class _EditProfileViewState extends State<_EditProfileView> {
       _aadharController.text = formState.aadharNumber ?? '';
       _panController.text = formState.panNumber ?? '';
       _dlController.text = formState.drivingLicenceNumber ?? '';
+      _bankNameController.text = formState.bankName ?? '';
+      _accountHolderController.text = formState.accountHolderName ?? '';
+      _accountNumberController.text = formState.accountNumber ?? '';
+      _ifscController.text = formState.ifscCode ?? '';
+      _upiIdController.text = formState.upiId ?? '';
     } else if (formState.address != null &&
         formState.address!.isNotEmpty &&
         _addressController.text != formState.address) {
@@ -91,6 +97,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
       SaveProfileEvent(
         fullName: _fullNameController.text,
         address: _addressController.text,
+        dateOfBirth: _dobController.text,
         isOnline: formState.isOnline,
         bankName: _bankNameController.text,
         accountHolderName: _accountHolderController.text,
@@ -114,10 +121,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
         iconTheme: const IconThemeData(color: AppColors.info), // Dark blue
         title: const Text(
           'Edit Profile',
-          style: TextStyle(
-            color: AppColors.info,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(color: AppColors.info, fontWeight: FontWeight.bold),
         ),
         actions: [
           BlocBuilder<EditProfileBloc, EditProfileState>(
@@ -240,7 +244,12 @@ class _EditProfileViewState extends State<_EditProfileView> {
                 _buildTextField(
                   'Date of Birth (DOB)',
                   controller: _dobController,
+                  keyboardType: TextInputType.text,
                   suffixIcon: Icons.calendar_today_outlined,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9./-]')),
+                    LengthLimitingTextInputFormatter(10),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 _buildAddressField(context, _addressController),
@@ -250,16 +259,26 @@ class _EditProfileViewState extends State<_EditProfileView> {
                 // --- License & Documents ---
                 _buildSectionHeader(Icons.description, 'License & Documents'),
                 const SizedBox(height: 16),
-                _buildTextField('Aadhar Number *', controller: _aadharController),
+                _buildTextField(
+                  'Aadhar Number *',
+                  controller: _aadharController,
+                ),
                 const SizedBox(height: 12),
                 _buildDocumentPicker(
                   context,
-                  title: 'Aadhar Document',
+                  title: 'Aadhar Card (Front) *',
                   type: DocumentType.aadhar,
                   path: formState.aadharPath,
                 ),
+                const SizedBox(height: 12),
+                _buildDocumentPicker(
+                  context,
+                  title: 'Aadhar Card (Back) *',
+                  type: DocumentType.aadharBack,
+                  path: formState.aadharBackPath,
+                ),
                 const SizedBox(height: 24),
-                _buildTextField('PAN Card Number *', controller: _panController),
+                _buildTextField('PAN Card Number', controller: _panController),
                 const SizedBox(height: 12),
                 _buildDocumentPicker(
                   context,
@@ -268,11 +287,14 @@ class _EditProfileViewState extends State<_EditProfileView> {
                   path: formState.panPath,
                 ),
                 const SizedBox(height: 24),
-                _buildTextField('Driving License Number *', controller: _dlController),
+                _buildTextField(
+                  'Driving License Number *',
+                  controller: _dlController,
+                ),
                 const SizedBox(height: 12),
                 _buildDocumentPicker(
                   context,
-                  title: 'Driving License (Front)',
+                  title: 'Driving License (Front) *',
                   type: DocumentType.drivingLicenceFront,
                   path: formState.drivingLicenceFrontPath,
                 ),
@@ -287,11 +309,17 @@ class _EditProfileViewState extends State<_EditProfileView> {
                 const SizedBox(height: 32),
 
                 // --- Bank & Payout Details ---
-                _buildSectionHeader(Icons.account_balance, 'Bank & Payout Details'),
+                _buildSectionHeader(
+                  Icons.account_balance,
+                  'Bank & Payout Details',
+                ),
                 const SizedBox(height: 16),
                 _buildTextField('Bank Name', controller: _bankNameController),
                 const SizedBox(height: 16),
-                _buildTextField('Account Holder Name', controller: _accountHolderController),
+                _buildTextField(
+                  'Account Holder Name',
+                  controller: _accountHolderController,
+                ),
                 const SizedBox(height: 16),
                 _buildTextField(
                   'Account Number',
@@ -329,21 +357,60 @@ class _EditProfileViewState extends State<_EditProfileView> {
     );
   }
 
+  Widget _buildLabelWidget(
+    String label, {
+    FontWeight fontWeight = FontWeight.normal,
+  }) {
+    final trimmed = label.trim();
+    if (trimmed.endsWith('*')) {
+      final base = trimmed.substring(0, trimmed.length - 1).trimRight();
+      return Text.rich(
+        TextSpan(
+          text: base,
+          style: TextStyle(
+            color: Colors.black54,
+            fontSize: 14,
+            fontWeight: fontWeight,
+          ),
+          children: const [
+            TextSpan(
+              text: ' *',
+              style: TextStyle(
+                color: Color(0xFFE53935),
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return Text(
+      label,
+      style: TextStyle(
+        color: Colors.black54,
+        fontSize: 14,
+        fontWeight: fontWeight,
+      ),
+    );
+  }
+
   Widget _buildTextField(
     String label, {
     TextEditingController? controller,
     IconData? suffixIcon,
     TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return TextFormField(
       controller: controller,
+      inputFormatters: inputFormatters,
       style: const TextStyle(
         color: Colors.black87,
         fontWeight: FontWeight.w500,
       ),
       decoration: InputDecoration(
-        labelText: label,
-        labelStyle: const TextStyle(color: Colors.black54, fontSize: 14),
+        label: _buildLabelWidget(label),
         floatingLabelBehavior: FloatingLabelBehavior.auto,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
@@ -382,8 +449,8 @@ class _EditProfileViewState extends State<_EditProfileView> {
         final result = await context.push<LatLng?>(AppRoutes.locationPicker);
         if (result != null && context.mounted) {
           context.read<EditProfileBloc>().add(
-                FetchAddressEvent(result.latitude, result.longitude),
-              );
+            FetchAddressEvent(result.latitude, result.longitude),
+          );
         }
       },
       style: const TextStyle(
@@ -391,9 +458,8 @@ class _EditProfileViewState extends State<_EditProfileView> {
         fontWeight: FontWeight.w500,
       ),
       decoration: InputDecoration(
-        labelText: 'Address *',
+        label: _buildLabelWidget('Address *'),
         hintText: 'Tap to pick location on map',
-        labelStyle: const TextStyle(color: Colors.black54, fontSize: 14),
         floatingLabelBehavior: FloatingLabelBehavior.auto,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
@@ -427,14 +493,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: Colors.black54,
-          ),
-        ),
+        _buildLabelWidget(title, fontWeight: FontWeight.w600),
         const SizedBox(height: 8),
         InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -496,71 +555,148 @@ class _EditProfileViewState extends State<_EditProfileView> {
               },
             );
           },
-          child: path != null
+          child: (path != null && path.trim().isNotEmpty)
               ? Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 12,
-                    horizontal: 16,
-                  ),
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: Colors.green.shade300,
-                      width: 1.0,
+                      width: 1.2,
                     ),
-                    borderRadius: BorderRadius.circular(12),
-                    color: Colors.green.shade50.withOpacity(0.3),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.green.withValues(alpha: 0.06),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
                   child: Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(
-                          Icons.check_circle,
-                          color: Colors.green,
-                          size: 20,
+                      GestureDetector(
+                        onTap: () =>
+                            _showDocumentPreviewDialog(context, title, path),
+                        child: Stack(
+                          children: [
+                            Container(
+                              width: 56,
+                              height: 56,
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade100,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: Colors.grey.shade200),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(9),
+                                child: _buildDocumentThumbnail(path),
+                              ),
+                            ),
+                            Positioned(
+                              bottom: 2,
+                              right: 2,
+                              child: Container(
+                                padding: const EdgeInsets.all(3),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.6),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.zoom_in_rounded,
+                                  color: Colors.white,
+                                  size: 11,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Document Attached',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Colors.green,
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.green.shade50,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.verified_rounded,
+                                    color: Colors.green.shade700,
+                                    size: 13,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Attached',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.green.shade800,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 5),
                             Text(
-                              path.split('/').last,
+                              path.split('/').last.split('\\').last,
                               style: const TextStyle(
                                 color: Colors.black87,
-                                fontSize: 12,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Tap thumbnail to preview',
+                              style: TextStyle(
+                                color: Colors.grey.shade500,
+                                fontSize: 11,
+                              ),
                             ),
                           ],
                         ),
                       ),
                       const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 7,
                         ),
-                        child: const Icon(
-                          Icons.edit,
-                          color: Colors.green,
-                          size: 18,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.edit_rounded,
+                              color: AppColors.primary,
+                              size: 15,
+                            ),
+                            SizedBox(width: 4),
+                            Text(
+                              'Change',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -618,8 +754,8 @@ class _EditProfileViewState extends State<_EditProfileView> {
                 backgroundColor: Colors.blue.shade50,
                 backgroundImage: path != null
                     ? (path.startsWith('http://') || path.startsWith('https://')
-                        ? NetworkImage(path) as ImageProvider
-                        : FileImage(File(path)))
+                          ? NetworkImage(path) as ImageProvider
+                          : FileImage(File(path)))
                     : null,
                 child: path == null
                     ? Icon(Icons.person, size: 40, color: Colors.blue.shade200)
@@ -725,6 +861,104 @@ class _EditProfileViewState extends State<_EditProfileView> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildDocumentThumbnail(String path) {
+    final isNetwork = path.startsWith('http://') || path.startsWith('https://');
+    if (isNetwork) {
+      return Image.network(
+        path,
+        width: 56,
+        height: 56,
+        fit: BoxFit.cover,
+        loadingBuilder: (context, child, loadingProgress) {
+          if (loadingProgress == null) return child;
+          return const Center(
+            child: SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppColors.primary,
+              ),
+            ),
+          );
+        },
+        errorBuilder: (_, _, _) => Icon(
+          Icons.broken_image_rounded,
+          color: Colors.grey.shade400,
+          size: 24,
+        ),
+      );
+    }
+    return Image.file(
+      File(path),
+      width: 56,
+      height: 56,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => Icon(
+        Icons.insert_drive_file_rounded,
+        color: Colors.grey.shade400,
+        size: 24,
+      ),
+    );
+  }
+
+  void _showDocumentPreviewDialog(
+    BuildContext context,
+    String title,
+    String path,
+  ) {
+    final isNetwork = path.startsWith('http://') || path.startsWith('https://');
+    showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, color: Colors.white),
+                    onPressed: () => Navigator.of(dialogCtx).pop(),
+                  ),
+                ],
+              ),
+            ),
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(18),
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.65,
+                ),
+                child: isNetwork
+                    ? Image.network(path, fit: BoxFit.contain)
+                    : Image.file(File(path), fit: BoxFit.contain),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

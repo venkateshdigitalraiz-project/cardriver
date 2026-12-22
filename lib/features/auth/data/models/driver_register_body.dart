@@ -8,6 +8,7 @@ class DriverRegisterBody {
   final String lastName;
   final String email;
   final String phone;
+  final String dateOfBirth;
   final String address;
   final String licenseNumber;
   final String pancardNumber;
@@ -38,6 +39,7 @@ class DriverRegisterBody {
     required this.lastName,
     required this.email,
     required this.phone,
+    this.dateOfBirth = '',
     required this.address,
     required this.licenseNumber,
     required this.pancardNumber,
@@ -67,6 +69,7 @@ class DriverRegisterBody {
       'lastName': lastName,
       'email': email,
       'phone': phone,
+      if (dateOfBirth.isNotEmpty) 'dateOfBirth': dateOfBirth,
       'address': address,
       'licenseNumber': licenseNumber,
       'pancardNumber': pancardNumber,
@@ -104,6 +107,9 @@ class DriverRegisterBody {
       MapEntry('passportId', passportId),
     ]);
 
+    if (dateOfBirth.isNotEmpty) {
+      formData.fields.add(MapEntry('dateOfBirth', dateOfBirth));
+    }
     if (password != null && password!.isNotEmpty) {
       formData.fields.add(MapEntry('password', password!));
     }
@@ -123,98 +129,35 @@ class DriverRegisterBody {
       formData.fields.add(MapEntry('upiId', upiId));
     }
 
-    // 2. Attached Files (or empty fields matching cURL specification)
-    if (pancard != null && pancard!.isNotEmpty && File(pancard!).existsSync()) {
-      formData.files.add(
-        MapEntry(
-          'pancard',
-          await MultipartFile.fromFile(
-            pancard!,
-            filename: pancard!.split(Platform.pathSeparator).last,
+    // 2. Attached Files with explicit image contentType for Multer compatibility
+    Future<void> addFileField(String fieldName, String? filePath) async {
+      if (filePath != null &&
+          filePath.isNotEmpty &&
+          File(filePath).existsSync()) {
+        final filename = filePath.split(Platform.pathSeparator).last;
+        final ext = filename.split('.').last.toLowerCase();
+        final subtype = ext == 'png'
+            ? 'png'
+            : (ext == 'webp' ? 'webp' : 'jpeg');
+        formData.files.add(
+          MapEntry(
+            fieldName,
+            await MultipartFile.fromFile(
+              filePath,
+              filename: filename,
+              contentType: DioMediaType('image', subtype),
+            ),
           ),
-        ),
-      );
-    } else {
-      formData.fields.add(const MapEntry('pancard', ''));
+        );
+      }
     }
 
-    if (aadhaarCardFront != null &&
-        aadhaarCardFront!.isNotEmpty &&
-        File(aadhaarCardFront!).existsSync()) {
-      formData.files.add(
-        MapEntry(
-          'aadhaarCardFront',
-          await MultipartFile.fromFile(
-            aadhaarCardFront!,
-            filename: aadhaarCardFront!.split(Platform.pathSeparator).last,
-          ),
-        ),
-      );
-    } else {
-      formData.fields.add(const MapEntry('aadhaarCardFront', ''));
-    }
-
-    if (aadhaarCardBack != null &&
-        aadhaarCardBack!.isNotEmpty &&
-        File(aadhaarCardBack!).existsSync()) {
-      formData.files.add(
-        MapEntry(
-          'aadhaarCardBack',
-          await MultipartFile.fromFile(
-            aadhaarCardBack!,
-            filename: aadhaarCardBack!.split(Platform.pathSeparator).last,
-          ),
-        ),
-      );
-    } else {
-      formData.fields.add(const MapEntry('aadhaarCardBack', ''));
-    }
-
-    if (drivingLicense != null &&
-        drivingLicense!.isNotEmpty &&
-        File(drivingLicense!).existsSync()) {
-      formData.files.add(
-        MapEntry(
-          'drivingLicense',
-          await MultipartFile.fromFile(
-            drivingLicense!,
-            filename: drivingLicense!.split(Platform.pathSeparator).last,
-          ),
-        ),
-      );
-    } else {
-      formData.fields.add(const MapEntry('drivingLicense', ''));
-    }
-
-    if (selfie != null && selfie!.isNotEmpty && File(selfie!).existsSync()) {
-      formData.files.add(
-        MapEntry(
-          'selfie',
-          await MultipartFile.fromFile(
-            selfie!,
-            filename: selfie!.split(Platform.pathSeparator).last,
-          ),
-        ),
-      );
-    } else {
-      formData.fields.add(const MapEntry('selfie', ''));
-    }
-
-    if (passport != null &&
-        passport!.isNotEmpty &&
-        File(passport!).existsSync()) {
-      formData.files.add(
-        MapEntry(
-          'passport',
-          await MultipartFile.fromFile(
-            passport!,
-            filename: passport!.split(Platform.pathSeparator).last,
-          ),
-        ),
-      );
-    } else {
-      formData.fields.add(const MapEntry('passport', ''));
-    }
+    await addFileField('pancard', pancard);
+    await addFileField('aadhaarCardFront', aadhaarCardFront);
+    await addFileField('aadhaarCardBack', aadhaarCardBack);
+    await addFileField('drivingLicense', drivingLicense);
+    await addFileField('selfie', selfie);
+    await addFileField('passport', passport);
 
     return formData;
   }

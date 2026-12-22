@@ -50,6 +50,9 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
         case DocumentType.aadhar:
           emit(currentState.copyWith(aadharPath: imagePath));
           break;
+        case DocumentType.aadharBack:
+          emit(currentState.copyWith(aadharBackPath: imagePath));
+          break;
         case DocumentType.pan:
           emit(currentState.copyWith(panPath: imagePath));
           break;
@@ -128,11 +131,22 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
           phoneNumber: profile.phone,
           email: profile.email,
           address: profile.address,
+          dob: profile.dateOfBirth.isNotEmpty ? profile.dateOfBirth : null,
           aadharNumber: aadharNum.isNotEmpty ? aadharNum : null,
           panNumber: panNum.isNotEmpty ? panNum : null,
           drivingLicenceNumber: dlNum.isNotEmpty ? dlNum : null,
+          bankName: profile.bankName.isNotEmpty ? profile.bankName : null,
+          accountHolderName: profile.accountHolderName.isNotEmpty
+              ? profile.accountHolderName
+              : null,
+          accountNumber: profile.accountNumber.isNotEmpty
+              ? profile.accountNumber
+              : null,
+          ifscCode: profile.ifscCode.isNotEmpty ? profile.ifscCode : null,
+          upiId: profile.upiId.isNotEmpty ? profile.upiId : null,
           profilePhotoPath: _resolveMediaPath(docs?.selfie),
           aadharPath: _resolveMediaPath(aadharImg),
+          aadharBackPath: _resolveMediaPath(docs?.aadhaarCardBack),
           panPath: _resolveMediaPath(docs?.pancard),
           drivingLicenceFrontPath: _resolveMediaPath(docs?.drivingLicense),
           isOnline: profile.isOnline,
@@ -170,6 +184,8 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
         'firstName': firstName,
         'lastName': lastName,
         'address': event.address.trim(),
+        if (event.dateOfBirth.trim().isNotEmpty)
+          'dateOfBirth': event.dateOfBirth.trim(),
         'isOnline': event.isOnline,
         if (event.bankName.trim().isNotEmpty) 'bankName': event.bankName.trim(),
         if (event.accountHolderName.trim().isNotEmpty)
@@ -196,6 +212,11 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
           phoneNumber: updated.phone,
           email: updated.email,
           address: updated.address,
+          dob: updated.dateOfBirth.isNotEmpty
+              ? updated.dateOfBirth
+              : (event.dateOfBirth.trim().isNotEmpty
+                    ? event.dateOfBirth.trim()
+                    : current.dob),
           aadharNumber: updated.aadhaarNumber.isNotEmpty
               ? updated.aadhaarNumber
               : event.aadhaarNumber,
@@ -205,6 +226,31 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
           drivingLicenceNumber: updated.licenseNumber.isNotEmpty
               ? updated.licenseNumber
               : event.licenseNumber,
+          bankName: updated.bankName.isNotEmpty
+              ? updated.bankName
+              : (event.bankName.trim().isNotEmpty
+                    ? event.bankName.trim()
+                    : current.bankName),
+          accountHolderName: updated.accountHolderName.isNotEmpty
+              ? updated.accountHolderName
+              : (event.accountHolderName.trim().isNotEmpty
+                    ? event.accountHolderName.trim()
+                    : current.accountHolderName),
+          accountNumber: updated.accountNumber.isNotEmpty
+              ? updated.accountNumber
+              : (event.accountNumber.trim().isNotEmpty
+                    ? event.accountNumber.trim()
+                    : current.accountNumber),
+          ifscCode: updated.ifscCode.isNotEmpty
+              ? updated.ifscCode
+              : (event.ifscCode.trim().isNotEmpty
+                    ? event.ifscCode.trim()
+                    : current.ifscCode),
+          upiId: updated.upiId.isNotEmpty
+              ? updated.upiId
+              : (event.upiId.trim().isNotEmpty
+                    ? event.upiId.trim()
+                    : current.upiId),
           isOnline: updated.isOnline,
           isSaving: false,
           saveSuccess: true,

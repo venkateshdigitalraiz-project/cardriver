@@ -125,11 +125,7 @@ class _SubscriptionHistoryScaffold extends StatelessWidget {
                     _buildActivePassSection(context, state),
                     const SizedBox(height: 20),
 
-                    // 2. Filter Tabs
-                    _buildFilterSection(context, state),
-                    const SizedBox(height: 14),
-
-                    // 3. Transactions Count & Header
+                    // 2. Transactions Count & Header
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -499,60 +495,6 @@ class _SubscriptionHistoryScaffold extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  // ================= 2. Filter Tabs =================
-  Widget _buildFilterSection(
-    BuildContext context,
-    SubscriptionHistoryLoaded state,
-  ) {
-    const filters = ['All', 'Active', 'Expired', 'Cancelled'];
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: filters.map((f) {
-          final isSelected = state.currentFilter == f;
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: InkWell(
-              onTap: () {
-                context
-                    .read<SubscriptionHistoryBloc>()
-                    .add(FilterSubscriptionHistory(f));
-              },
-              borderRadius: BorderRadius.circular(20),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? const Color(0xFF021B45)
-                      : Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: isSelected
-                        ? const Color(0xFF021B45)
-                        : Colors.grey.shade300,
-                  ),
-                ),
-                child: Text(
-                  f,
-                  style: TextStyle(
-                    color: isSelected ? Colors.white : AppColors.textSecondary,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ),
-          );
-        }).toList(),
-      ),
     );
   }
 

@@ -73,6 +73,9 @@ class SubscriptionBloc extends Bloc<SubscriptionEvent, SubscriptionState> {
         }
       }
 
+      final bool isProfileVerified =
+          profile != null &&
+          profile.status.trim().toLowerCase() == 'verified';
       final bool hasSub =
           profile?.hasSubscription ??
           event.hasSubscription ??
@@ -101,6 +104,9 @@ class SubscriptionBloc extends Bloc<SubscriptionEvent, SubscriptionState> {
           selectedPlanId: selectedId,
           hasSubscription: hasSub,
           activeSubscription: activeSub,
+          isProfileVerified: profile != null
+              ? isProfileVerified
+              : state.isProfileVerified,
           clearError: true,
         ),
       );

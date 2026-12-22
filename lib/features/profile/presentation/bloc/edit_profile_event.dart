@@ -13,6 +13,7 @@ enum DocumentType {
   drivingLicenceFront,
   drivingLicenceBack,
   aadhar,
+  aadharBack,
   pan,
 }
 
@@ -55,6 +56,7 @@ class LoadProfileDataEvent extends EditProfileEvent {
 class SaveProfileEvent extends EditProfileEvent {
   final String fullName;
   final String address;
+  final String dateOfBirth;
   final bool isOnline;
   final String bankName;
   final String accountHolderName;
@@ -68,6 +70,7 @@ class SaveProfileEvent extends EditProfileEvent {
   const SaveProfileEvent({
     required this.fullName,
     required this.address,
+    this.dateOfBirth = '',
     required this.isOnline,
     this.bankName = '',
     this.accountHolderName = '',
@@ -83,6 +86,7 @@ class SaveProfileEvent extends EditProfileEvent {
   List<Object?> get props => [
         fullName,
         address,
+        dateOfBirth,
         isOnline,
         bankName,
         accountHolderName,

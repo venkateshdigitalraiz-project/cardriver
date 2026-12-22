@@ -5,6 +5,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 // import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/firebase_messaging_service.dart';
 import '../../../../core/storage/local_storage_service.dart';
@@ -292,21 +293,51 @@ class _HomeViewState extends State<_HomeView> {
                       (updatedName != null && updatedName.trim().isNotEmpty)
                       ? updatedName.trim()
                       : customer.name;
+                  final resolvedAvatarUrl = state.avatarUrl.isNotEmpty
+                      ? state.avatarUrl
+                      : ApiEndpoints.resolveImageUrl(
+                          customer.avatarUrl.replaceAll('\\', '/').trim(),
+                        );
                   return Row(
                     children: [
                       CircleAvatar(
                         radius: 20,
                         backgroundColor: AppColors.lightOrange,
-                        backgroundImage: customer.avatarUrl.isNotEmpty
-                            ? NetworkImage(customer.avatarUrl)
-                            : null,
-                        child: customer.avatarUrl.isEmpty
-                            ? const Icon(
+                        child: resolvedAvatarUrl.isNotEmpty
+                            ? ClipOval(
+                                child: Image.network(
+                                  resolvedAvatarUrl,
+                                  width: 40,
+                                  height: 40,
+                                  fit: BoxFit.cover,
+                                  loadingBuilder:
+                                      (context, child, loadingProgress) {
+                                        if (loadingProgress == null) {
+                                          return child;
+                                        }
+                                        return const Center(
+                                          child: SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: AppColors.primary,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                  errorBuilder: (_, _, _) => const Icon(
+                                    Icons.person_rounded,
+                                    size: 22,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              )
+                            : const Icon(
                                 Icons.person_rounded,
                                 size: 22,
                                 color: AppColors.primary,
-                              )
-                            : null,
+                              ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -322,11 +353,13 @@ class _HomeViewState extends State<_HomeView> {
                               overflow: TextOverflow.ellipsis,
                             ),
                             GestureDetector(
-                              onTap: () {
-                                context.read<HomeBloc>().add(
-                                  const ToggleOnlineStatusEvent(),
-                                );
-                              },
+                              onTap: state.isTogglingDutyStatus
+                                  ? null
+                                  : () {
+                                      context.read<HomeBloc>().add(
+                                        const ToggleOnlineStatusEvent(),
+                                      );
+                                    },
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -377,19 +410,35 @@ class _HomeViewState extends State<_HomeView> {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    Switch(
-                      value: state.isOnline,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      activeThumbColor: AppColors.secondary,
-                      activeTrackColor: AppColors.secondary.withValues(
-                        alpha: 0.3,
+                    if (state.isTogglingDutyStatus)
+                      const SizedBox(
+                        width: 48,
+                        height: 32,
+                        child: Center(
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: AppColors.secondary,
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      Switch(
+                        value: state.isOnline,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        activeThumbColor: AppColors.secondary,
+                        activeTrackColor: AppColors.secondary.withValues(
+                          alpha: 0.3,
+                        ),
+                        onChanged: (value) {
+                          context.read<HomeBloc>().add(
+                            ToggleOnlineStatusEvent(forceStatus: value),
+                          );
+                        },
                       ),
-                      onChanged: (value) {
-                        context.read<HomeBloc>().add(
-                          ToggleOnlineStatusEvent(forceStatus: value),
-                        );
-                      },
-                    ),
                     const SizedBox(width: 4),
                     // Circle Driver Jobs Icon Button with Persistent Notification Count
                     _DriverJobsIconButton(customer: customer),
@@ -425,9 +474,28 @@ class _HomeViewState extends State<_HomeView> {
             ),
             body: RefreshIndicator(
               onRefresh: () async {
-                context.read<HomeBloc>().add(
-                  const LoadAvailableRidesEvent(silent: false),
+                final homeBloc = context.read<HomeBloc>();
+                homeBloc.add(
+                  LoadSubscriptionStatusEvent(token: customer.token),
                 );
+                homeBloc.add(
+                  LoadCommonChargesEvent(
+                    token: customer.token,
+                    silent: true,
+                    forceRefresh: true,
+                  ),
+                );
+                if (homeBloc.state.isOnline) {
+                  homeBloc.add(const LoadAvailableRidesEvent(silent: false));
+                }
+                await homeBloc.stream
+                    .firstWhere(
+                      (s) => !s.isCheckingSubscription && !s.isLoadingRides,
+                    )
+                    .timeout(
+                      const Duration(seconds: 4),
+                      onTimeout: () => homeBloc.state,
+                    );
               },
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),

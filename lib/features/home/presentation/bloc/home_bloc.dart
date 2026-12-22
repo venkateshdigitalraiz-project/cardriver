@@ -544,13 +544,12 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     ToggleOnlineStatusEvent event,
     Emitter<HomeState> emit,
   ) async {
+    if (state.isTogglingDutyStatus) return;
     final nextOnline = event.forceStatus ?? !state.isOnline;
 
-    if (nextOnline) {
-      emit(
-        state.copyWith(isOnline: true, isLoadingRides: true, clearError: true),
-      );
+    emit(state.copyWith(isTogglingDutyStatus: true, clearError: true));
 
+    if (nextOnline) {
       final token = await _resolveToken();
 
       // Sync duty status with backend
@@ -566,6 +565,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
               state.copyWith(
                 isOnline: false,
                 isLoadingRides: false,
+                isTogglingDutyStatus: false,
                 errorMessage: e.toString().replaceFirst('Exception: ', ''),
               ),
             );
@@ -573,6 +573,15 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           }
         }
       }
+
+      emit(
+        state.copyWith(
+          isOnline: true,
+          isLoadingRides: true,
+          isTogglingDutyStatus: false,
+          clearError: true,
+        ),
+      );
 
       // Connect or attach socket listener
       if (socketService.isConnected) {
@@ -597,6 +606,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           log('❌ [HomeBloc] Failed to update duty status (offline): $e');
           emit(
             state.copyWith(
+              isTogglingDutyStatus: false,
               errorMessage: e.toString().replaceFirst('Exception: ', ''),
             ),
           );
@@ -610,6 +620,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         state.copyWith(
           isOnline: false,
           isLoadingRides: false,
+          isTogglingDutyStatus: false,
           availableRides: const [],
           clearNewRideAlert: true,
         ),
@@ -1191,6 +1202,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
       bool isActive = false;
       bool isVerified = false;
+      String avatarUrl = state.avatarUrl;
       if (getDriverProfileUseCase != null) {
         try {
           final profile = await getDriverProfileUseCase!(
@@ -1203,8 +1215,14 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           if (profile.phone.isNotEmpty) {
             _ownDriverIdentifiers.add(profile.phone);
           }
-          isVerified = profile.isVerified;
+          isVerified = profile.status.trim().toLowerCase() == 'verified';
           isActive = profile.hasSubscription || profile.hasActivePass;
+          final rawSelfie = profile.documents?.selfie ?? '';
+          if (rawSelfie.trim().isNotEmpty) {
+            avatarUrl = ApiEndpoints.resolveImageUrl(
+              rawSelfie.replaceAll('\\', '/').trim(),
+            );
+          }
         } catch (e) {
           log('⚠️ [HomeBloc] Error checking active subscription: $e');
         }
@@ -1218,6 +1236,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           isCheckingSubscription: false,
           hasActiveSubscription: isActive,
           isVerified: isVerified,
+          avatarUrl: avatarUrl,
           availableRides: !isVerified ? const [] : null,
           clearNewRideAlert: !isVerified,
         ),

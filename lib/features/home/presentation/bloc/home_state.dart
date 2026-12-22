@@ -34,6 +34,8 @@ class HomeState extends Equatable {
   final bool isCheckingSubscription;
   final bool hasActiveSubscription;
   final bool isVerified;
+  final bool isTogglingDutyStatus;
+  final String avatarUrl;
 
   const HomeState({
     this.isOnline = false,
@@ -57,6 +59,8 @@ class HomeState extends Equatable {
     this.isCheckingSubscription = true,
     this.hasActiveSubscription = false,
     this.isVerified = false,
+    this.isTogglingDutyStatus = false,
+    this.avatarUrl = '',
   });
 
   /// Convenience getters for UI compatibility
@@ -99,6 +103,8 @@ class HomeState extends Equatable {
     bool? isCheckingSubscription,
     bool? hasActiveSubscription,
     bool? isVerified,
+    bool? isTogglingDutyStatus,
+    String? avatarUrl,
   }) {
     return HomeState(
       isOnline: isOnline ?? this.isOnline,
@@ -142,6 +148,8 @@ class HomeState extends Equatable {
       hasActiveSubscription:
           hasActiveSubscription ?? this.hasActiveSubscription,
       isVerified: isVerified ?? this.isVerified,
+      isTogglingDutyStatus: isTogglingDutyStatus ?? this.isTogglingDutyStatus,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
     );
   }
 
@@ -168,5 +176,7 @@ class HomeState extends Equatable {
     isCheckingSubscription,
     hasActiveSubscription,
     isVerified,
+    isTogglingDutyStatus,
+    avatarUrl,
   ];
 }

@@ -246,6 +246,9 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
             );
           }
 
+          final visiblePlans =
+              state.plans.isNotEmpty ? [state.plans.first] : const [];
+
           return Stack(
             children: [
               RefreshIndicator(
@@ -301,7 +304,7 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
                               ),
                             ),
                             child: Text(
-                              '${state.plans.length} ${state.plans.length == 1 ? 'Pass' : 'Passes'} Available',
+                              '${visiblePlans.length} ${visiblePlans.length == 1 ? 'Pass' : 'Passes'} Available',
                               style: const TextStyle(
                                 color: AppColors.info,
                                 fontSize: 11,
@@ -313,8 +316,8 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
                       ),
                       const SizedBox(height: 12),
 
-                      // 3. Dynamic Plan Cards from API
-                      ...state.plans.map((plan) {
+                      // 3. Dynamic Plan Cards from API (showing first index only)
+                      ...visiblePlans.map((plan) {
                         final isSelected = plan.id == state.selectedPlanId;
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 14),
@@ -329,6 +332,21 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
                           ),
                         );
                       }),
+                      // ...state.plans.skip(1).map((plan) {
+                      //   final isSelected = plan.id == state.selectedPlanId;
+                      //   return Padding(
+                      //     padding: const EdgeInsets.only(bottom: 14),
+                      //     child: _PlanCard(
+                      //       plan: plan,
+                      //       isSelected: isSelected,
+                      //       onTap: () {
+                      //         context.read<SubscriptionBloc>().add(
+                      //           SelectSubscriptionPlanEvent(plan.id),
+                      //         );
+                      //       },
+                      //     ),
+                      //   );
+                      // }),
 
                       const SizedBox(height: 12),
                     ],
@@ -1173,6 +1191,37 @@ class _BottomSubscribeBar extends StatelessWidget {
                         child: ElevatedButton(
                           onPressed: canActivate
                               ? () {
+                                  if (!state.isProfileVerified) {
+                                    ScaffoldMessenger.of(
+                                      context,
+                                    ).hideCurrentSnackBar();
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: const Row(
+                                          children: [
+                                            Icon(
+                                              Icons.hourglass_top_rounded,
+                                              color: Colors.white,
+                                              size: 20,
+                                            ),
+                                            SizedBox(width: 10),
+                                            Expanded(
+                                              child: Text(
+                                                'Please wait for document approval before activating a pass.',
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        backgroundColor: Colors.amber.shade800,
+                                        behavior: SnackBarBehavior.floating,
+                                        duration: const Duration(seconds: 4),
+                                      ),
+                                    );
+                                    return;
+                                  }
                                   _showSubscribeConfirmationSheet(
                                     context,
                                     plan,

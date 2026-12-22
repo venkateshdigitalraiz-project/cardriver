@@ -12,6 +12,7 @@ class EditProfileFormState extends EditProfileState {
   final String? drivingLicenceFrontPath;
   final String? drivingLicenceBackPath;
   final String? aadharPath;
+  final String? aadharBackPath;
   final String? panPath;
   final String? address;
   final String? fullName;
@@ -21,6 +22,11 @@ class EditProfileFormState extends EditProfileState {
   final String? aadharNumber;
   final String? panNumber;
   final String? drivingLicenceNumber;
+  final String? bankName;
+  final String? accountHolderName;
+  final String? accountNumber;
+  final String? ifscCode;
+  final String? upiId;
   final bool isOnline;
   final bool isLoading;
   final bool isSaving;
@@ -31,6 +37,7 @@ class EditProfileFormState extends EditProfileState {
     this.drivingLicenceFrontPath,
     this.drivingLicenceBackPath,
     this.aadharPath,
+    this.aadharBackPath,
     this.panPath,
     this.address,
     this.fullName,
@@ -40,6 +47,11 @@ class EditProfileFormState extends EditProfileState {
     this.aadharNumber,
     this.panNumber,
     this.drivingLicenceNumber,
+    this.bankName,
+    this.accountHolderName,
+    this.accountNumber,
+    this.ifscCode,
+    this.upiId,
     this.isOnline = true,
     this.isLoading = false,
     this.isSaving = false,
@@ -51,6 +63,7 @@ class EditProfileFormState extends EditProfileState {
     String? drivingLicenceFrontPath,
     String? drivingLicenceBackPath,
     String? aadharPath,
+    String? aadharBackPath,
     String? panPath,
     String? address,
     String? fullName,
@@ -60,6 +73,11 @@ class EditProfileFormState extends EditProfileState {
     String? aadharNumber,
     String? panNumber,
     String? drivingLicenceNumber,
+    String? bankName,
+    String? accountHolderName,
+    String? accountNumber,
+    String? ifscCode,
+    String? upiId,
     bool? isOnline,
     bool? isLoading,
     bool? isSaving,
@@ -70,6 +88,7 @@ class EditProfileFormState extends EditProfileState {
       drivingLicenceFrontPath: drivingLicenceFrontPath ?? this.drivingLicenceFrontPath,
       drivingLicenceBackPath: drivingLicenceBackPath ?? this.drivingLicenceBackPath,
       aadharPath: aadharPath ?? this.aadharPath,
+      aadharBackPath: aadharBackPath ?? this.aadharBackPath,
       panPath: panPath ?? this.panPath,
       address: address ?? this.address,
       fullName: fullName ?? this.fullName,
@@ -79,6 +98,11 @@ class EditProfileFormState extends EditProfileState {
       aadharNumber: aadharNumber ?? this.aadharNumber,
       panNumber: panNumber ?? this.panNumber,
       drivingLicenceNumber: drivingLicenceNumber ?? this.drivingLicenceNumber,
+      bankName: bankName ?? this.bankName,
+      accountHolderName: accountHolderName ?? this.accountHolderName,
+      accountNumber: accountNumber ?? this.accountNumber,
+      ifscCode: ifscCode ?? this.ifscCode,
+      upiId: upiId ?? this.upiId,
       isOnline: isOnline ?? this.isOnline,
       isLoading: isLoading ?? this.isLoading,
       isSaving: isSaving ?? this.isSaving,
@@ -92,6 +116,7 @@ class EditProfileFormState extends EditProfileState {
         drivingLicenceFrontPath,
         drivingLicenceBackPath,
         aadharPath,
+        aadharBackPath,
         panPath,
         address,
         fullName,
@@ -101,6 +126,11 @@ class EditProfileFormState extends EditProfileState {
         aadharNumber,
         panNumber,
         drivingLicenceNumber,
+        bankName,
+        accountHolderName,
+        accountNumber,
+        ifscCode,
+        upiId,
         isOnline,
         isLoading,
         isSaving,

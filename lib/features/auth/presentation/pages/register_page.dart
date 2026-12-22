@@ -34,6 +34,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final _lastNameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
+  final _dobController = TextEditingController();
   //final _passwordController = TextEditingController();
   final _addressController = TextEditingController();
 
@@ -78,6 +79,7 @@ class _RegisterPageState extends State<RegisterPage> {
     _lastNameController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
+    _dobController.dispose();
     //_passwordController.dispose();
     _addressController.dispose();
     _licenseNumberController.dispose();
@@ -105,6 +107,7 @@ class _RegisterPageState extends State<RegisterPage> {
       lastName: _lastNameController.text.trim(),
       email: _emailController.text.trim(),
       phone: _phoneController.text.trim(),
+      dateOfBirth: _dobController.text.trim(),
       address: _addressController.text.trim(),
       licenseNumber: _licenseNumberController.text.trim(),
       pancardNumber: _panController.text.trim().toUpperCase(),
@@ -158,6 +161,11 @@ class _RegisterPageState extends State<RegisterPage> {
     final emailErr = InputValidators.validateEmail(_emailController.text);
     if (emailErr != null) {
       AppSnackBar.showError(context, emailErr);
+      return false;
+    }
+
+    if (_dobController.text.trim().isEmpty) {
+      AppSnackBar.showError(context, 'Please select your date of birth.');
       return false;
     }
 
@@ -999,7 +1007,7 @@ class _RegisterPageState extends State<RegisterPage> {
             const SizedBox(height: 8),
             const Center(
               child: Text(
-                'Profile Picture (Optional)',
+                'Selfie / Profile Picture',
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -1062,6 +1070,24 @@ class _RegisterPageState extends State<RegisterPage> {
               prefixIcon: Icons.email_outlined,
               keyboardType: TextInputType.emailAddress,
               validator: InputValidators.validateEmail,
+            ),
+            const SizedBox(height: 16),
+
+            _buildTextField(
+              controller: _dobController,
+              labelText: 'Date of Birth *',
+              hintText: 'YYYY-MM-DD',
+              prefixIcon: Icons.cake_outlined,
+              suffixIcon: const Icon(
+                Icons.calendar_today_outlined,
+                color: Colors.black45,
+                size: 18,
+              ),
+              readOnly: true,
+              onTap: _pickDateOfBirth,
+              validator: (val) => (val == null || val.trim().isEmpty)
+                  ? 'Please select date of birth'
+                  : null,
             ),
             const SizedBox(height: 16),
 
@@ -1305,6 +1331,26 @@ class _RegisterPageState extends State<RegisterPage> {
                       _pvcFile!,
                       'Police Verification (PVC)',
                     )
+                  : null,
+            ),
+            const SizedBox(height: 12),
+
+            DocumentUploadTile(
+              title: 'Driver Selfie',
+              subtitle: 'Take or upload a clear selfie photo',
+              isRequired: false,
+              file: _profilePicFile,
+              icon: Icons.face_rounded,
+              onTap: () => _showDocumentSourcePicker(
+                title: 'Driver Selfie',
+                currentFile: _profilePicFile,
+                onFileSelected: (f) => _profilePicFile = f,
+              ),
+              onRemove: () => setState(() {
+                _profilePicFile = null;
+              }),
+              onPreview: _profilePicFile != null
+                  ? () => _showImagePreview(_profilePicFile!, 'Driver Selfie')
                   : null,
             ),
             const SizedBox(height: 24),
@@ -1641,6 +1687,36 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
+  Future<void> _pickDateOfBirth() async {
+    final now = DateTime.now();
+    final maxDate = DateTime(now.year - 18, now.month, now.day);
+    final initialDate = DateTime.tryParse(_dobController.text.trim()) ??
+        DateTime(now.year - 25, now.month, now.day);
+
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initialDate.isAfter(maxDate) ? maxDate : initialDate,
+      firstDate: DateTime(1950),
+      lastDate: maxDate,
+      builder: (context, child) {
+        return Theme(
+          data: ThemeData.light().copyWith(
+            colorScheme: const ColorScheme.light(primary: AppColors.primary),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null && mounted) {
+      final formatted =
+          '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+      setState(() {
+        _dobController.text = formatted;
+      });
+    }
+  }
+
   Widget _buildTextField({
     required TextEditingController controller,
     required String labelText,
@@ -1648,6 +1724,8 @@ class _RegisterPageState extends State<RegisterPage> {
     required IconData prefixIcon,
     Widget? suffixIcon,
     bool obscureText = false,
+    bool readOnly = false,
+    VoidCallback? onTap,
     TextInputType keyboardType = TextInputType.text,
     int? maxLength,
     int maxLines = 1,
@@ -1664,6 +1742,8 @@ class _RegisterPageState extends State<RegisterPage> {
         TextFormField(
           controller: controller,
           obscureText: obscureText,
+          readOnly: readOnly,
+          onTap: onTap,
           keyboardType: keyboardType,
           maxLength: maxLength,
           maxLines: maxLines,
