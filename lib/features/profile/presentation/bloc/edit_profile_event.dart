@@ -55,6 +55,7 @@ class LoadProfileDataEvent extends EditProfileEvent {
 
 class SaveProfileEvent extends EditProfileEvent {
   final String fullName;
+  final String email;
   final String address;
   final String dateOfBirth;
   final bool isOnline;
@@ -69,6 +70,7 @@ class SaveProfileEvent extends EditProfileEvent {
 
   const SaveProfileEvent({
     required this.fullName,
+    this.email = '',
     required this.address,
     this.dateOfBirth = '',
     required this.isOnline,
@@ -85,6 +87,7 @@ class SaveProfileEvent extends EditProfileEvent {
   @override
   List<Object?> get props => [
         fullName,
+        email,
         address,
         dateOfBirth,
         isOnline,

@@ -1,5 +1,8 @@
 import 'dart:convert';
 import 'dart:developer';
+import 'dart:io';
+import 'package:dio/dio.dart' show DioMediaType;
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/api_logger.dart';
@@ -213,7 +216,13 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,
     };
-    log('🚀 [TripRemoteDataSource] POST $uri body=${jsonEncode(requestBody)}');
+    debugPrint('════════════════════════════════════════════════════════════════');
+    debugPrint('🚀 [TRIP STATUS REQUEST] action="$action" -> POST $uri');
+    debugPrint('📦 [TRIP STATUS BODY] ${jsonEncode(requestBody)}');
+    if (selfiePath != null && selfiePath.isNotEmpty) {
+      debugPrint('📸 [TRIP STATUS FILE] startTripPhoto=$selfiePath');
+    }
+    debugPrint('════════════════════════════════════════════════════════════════');
 
     try {
       final http.Response response;
@@ -237,8 +246,19 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
           multipartRequest.fields['longitude'] = longitude.toString();
         }
 
+        final filename = selfiePath.split(Platform.pathSeparator).last;
+        final ext = filename.split('.').last.toLowerCase();
+        final subtype = ext == 'png'
+            ? 'png'
+            : (ext == 'webp' ? 'webp' : 'jpeg');
+
         multipartRequest.files.add(
-          await http.MultipartFile.fromPath('startTripPhoto', selfiePath),
+          await http.MultipartFile.fromPath(
+            'startTripPhoto',
+            selfiePath,
+            filename: filename,
+            contentType: DioMediaType('image', subtype),
+          ),
         );
 
         log(
@@ -274,7 +294,12 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
         );
       }
 
-      log('📥 [TripRemoteDataSource] Trip status update response (${response.statusCode}): ${response.body}');
+      debugPrint('════════════════════════════════════════════════════════════════');
+      debugPrint(
+        '📥 [TRIP STATUS RESPONSE] action="$action" | Status: ${response.statusCode}',
+      );
+      debugPrint('📄 [TRIP STATUS RESPONSE BODY] ${response.body}');
+      debugPrint('════════════════════════════════════════════════════════════════');
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final dynamic decoded = jsonDecode(response.body);

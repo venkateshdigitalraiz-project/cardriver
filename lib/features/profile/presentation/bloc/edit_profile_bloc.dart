@@ -180,9 +180,15 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
           ? nameParts.sublist(1).join(' ')
           : '';
 
+      bool isLocalFile(String? path) =>
+          path != null &&
+          path.trim().isNotEmpty &&
+          !path.trim().startsWith('http');
+
       final body = <String, dynamic>{
         'firstName': firstName,
         'lastName': lastName,
+        if (event.email.trim().isNotEmpty) 'email': event.email.trim(),
         'address': event.address.trim(),
         if (event.dateOfBirth.trim().isNotEmpty)
           'dateOfBirth': event.dateOfBirth.trim(),
@@ -200,11 +206,25 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
           'aadhaarNumber': event.aadhaarNumber.trim(),
         if (event.pancardNumber.trim().isNotEmpty)
           'pancardNumber': event.pancardNumber.trim(),
+        if (isLocalFile(current.profilePhotoPath))
+          'selfie': current.profilePhotoPath!.trim(),
+        if (isLocalFile(current.panPath)) 'pancard': current.panPath!.trim(),
+        if (isLocalFile(current.aadharPath))
+          'aadhaarCardFront': current.aadharPath!.trim(),
+        if (isLocalFile(current.aadharBackPath))
+          'aadhaarCardBack': current.aadharBackPath!.trim(),
+        if (isLocalFile(current.drivingLicenceFrontPath))
+          'drivingLicense': current.drivingLicenceFrontPath!.trim(),
       };
 
       final updated = await updateDriverProfileUseCase!(
         UpdateDriverProfileParams(body: body),
       );
+      final updatedDocs = updated.documents;
+      final updatedAadharFront =
+          (updatedDocs?.aadhaarCardFront.isNotEmpty ?? false)
+          ? updatedDocs!.aadhaarCardFront
+          : updatedDocs?.aadhaarCardImage;
 
       emit(
         current.copyWith(
@@ -251,6 +271,18 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
               : (event.upiId.trim().isNotEmpty
                     ? event.upiId.trim()
                     : current.upiId),
+          profilePhotoPath:
+              _resolveMediaPath(updatedDocs?.selfie) ??
+              current.profilePhotoPath,
+          aadharPath:
+              _resolveMediaPath(updatedAadharFront) ?? current.aadharPath,
+          aadharBackPath:
+              _resolveMediaPath(updatedDocs?.aadhaarCardBack) ??
+              current.aadharBackPath,
+          panPath: _resolveMediaPath(updatedDocs?.pancard) ?? current.panPath,
+          drivingLicenceFrontPath:
+              _resolveMediaPath(updatedDocs?.drivingLicense) ??
+              current.drivingLicenceFrontPath,
           isOnline: updated.isOnline,
           isSaving: false,
           saveSuccess: true,

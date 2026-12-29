@@ -96,6 +96,7 @@ class _EditProfileViewState extends State<_EditProfileView> {
     context.read<EditProfileBloc>().add(
       SaveProfileEvent(
         fullName: _fullNameController.text,
+        email: _emailController.text,
         address: _addressController.text,
         dateOfBirth: _dobController.text,
         isOnline: formState.isOnline,

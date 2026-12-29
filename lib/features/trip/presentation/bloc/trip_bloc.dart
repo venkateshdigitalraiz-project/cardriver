@@ -604,6 +604,11 @@ class TripBloc extends Bloc<TripEvent, TripState> {
     UpdateTripStatusEvent event,
     Emitter<TripState> emit,
   ) async {
+    if (state.updatingBookingId == event.bookingId &&
+        state.updatingAction == event.action) {
+      return;
+    }
+
     emit(
       state.copyWith(
         updatingBookingId: event.bookingId,
@@ -617,10 +622,13 @@ class TripBloc extends Bloc<TripEvent, TripState> {
       if (event.action == 'end') {
         _stopCheckRadiusPolling();
       }
-      final coords = await _resolveCurrentCoordinates(
-        providedLat: event.latitude,
-        providedLng: event.longitude,
-      );
+      final ({double? latitude, double? longitude}) coords =
+          event.action == 'reached'
+          ? await _resolveCurrentCoordinates(
+              providedLat: event.latitude,
+              providedLng: event.longitude,
+            )
+          : (latitude: null, longitude: null);
       TripStatusUpdateResult result;
       if (updateTripStatusUseCase != null) {
         result = await updateTripStatusUseCase!(

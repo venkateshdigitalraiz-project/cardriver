@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:developer';
+import 'package:flutter/foundation.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 import '../network/api_endpoints.dart';
 import '../storage/local_storage_service.dart';
@@ -79,7 +79,7 @@ class SocketService {
   Future<void> connect() async {
     final token = await _storageService.getToken();
     if (token == null || token.isEmpty) {
-      log('⚠️ [SocketService] No token found — skipping socket connection.');
+      debugPrint('⚠️ [SocketService] No token found — skipping socket connection.');
       return;
     }
     _connectWithToken(token);
@@ -89,7 +89,7 @@ class SocketService {
   /// before the token is persisted in storage).
   void connectWithToken(String token) {
     if (token.isEmpty) {
-      log('⚠️ [SocketService] Empty token — skipping socket connection.');
+      debugPrint('⚠️ [SocketService] Empty token — skipping socket connection.');
       return;
     }
     _connectWithToken(token);
@@ -112,7 +112,7 @@ class SocketService {
   /// Emits an event on the socket (no-op if not connected).
   void emit(String event, dynamic data) {
     if (!isConnected) {
-      log('⚠️ [SocketService] emit("$event") skipped — not connected.');
+      debugPrint('⚠️ [SocketService] emit("$event") skipped — not connected.');
       return;
     }
     _socket!.emit(event, data);
@@ -147,7 +147,7 @@ class SocketService {
     _isConnecting = false;
     _activeToken = null;
     if (_socket != null) {
-      log('🔌 [SocketService] Disconnecting socket fully.');
+      debugPrint('🔌 [SocketService] Disconnecting socket fully.');
       _socket!.disconnect();
       _socket!.dispose();
       _socket = null;
@@ -174,7 +174,7 @@ class SocketService {
       if (_socket != null &&
           _activeToken == token &&
           (_socket!.connected || _isConnecting)) {
-        log(
+        debugPrint(
           '⚡ [SocketService] Socket already ${_socket!.connected ? "connected" : "connecting"} — preserving session.',
         );
         return;
@@ -182,13 +182,13 @@ class SocketService {
 
       // Tear down any existing socket before creating a new one with updated token.
       if (_socket != null) {
-        log('🔄 [SocketService] Re-connecting with updated token.');
+        debugPrint('🔄 [SocketService] Re-connecting with updated token.');
         disconnectFully();
       }
 
       _activeToken = token;
       _isConnecting = true;
-      log('🔌 [SocketService] Initiating socket connection to ${ApiEndpoints.socketUrl}…');
+      debugPrint('🔌 [SocketService] Initiating socket connection to ${ApiEndpoints.socketUrl}…');
 
       _socket = io.io(
         ApiEndpoints.socketUrl,
@@ -213,7 +213,7 @@ class SocketService {
       _socket!.connect();
     } catch (e, stack) {
       _isConnecting = false;
-      log('❌ [SocketService] Error initiating socket connection: $e\n$stack');
+      debugPrint('❌ [SocketService] Error initiating socket connection: $e\n$stack');
     }
   }
 
@@ -222,7 +222,7 @@ class SocketService {
 
     _socket!.onConnect((_) {
       _isConnecting = false;
-      log('✅ [SocketService] Connected  — id: ${_socket?.id}');
+      debugPrint('✅ [SocketService] Connected  — id: ${_socket?.id}');
       try {
         _socket!.emit('join:available_rides');
         _socket!.emit('driver:online', {'token': token});
@@ -235,12 +235,12 @@ class SocketService {
 
     // Log all incoming socket events for diagnostics
     _socket!.onAny((event, data) {
-      log('📡 [SocketService] Incoming event "$event": $data');
+      debugPrint('📡 [SocketService] Incoming event "$event": $data');
     });
 
     // Listen for new available rides broadcast from the backend
     _socket!.on('ride:new_available', (data) {
-      log(
+      debugPrint(
         '🚗 [SocketService] Event "ride:new_available" received from server: $data',
       );
       _rideNewAvailableController.add(data);
@@ -264,7 +264,7 @@ class SocketService {
       'admin:booking_updated',
     ]) {
       _socket!.on(eventName, (data) {
-        log('📌 [SocketService] Event "$eventName" received: $data');
+        debugPrint('📌 [SocketService] Event "$eventName" received: $data');
         _tripUpdatedController.add(data);
       });
     }
@@ -272,21 +272,21 @@ class SocketService {
     _socket!.onDisconnect((reason) {
       _isConnecting = false;
       final msg = reason?.toString() ?? 'unknown';
-      log('❌ [SocketService] Disconnected — reason: $msg');
+      debugPrint('❌ [SocketService] Disconnected — reason: $msg');
       _disconnectedController.add(msg);
     });
 
     _socket!.onConnectError((error) {
       _isConnecting = false;
-      log('❗ [SocketService] Connection error: $error');
+      debugPrint('❗ [SocketService] Connection error: $error');
     });
 
     _socket!.onError((error) {
-      log('❗ [SocketService] Socket error: $error');
+      debugPrint('❗ [SocketService] Socket error: $error');
     });
 
     _socket!.onReconnect((attempt) {
-      log('🔄 [SocketService] Reconnected after attempt $attempt');
+      debugPrint('🔄 [SocketService] Reconnected after attempt $attempt');
       try {
         _socket!.emit('join:available_rides');
       } catch (_) {}
@@ -294,15 +294,15 @@ class SocketService {
     });
 
     _socket!.onReconnectAttempt((attempt) {
-      log('🔁 [SocketService] Reconnect attempt #$attempt…');
+      debugPrint('🔁 [SocketService] Reconnect attempt #$attempt…');
     });
 
     _socket!.onReconnectError((error) {
-      log('❗ [SocketService] Reconnect error: $error');
+      debugPrint('❗ [SocketService] Reconnect error: $error');
     });
 
     _socket!.onReconnectFailed((_) {
-      log('💀 [SocketService] All reconnect attempts exhausted.');
+      debugPrint('💀 [SocketService] All reconnect attempts exhausted.');
     });
   }
 }

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/style/app_colors.dart';
@@ -126,8 +125,7 @@ class _NewRideRequestsOverlayDialogState
 /// Compact Rapido Captain-style individual new ride request card.
 ///
 /// Displays rider details, pickup/drop locations, distance, fare, and booking
-/// metadata with its own Accept and Reject buttons and a 40-second auto-reject
-/// countdown timer.
+/// metadata with its own Accept and Reject buttons until accepted or rejected.
 class NewRideRequestDialog extends StatefulWidget {
   final AvailableRideEntity ride;
 
@@ -138,71 +136,6 @@ class NewRideRequestDialog extends StatefulWidget {
 }
 
 class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
-  static const int _autoRejectSeconds = 40;
-  Timer? _countdownTimer;
-  int _secondsRemaining = _autoRejectSeconds;
-  bool _autoRejected = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _startCountdown();
-  }
-
-  void _startCountdown() {
-    _countdownTimer?.cancel();
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      if (_secondsRemaining <= 1) {
-        timer.cancel();
-        setState(() {
-          _secondsRemaining = 0;
-        });
-        _triggerAutoReject();
-      } else {
-        setState(() {
-          _secondsRemaining--;
-        });
-      }
-    });
-  }
-
-  void _triggerAutoReject() {
-    if (!mounted || _autoRejected) return;
-    final bloc = context.read<HomeBloc>();
-    final state = bloc.state;
-
-    if (state.acceptingRideId == widget.ride.id ||
-        state.decliningRideId == widget.ride.id) {
-      _autoRejected = true;
-      return;
-    }
-
-    if (state.isAcceptingRide || state.isDecliningRide) {
-      Future.delayed(const Duration(milliseconds: 500), _triggerAutoReject);
-      return;
-    }
-
-    _autoRejected = true;
-    final targetBookingId = widget.ride.bookingId.isNotEmpty
-        ? widget.ride.bookingId
-        : widget.ride.id;
-    bloc.add(
-      CancelExpiredRideEvent(
-        targetBookingId,
-        reason: 'Auto cancllled',
-      ),
-    );
-  }
-
-  @override
-  void dispose() {
-    _countdownTimer?.cancel();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -278,8 +211,6 @@ class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
                             onPressed: isBusy
                                 ? null
                                 : () {
-                                    _countdownTimer?.cancel();
-                                    _autoRejected = true;
                                     context.read<HomeBloc>().add(
                                       DeclineRideRequestEvent(ride.id),
                                     );
@@ -322,8 +253,6 @@ class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
                             onPressed: isBusy
                                 ? null
                                 : () {
-                                    _countdownTimer?.cancel();
-                                    _autoRejected = true;
                                     context.read<HomeBloc>().add(
                                       AcceptRideEvent(ride.id),
                                     );
@@ -464,31 +393,6 @@ class _NewRideRequestDialogState extends State<NewRideRequestDialog> {
               ),
             ),
           ],
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            margin: const EdgeInsets.only(right: 6),
-            decoration: BoxDecoration(
-              color: _secondsRemaining <= 10
-                  ? AppColors.error.withValues(alpha: 0.25)
-                  : AppColors.warning.withValues(alpha: 0.22),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: _secondsRemaining <= 10
-                    ? AppColors.error
-                    : const Color(0xFFFBBF24),
-              ),
-            ),
-            child: Text(
-              '${_secondsRemaining}s',
-              style: TextStyle(
-                color: _secondsRemaining <= 10
-                    ? const Color(0xFFFCA5A5)
-                    : const Color(0xFFFDE68A),
-                fontWeight: FontWeight.w800,
-                fontSize: 10.5,
-              ),
-            ),
-          ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(

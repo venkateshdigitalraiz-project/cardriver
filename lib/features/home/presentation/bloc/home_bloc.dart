@@ -1200,8 +1200,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         }
       }
 
-      bool isActive = false;
-      bool isVerified = false;
+      bool isActive = state.hasActiveSubscription;
+      bool isVerified = state.isVerified;
       String avatarUrl = state.avatarUrl;
       if (getDriverProfileUseCase != null) {
         try {
@@ -1215,7 +1215,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           if (profile.phone.isNotEmpty) {
             _ownDriverIdentifiers.add(profile.phone);
           }
-          isVerified = profile.status.trim().toLowerCase() == 'verified';
+          final normalizedStatus = profile.status.trim().toLowerCase();
+          isVerified = normalizedStatus == 'verified' ||
+              (normalizedStatus != 'pending' &&
+                  normalizedStatus != 'rejected' &&
+                  profile.isVerified);
           isActive = profile.hasSubscription || profile.hasActivePass;
           final rawSelfie = profile.documents?.selfie ?? '';
           if (rawSelfie.trim().isNotEmpty) {
@@ -1246,10 +1250,6 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       emit(
         state.copyWith(
           isCheckingSubscription: false,
-          hasActiveSubscription: false,
-          isVerified: false,
-          availableRides: const [],
-          clearNewRideAlert: true,
         ),
       );
     }

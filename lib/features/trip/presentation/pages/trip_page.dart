@@ -16,6 +16,7 @@ import '../../domain/entities/trip_status_update_result.dart';
 import '../bloc/trip_bloc.dart';
 import '../bloc/trip_event.dart';
 import '../bloc/trip_state.dart';
+import 'front_camera_selfie_page.dart';
 import 'trip_payment_qr_page.dart';
 
 class TripPage extends StatelessWidget {
@@ -1099,6 +1100,14 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
   }
 
   Future<void> _onStartTripPressed() async {
+    final bookingId = widget.trip.bookingId.isNotEmpty
+        ? widget.trip.bookingId
+        : widget.trip.id;
+    final tripState = context.read<TripBloc>().state;
+    if (_isPreparingStart || tripState.updatingBookingId == bookingId) {
+      return;
+    }
+
     final otp = _otpControllers.map((c) => c.text.trim()).join();
     if (otp.length < 4) {
       setState(() {
@@ -1120,10 +1129,10 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
 
     XFile? selfieFile;
     try {
-      selfieFile = await ImagePicker().pickImage(
-        source: ImageSource.camera,
-        preferredCameraDevice: CameraDevice.front,
-        imageQuality: 75,
+      selfieFile = await Navigator.of(context).push<XFile?>(
+        MaterialPageRoute(
+          builder: (_) => const FrontCameraSelfiePage(),
+        ),
       );
     } catch (e) {
       if (!mounted) return;
@@ -1145,10 +1154,6 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
       return;
     }
 
-    final bookingId = widget.trip.bookingId.isNotEmpty
-        ? widget.trip.bookingId
-        : widget.trip.id;
-
     context.read<TripBloc>().add(
       UpdateTripStatusEvent(
         bookingId: bookingId,
@@ -1164,6 +1169,9 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
     final bookingId = widget.trip.bookingId.isNotEmpty
         ? widget.trip.bookingId
         : widget.trip.id;
+    if (context.read<TripBloc>().state.updatingBookingId == bookingId) {
+      return;
+    }
 
     final distance = widget.trip.actualDistance > 0
         ? widget.trip.actualDistance
@@ -2158,6 +2166,13 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
                                       } else if (isArrived) {
                                         _onStartTripPressed();
                                       } else {
+                                        if (context
+                                                .read<TripBloc>()
+                                                .state
+                                                .updatingBookingId ==
+                                            bookingId) {
+                                          return;
+                                        }
                                         // Call API to mark status as reached via BLoC
                                         context.read<TripBloc>().add(
                                           UpdateTripStatusEvent(

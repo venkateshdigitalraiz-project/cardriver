@@ -66,6 +66,9 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
   String? _pendingBookingId;
   String? _pendingDriverPhone;
   double? _pendingBookingPrice;
+  DtoDBookingRequestModel? _pendingDtoDRequest;
+  bool _awaitingOnlineDtoDBookingSubmit = false;
+  String? _lastRazorpayPaymentId;
   final Set<String> _selectedReturnVehicles = <String>{};
 
   // Coordinates
@@ -757,7 +760,57 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
   ) {
     final driverPhone = _phoneController.text.trim();
     final price = double.tryParse(_priceController.text.trim()) ?? 0.0;
+    final bloc = widget.homeBloc ?? rootContext.read<HomeBloc>();
 
+    final charges =
+        bloc.state.currentCharges ??
+        CommonChargesCache.instance.currentCharges;
+    final paymentConfig = charges?.paymentConfig;
+
+    if (_selectedPaymentMethod == 'razorpay' && price > 0) {
+      if (paymentConfig == null ||
+          !paymentConfig.isEnabled ||
+          paymentConfig.provider.toLowerCase() != 'razorpay' ||
+          paymentConfig.keyId.trim().isEmpty) {
+        _showErrorSnackBar(
+          'Razorpay is not configured on this server (/api/common/charges).',
+        );
+        return;
+      }
+
+      _pendingDtoDRequest = request;
+      _pendingDriverPhone = driverPhone;
+      _pendingBookingPrice = price;
+      _awaitingOnlineDtoDBookingSubmit = true;
+
+      rootContext.read<BookingPaymentBloc>().add(
+        StartRazorpayPaymentEvent(
+          keyId: paymentConfig.keyId,
+          amountInInr: price,
+          currency: paymentConfig.currency,
+          bookingId: '',
+          description: 'Driver Booking Payment',
+          customerContact: driverPhone,
+        ),
+      );
+      return;
+    }
+
+    _awaitingOnlineDtoDBookingSubmit = false;
+    _submitDtoDBookingRequest(
+      rootContext,
+      request,
+      driverPhone: driverPhone,
+      price: price,
+    );
+  }
+
+  void _submitDtoDBookingRequest(
+    BuildContext rootContext,
+    DtoDBookingRequestModel request, {
+    required String driverPhone,
+    required double price,
+  }) {
     log('======================================================');
     log('🚀 [BookingDriverPage] Submitting D-to-D Booking API:');
     log('📦 Payload: ${request.toJson()}');
@@ -774,40 +827,9 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
           log(
             '✅ [BookingDriverPage] Booking successfully confirmed: ${booking.bookingId}',
           );
-
-          final charges =
-              bloc.state.currentCharges ??
-              CommonChargesCache.instance.currentCharges;
-          final paymentConfig = charges?.paymentConfig;
-
-          if (_selectedPaymentMethod == 'razorpay' && price > 0) {
-            if (paymentConfig != null &&
-                paymentConfig.isEnabled &&
-                paymentConfig.provider.toLowerCase() == 'razorpay' &&
-                paymentConfig.keyId.trim().isNotEmpty) {
-              _pendingBookingId = booking.bookingId;
-              _pendingDriverPhone = driverPhone;
-              _pendingBookingPrice = price;
-
-              rootContext.read<BookingPaymentBloc>().add(
-                StartRazorpayPaymentEvent(
-                  keyId: paymentConfig.keyId,
-                  amountInInr: price,
-                  currency: paymentConfig.currency,
-                  bookingId: booking.bookingId,
-                  description: booking.bookingId.isNotEmpty
-                      ? 'Driver Booking #${booking.bookingId}'
-                      : 'Driver Booking Payment',
-                  customerContact: driverPhone,
-                ),
-              );
-              return;
-            }
-            _showErrorSnackBar(
-              'Razorpay is not configured on this server (/api/common/charges).',
-            );
-            return;
-          }
+          _pendingDtoDRequest = null;
+          _awaitingOnlineDtoDBookingSubmit = false;
+          _lastRazorpayPaymentId = null;
 
           _completeDtoDBookingSuccess(
             rootContext,
@@ -819,8 +841,100 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
         onError: (errorMessage) {
           if (!mounted) return;
           log('❌ [BookingDriverPage] Booking submission failed: $errorMessage');
-          _showErrorSnackBar(errorMessage);
+          if (_awaitingOnlineDtoDBookingSubmit && _pendingDtoDRequest != null) {
+            _showDtoDRetryDialog(
+              rootContext,
+              errorMessage: errorMessage,
+              paymentId: _lastRazorpayPaymentId ?? '',
+            );
+          } else {
+            _showErrorSnackBar(errorMessage);
+          }
         },
+      ),
+    );
+  }
+
+  void _showDtoDRetryDialog(
+    BuildContext rootContext, {
+    required String errorMessage,
+    required String paymentId,
+  }) {
+    showDialog<void>(
+      context: rootContext,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Colors.red),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Booking Confirmation Failed',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Your Razorpay payment succeeded, but creating the booking failed:\n\n$errorMessage',
+              style: const TextStyle(fontSize: 13.5, height: 1.4),
+            ),
+            if (paymentId.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Payment ID: $paymentId',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              _awaitingOnlineDtoDBookingSubmit = false;
+              _pendingDtoDRequest = null;
+              Navigator.of(dialogContext).pop();
+            },
+            child: const Text('Close'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              final req = _pendingDtoDRequest;
+              if (req != null) {
+                _submitDtoDBookingRequest(
+                  rootContext,
+                  req,
+                  driverPhone: _pendingDriverPhone ?? _phoneController.text.trim(),
+                  price:
+                      _pendingBookingPrice ??
+                      (double.tryParse(_priceController.text.trim()) ?? 0.0),
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.black,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Retry Booking'),
+          ),
+        ],
       ),
     );
   }
@@ -894,28 +1008,48 @@ class _BookingDriverPageState extends State<BookingDriverPage> {
       child: BlocListener<BookingPaymentBloc, BookingPaymentState>(
         listener: (context, paymentState) {
           if (paymentState.status == BookingPaymentStatus.success) {
-            final bookingId = _pendingBookingId ?? paymentState.bookingId ?? '';
+            _lastRazorpayPaymentId = paymentState.paymentId;
+            context.read<BookingPaymentBloc>().add(
+              const ResetBookingPaymentEvent(),
+            );
             final driverPhone =
                 _pendingDriverPhone ?? _phoneController.text.trim();
             final price =
                 _pendingBookingPrice ??
                 (double.tryParse(_priceController.text.trim()) ?? 0.0);
-            _pendingBookingId = null;
-            _pendingDriverPhone = null;
-            _pendingBookingPrice = null;
+            final pendingRequest = _pendingDtoDRequest;
 
-            _completeDtoDBookingSuccess(
-              context,
-              bookingId: bookingId,
-              driverPhone: driverPhone,
-              price: price,
-            );
+            if (_awaitingOnlineDtoDBookingSubmit && pendingRequest != null) {
+              _submitDtoDBookingRequest(
+                context,
+                pendingRequest,
+                driverPhone: driverPhone,
+                price: price,
+              );
+            } else {
+              final bookingId = _pendingBookingId ?? paymentState.bookingId ?? '';
+              _pendingBookingId = null;
+              _pendingDriverPhone = null;
+              _pendingBookingPrice = null;
+
+              _completeDtoDBookingSuccess(
+                context,
+                bookingId: bookingId,
+                driverPhone: driverPhone,
+                price: price,
+              );
+            }
           } else if (paymentState.status == BookingPaymentStatus.failure) {
             _pendingBookingId = null;
             _pendingDriverPhone = null;
             _pendingBookingPrice = null;
+            _pendingDtoDRequest = null;
+            _awaitingOnlineDtoDBookingSubmit = false;
             _showErrorSnackBar(
               paymentState.errorMessage ?? 'Payment failed. Please try again.',
+            );
+            context.read<BookingPaymentBloc>().add(
+              const ResetBookingPaymentEvent(),
             );
           }
         },

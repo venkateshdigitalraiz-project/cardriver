@@ -57,8 +57,86 @@ class _SubscriptionScaffold extends StatefulWidget {
 class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
   SubscriptionPlanEntity? _pendingPlan;
   String? _pendingPaymentMethod;
+  String? _lastSucceededPaymentId;
+  String? _lastActivatedPlanId;
+  String? _lastActivatedMethod;
 
   String? get driverToken => widget.driverToken;
+
+  void _showActivationErrorAfterPaymentDialog(
+    BuildContext context, {
+    required String errorMessage,
+    required String paymentId,
+    required String planId,
+    required String paymentMethod,
+  }) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: AppColors.error),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Activation Failed',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Your Razorpay payment was successful, but activating your pass failed:\n\n$errorMessage',
+              style: const TextStyle(fontSize: 13.5, height: 1.4),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                'Payment ID: $paymentId',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              context.read<SubscriptionBloc>().add(
+                ActivateSubscriptionEvent(
+                  planId: planId,
+                  paymentMethod: paymentMethod,
+                  token: driverToken,
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Retry Activation'),
+          ),
+        ],
+      ),
+    );
+  }
 
   void _handleConfirmPlan(
     BuildContext context,
@@ -157,6 +235,9 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
             _pendingPlan = null;
             _pendingPaymentMethod = null;
             if (plan != null) {
+              _lastSucceededPaymentId = paymentState.paymentId ?? '';
+              _lastActivatedPlanId = plan.id;
+              _lastActivatedMethod = method;
               context.read<SubscriptionBloc>().add(
                 ActivateSubscriptionEvent(
                   planId: plan.id,
@@ -165,6 +246,9 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
                 ),
               );
             }
+            context.read<BookingPaymentBloc>().add(
+              const ResetBookingPaymentEvent(),
+            );
           } else if (paymentState.status == BookingPaymentStatus.failure) {
             _pendingPlan = null;
             _pendingPaymentMethod = null;
@@ -178,6 +262,9 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
                 backgroundColor: AppColors.error,
                 behavior: SnackBarBehavior.floating,
               ),
+            );
+            context.read<BookingPaymentBloc>().add(
+              const ResetBookingPaymentEvent(),
             );
           }
         },
@@ -202,27 +289,42 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
             );
           }
           if (state.activationErrorMessage != null) {
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Row(
-                  children: [
-                    const Icon(
-                      Icons.error_outline_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(state.activationErrorMessage!)),
-                  ],
+            if (_lastSucceededPaymentId != null &&
+                _lastSucceededPaymentId!.isNotEmpty &&
+                _lastActivatedPlanId != null) {
+              _showActivationErrorAfterPaymentDialog(
+                context,
+                errorMessage: state.activationErrorMessage!,
+                paymentId: _lastSucceededPaymentId!,
+                planId: _lastActivatedPlanId!,
+                paymentMethod: _lastActivatedMethod ?? 'UPI',
+              );
+            } else {
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Row(
+                    children: [
+                      const Icon(
+                        Icons.error_outline_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(state.activationErrorMessage!)),
+                    ],
+                  ),
+                  backgroundColor: AppColors.error,
+                  behavior: SnackBarBehavior.floating,
+                  duration: const Duration(seconds: 4),
                 ),
-                backgroundColor: AppColors.error,
-                behavior: SnackBarBehavior.floating,
-                duration: const Duration(seconds: 4),
-              ),
-            );
+              );
+            }
           }
           if (state.activationResult != null) {
+            _lastSucceededPaymentId = null;
+            _lastActivatedPlanId = null;
+            _lastActivatedMethod = null;
             _showActivationSuccessDialog(
               context,
               state.activationResult!,

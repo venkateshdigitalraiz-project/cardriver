@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:developer';
+import 'dart:io';
+import 'package:dio/dio.dart' show DioMediaType;
 import 'package:http/http.dart' as http;
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/network/api_endpoints.dart';
@@ -153,22 +155,61 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   }) async {
     final cleanToken = await _resolveCleanToken(token);
     final uri = Uri.parse(ApiEndpoints.driverProfile);
-    log('🚀 [ProfileRemoteDataSource] PUT $uri | body=$body');
+    log('🚀 [ProfileRemoteDataSource] PUT (multipart/form-data) $uri | body=$body');
 
-    final headers = {
+    final request = http.MultipartRequest('PUT', uri);
+    request.headers.addAll({
       'Accept': 'application/json',
-      'Content-Type': 'application/json',
       'Authorization': 'Bearer $cleanToken',
+    });
+
+    const fileFieldKeys = {
+      'selfie',
+      'pancard',
+      'aadhaarCardFront',
+      'aadhaarCardBack',
+      'drivingLicense',
+      'passport',
     };
 
-    final response = await _client
-        .put(uri, headers: headers, body: jsonEncode(body))
+    for (final entry in body.entries) {
+      final key = entry.key;
+      final value = entry.value;
+      if (value == null) continue;
+
+      if (fileFieldKeys.contains(key)) {
+        final filePath = value.toString().trim();
+        if (filePath.isNotEmpty &&
+            !filePath.startsWith('http') &&
+            File(filePath).existsSync()) {
+          final filename = filePath.split(Platform.pathSeparator).last;
+          final ext = filename.split('.').last.toLowerCase();
+          final subtype = ext == 'png'
+              ? 'png'
+              : (ext == 'webp' ? 'webp' : 'jpeg');
+          request.files.add(
+            await http.MultipartFile.fromPath(
+              key,
+              filePath,
+              filename: filename,
+              contentType: DioMediaType('image', subtype),
+            ),
+          );
+        }
+      } else {
+        request.fields[key] = value.toString();
+      }
+    }
+
+    final streamedResponse = await _client
+        .send(request)
         .timeout(
-          const Duration(seconds: 15),
+          const Duration(seconds: 25),
           onTimeout: () {
             throw Exception('Connection timed out while updating profile.');
           },
         );
+    final response = await http.Response.fromStream(streamedResponse);
 
     log('📥 [ProfileRemoteDataSource] PUT Status: ${response.statusCode}');
     log('📥 [ProfileRemoteDataSource] PUT Body: ${response.body}');
