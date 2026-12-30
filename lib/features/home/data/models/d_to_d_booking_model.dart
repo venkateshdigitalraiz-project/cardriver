@@ -28,6 +28,7 @@ class DtoDBookingRequestModel {
   final String estimatedDistance;
   final String userNotes;
   final String? packageNote;
+  final String paymentMethod;
 
   const DtoDBookingRequestModel({
     required this.serviceType,
@@ -55,7 +56,39 @@ class DtoDBookingRequestModel {
     this.estimatedDistance = '',
     this.userNotes = '',
     this.packageNote,
+    this.paymentMethod = 'online',
   });
+
+  DtoDBookingRequestModel copyWith({String? paymentMethod}) {
+    return DtoDBookingRequestModel(
+      serviceType: serviceType,
+      tripType: tripType,
+      bookingMode: bookingMode,
+      scheduledStartTime: scheduledStartTime,
+      durationDays: durationDays,
+      durationHours: durationHours,
+      returnDate: returnDate,
+      pickupAddress: pickupAddress,
+      pickupLng: pickupLng,
+      pickupLat: pickupLat,
+      dropAddress: dropAddress,
+      dropLng: dropLng,
+      dropLat: dropLat,
+      vehicleType: vehicleType,
+      transmission: transmission,
+      vehicleNumber: vehicleNumber,
+      numberOfPassengers: numberOfPassengers,
+      driverReturnOption: driverReturnOption,
+      baseAmount: baseAmount,
+      driverFee: driverFee,
+      taxAmount: taxAmount,
+      totalAmount: totalAmount,
+      estimatedDistance: estimatedDistance,
+      userNotes: userNotes,
+      packageNote: packageNote,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+    );
+  }
 
   /// Helper to convert any DateTime or ISO date string to strict UTC ISO-8601 format:
   /// YYYY-MM-DDTHH:mm:ss.sssZ (e.g. 2026-11-15T08:00:00.000Z)
@@ -130,6 +163,7 @@ class DtoDBookingRequestModel {
       'totalAmount': totalAmount,
       'estimatedDistance': estimatedDistance,
       'userNotes': userNotes,
+      'paymentMethod': paymentMethod,
       if (packageNote != null && packageNote!.isNotEmpty)
         'packageNote': packageNote,
     };

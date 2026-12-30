@@ -16,6 +16,10 @@ class SubscriptionState extends Equatable {
   final bool hasSubscription;
   final DriverActiveSubscriptionEntity? activeSubscription;
   final bool isProfileVerified;
+  final bool isVerifyingPayment;
+  final bool paymentVerified;
+  final String? paymentVerifyError;
+  final Map<String, dynamic>? paymentVerifyResponse;
 
   const SubscriptionState({
     this.isLoading = false,
@@ -30,6 +34,10 @@ class SubscriptionState extends Equatable {
     this.hasSubscription = false,
     this.activeSubscription,
     this.isProfileVerified = false,
+    this.isVerifyingPayment = false,
+    this.paymentVerified = false,
+    this.paymentVerifyError,
+    this.paymentVerifyResponse,
   });
 
   /// Returns the currently selected plan object, or the first plan if available
@@ -62,6 +70,12 @@ class SubscriptionState extends Equatable {
     DriverActiveSubscriptionEntity? activeSubscription,
     bool clearActiveSubscription = false,
     bool? isProfileVerified,
+    bool? isVerifyingPayment,
+    bool? paymentVerified,
+    String? paymentVerifyError,
+    bool clearPaymentVerifyError = false,
+    Map<String, dynamic>? paymentVerifyResponse,
+    bool clearPaymentVerifyResponse = false,
   }) {
     return SubscriptionState(
       isLoading: isLoading ?? this.isLoading,
@@ -83,6 +97,14 @@ class SubscriptionState extends Equatable {
           ? null
           : (activeSubscription ?? this.activeSubscription),
       isProfileVerified: isProfileVerified ?? this.isProfileVerified,
+      isVerifyingPayment: isVerifyingPayment ?? this.isVerifyingPayment,
+      paymentVerified: paymentVerified ?? this.paymentVerified,
+      paymentVerifyError: clearPaymentVerifyError
+          ? null
+          : (paymentVerifyError ?? this.paymentVerifyError),
+      paymentVerifyResponse: clearPaymentVerifyResponse
+          ? null
+          : (paymentVerifyResponse ?? this.paymentVerifyResponse),
     );
   }
 
@@ -100,5 +122,9 @@ class SubscriptionState extends Equatable {
         hasSubscription,
         activeSubscription,
         isProfileVerified,
+        isVerifyingPayment,
+        paymentVerified,
+        paymentVerifyError,
+        paymentVerifyResponse,
       ];
 }

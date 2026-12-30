@@ -193,6 +193,35 @@ class CreateDtoDBookingEvent extends HomeEvent {
 /// Clears D-to-D booking success/error state.
 class ClearDtoDBookingStatusEvent extends HomeEvent {}
 
+/// Dispatched after Razorpay checkout succeeds to verify D-to-D booking payment:
+/// POST https://drivonix.co.in/api/driver/d-to-d-bookings/verify-payment
+class VerifyDtoDBookingPaymentEvent extends HomeEvent {
+  final String bookingId;
+  final String razorpayOrderId;
+  final String razorpayPaymentId;
+  final String razorpaySignature;
+  final String? token;
+
+  const VerifyDtoDBookingPaymentEvent({
+    required this.bookingId,
+    required this.razorpayOrderId,
+    required this.razorpayPaymentId,
+    required this.razorpaySignature,
+    this.token,
+  });
+
+  @override
+  List<Object?> get props => [
+    bookingId,
+    razorpayOrderId,
+    razorpayPaymentId,
+    razorpaySignature,
+    token,
+  ];
+}
+
+class ResetDtoDBookingPaymentVerificationEvent extends HomeEvent {}
+
 /// Dispatched to load common charges from GET /api/common/charges.
 class LoadCommonChargesEvent extends HomeEvent {
   final String? token;

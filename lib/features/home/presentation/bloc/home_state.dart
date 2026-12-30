@@ -24,6 +24,10 @@ class HomeState extends Equatable {
   final bool isSubmittingDtoDBooking;
   final DtoDBookingEntity? dtoDBookingSuccess;
   final String? dtoDBookingError;
+  final bool isVerifyingDtoDPayment;
+  final bool dtoDPaymentVerified;
+  final String? dtoDPaymentVerifyError;
+  final Map<String, dynamic>? dtoDPaymentVerifyResponse;
 
   // Common Charges fields
   final bool isLoadingCommonCharges;
@@ -53,6 +57,10 @@ class HomeState extends Equatable {
     this.isSubmittingDtoDBooking = false,
     this.dtoDBookingSuccess,
     this.dtoDBookingError,
+    this.isVerifyingDtoDPayment = false,
+    this.dtoDPaymentVerified = false,
+    this.dtoDPaymentVerifyError,
+    this.dtoDPaymentVerifyResponse,
     this.isLoadingCommonCharges = false,
     this.commonChargesList = const [],
     this.commonChargesError,
@@ -96,6 +104,12 @@ class HomeState extends Equatable {
     bool clearDtoDBookingSuccess = false,
     String? dtoDBookingError,
     bool clearDtoDBookingError = false,
+    bool? isVerifyingDtoDPayment,
+    bool? dtoDPaymentVerified,
+    String? dtoDPaymentVerifyError,
+    bool clearDtoDPaymentVerifyError = false,
+    Map<String, dynamic>? dtoDPaymentVerifyResponse,
+    bool clearDtoDPaymentVerifyResponse = false,
     bool? isLoadingCommonCharges,
     List<CommonChargesEntity>? commonChargesList,
     String? commonChargesError,
@@ -137,6 +151,15 @@ class HomeState extends Equatable {
       dtoDBookingError: clearDtoDBookingError
           ? null
           : (dtoDBookingError ?? this.dtoDBookingError),
+      isVerifyingDtoDPayment:
+          isVerifyingDtoDPayment ?? this.isVerifyingDtoDPayment,
+      dtoDPaymentVerified: dtoDPaymentVerified ?? this.dtoDPaymentVerified,
+      dtoDPaymentVerifyError: clearDtoDPaymentVerifyError
+          ? null
+          : (dtoDPaymentVerifyError ?? this.dtoDPaymentVerifyError),
+      dtoDPaymentVerifyResponse: clearDtoDPaymentVerifyResponse
+          ? null
+          : (dtoDPaymentVerifyResponse ?? this.dtoDPaymentVerifyResponse),
       isLoadingCommonCharges:
           isLoadingCommonCharges ?? this.isLoadingCommonCharges,
       commonChargesList: commonChargesList ?? this.commonChargesList,
@@ -170,6 +193,10 @@ class HomeState extends Equatable {
     isSubmittingDtoDBooking,
     dtoDBookingSuccess,
     dtoDBookingError,
+    isVerifyingDtoDPayment,
+    dtoDPaymentVerified,
+    dtoDPaymentVerifyError,
+    dtoDPaymentVerifyResponse,
     isLoadingCommonCharges,
     commonChargesList,
     commonChargesError,

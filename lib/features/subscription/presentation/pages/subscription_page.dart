@@ -57,11 +57,115 @@ class _SubscriptionScaffold extends StatefulWidget {
 class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
   SubscriptionPlanEntity? _pendingPlan;
   String? _pendingPaymentMethod;
+  bool _awaitingRazorpayPayment = false;
+  String? _pendingOrderId;
+  SubscriptionActivationEntity? _pendingActivationResult;
   String? _lastSucceededPaymentId;
+  String? _lastOrderId;
+  String? _lastSignature;
   String? _lastActivatedPlanId;
   String? _lastActivatedMethod;
 
   String? get driverToken => widget.driverToken;
+
+  void _showVerifySubscriptionPaymentRetryDialog(
+    BuildContext context, {
+    required String errorMessage,
+    required String planId,
+    required String orderId,
+    required String paymentId,
+    required String signature,
+  }) {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: AppColors.error),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Payment Verification Failed',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Your Razorpay payment succeeded, but verifying it with the server failed:\n\n$errorMessage',
+              style: const TextStyle(fontSize: 13.5, height: 1.4),
+            ),
+            if (paymentId.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Payment ID: $paymentId',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              _pendingPlan = null;
+              _pendingPaymentMethod = null;
+              _awaitingRazorpayPayment = false;
+              _pendingOrderId = null;
+              _pendingActivationResult = null;
+              _lastSucceededPaymentId = null;
+              _lastOrderId = null;
+              _lastSignature = null;
+              _lastActivatedPlanId = null;
+              _lastActivatedMethod = null;
+              context.read<SubscriptionBloc>().add(
+                ClearSubscriptionActivationEvent(),
+              );
+              context.read<SubscriptionBloc>().add(
+                ResetSubscriptionPaymentVerificationEvent(),
+              );
+              Navigator.of(dialogContext).pop();
+            },
+            child: const Text('Close'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              context.read<SubscriptionBloc>().add(
+                VerifySubscriptionPaymentEvent(
+                  planId: planId,
+                  razorpayOrderId: orderId,
+                  razorpayPaymentId: paymentId,
+                  razorpaySignature: signature,
+                  token: driverToken,
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Retry Verification'),
+          ),
+        ],
+      ),
+    );
+  }
 
   void _showActivationErrorAfterPaymentDialog(
     BuildContext context, {
@@ -145,23 +249,36 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
   ) {
     final paymentConfig =
         CommonChargesCache.instance.currentCharges?.paymentConfig;
-    if (paymentConfig != null &&
-        paymentConfig.isEnabled &&
-        paymentConfig.provider.toLowerCase() == 'razorpay' &&
-        paymentConfig.keyId.trim().isNotEmpty &&
-        plan.price > 0) {
+    if (plan.price > 0) {
+      if (paymentConfig == null ||
+          !paymentConfig.isEnabled ||
+          paymentConfig.provider.toLowerCase() != 'razorpay' ||
+          paymentConfig.keyId.trim().isEmpty) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Razorpay is not configured on this server (/api/common/charges).',
+            ),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+
       _pendingPlan = plan;
       _pendingPaymentMethod = selectedMethod;
-      context.read<BookingPaymentBloc>().add(
-        StartRazorpayPaymentEvent(
-          keyId: paymentConfig.keyId,
-          amountInInr: plan.price,
-          currency: paymentConfig.currency,
-          bookingId: plan.id,
-          description: '${plan.name} Subscription Pass',
-        ),
-      );
-      return;
+      _awaitingRazorpayPayment = true;
+      _pendingOrderId = null;
+      _pendingActivationResult = null;
+      _lastSucceededPaymentId = null;
+      _lastOrderId = null;
+      _lastSignature = null;
+      _lastActivatedPlanId = plan.id;
+      _lastActivatedMethod = selectedMethod;
+    } else {
+      _awaitingRazorpayPayment = false;
     }
 
     context.read<SubscriptionBloc>().add(
@@ -231,33 +348,52 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
         listener: (context, paymentState) {
           if (paymentState.status == BookingPaymentStatus.success) {
             final plan = _pendingPlan;
-            final method = _pendingPaymentMethod ?? 'UPI';
-            _pendingPlan = null;
-            _pendingPaymentMethod = null;
-            if (plan != null) {
-              _lastSucceededPaymentId = paymentState.paymentId ?? '';
-              _lastActivatedPlanId = plan.id;
-              _lastActivatedMethod = method;
-              context.read<SubscriptionBloc>().add(
-                ActivateSubscriptionEvent(
-                  planId: plan.id,
-                  paymentMethod: method,
-                  token: driverToken,
-                ),
-              );
-            }
+            final planId = plan?.id ?? _lastActivatedPlanId ?? '';
+            final paymentId = paymentState.paymentId ?? '';
+            final orderId = (paymentState.orderId?.trim().isNotEmpty ?? false)
+                ? paymentState.orderId!.trim()
+                : (_pendingOrderId ?? '');
+            final signature = paymentState.signature ?? '';
+
+            _lastSucceededPaymentId = paymentId;
+            _lastOrderId = orderId;
+            _lastSignature = signature;
+            _lastActivatedPlanId = planId;
+
             context.read<BookingPaymentBloc>().add(
               const ResetBookingPaymentEvent(),
+            );
+
+            context.read<SubscriptionBloc>().add(
+              VerifySubscriptionPaymentEvent(
+                planId: planId,
+                razorpayOrderId: orderId,
+                razorpayPaymentId: paymentId,
+                razorpaySignature: signature,
+                token: driverToken,
+              ),
             );
           } else if (paymentState.status == BookingPaymentStatus.failure) {
             _pendingPlan = null;
             _pendingPaymentMethod = null;
+            _awaitingRazorpayPayment = false;
+            _pendingOrderId = null;
+            _pendingActivationResult = null;
+            _lastSucceededPaymentId = null;
+            _lastOrderId = null;
+            _lastSignature = null;
+            context.read<SubscriptionBloc>().add(
+              ClearSubscriptionActivationEvent(),
+            );
+            context.read<SubscriptionBloc>().add(
+              ResetSubscriptionPaymentVerificationEvent(),
+            );
             ScaffoldMessenger.of(context).hideCurrentSnackBar();
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
                   paymentState.errorMessage ??
-                      'Payment failed. Please try again.',
+                      'Payment failed or was cancelled. Please try again.',
                 ),
                 backgroundColor: AppColors.error,
                 behavior: SnackBarBehavior.floating,
@@ -270,6 +406,9 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
         },
         child: BlocConsumer<SubscriptionBloc, SubscriptionState>(
         listenWhen: (previous, current) =>
+            previous.paymentVerified != current.paymentVerified ||
+            (current.paymentVerifyError != null &&
+                previous.paymentVerifyError != current.paymentVerifyError) ||
             (current.errorMessage != null &&
                 previous.errorMessage != current.errorMessage) ||
             (current.activationErrorMessage != null &&
@@ -278,6 +417,66 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
             (current.activationResult != null &&
                 previous.activationResult != current.activationResult),
         listener: (context, state) {
+          if (state.paymentVerified) {
+            final verifyResp = state.paymentVerifyResponse;
+            final bool alreadyPaid = verifyResp?['alreadyPaid'] == true;
+            final String? serverMsg = verifyResp?['message']?.toString();
+            final activationRes =
+                _pendingActivationResult ?? state.activationResult;
+
+            _pendingPlan = null;
+            _pendingPaymentMethod = null;
+            _awaitingRazorpayPayment = false;
+            _pendingOrderId = null;
+            _pendingActivationResult = null;
+            _lastSucceededPaymentId = null;
+            _lastOrderId = null;
+            _lastSignature = null;
+            _lastActivatedPlanId = null;
+            _lastActivatedMethod = null;
+
+            context.read<SubscriptionBloc>().add(
+              ResetSubscriptionPaymentVerificationEvent(),
+            );
+
+            if (alreadyPaid) {
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    (serverMsg != null && serverMsg.trim().isNotEmpty)
+                        ? serverMsg
+                        : 'Payment is already verified',
+                  ),
+                  backgroundColor: AppColors.secondary,
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            }
+
+            if (activationRes != null) {
+              _showActivationSuccessDialog(
+                context,
+                activationRes,
+                driverToken: driverToken,
+              );
+            }
+            return;
+          }
+
+          if (state.paymentVerifyError != null &&
+              state.paymentVerifyError!.isNotEmpty) {
+            _showVerifySubscriptionPaymentRetryDialog(
+              context,
+              errorMessage: state.paymentVerifyError!,
+              planId: _lastActivatedPlanId ?? _pendingPlan?.id ?? '',
+              orderId: _lastOrderId ?? _pendingOrderId ?? '',
+              paymentId: _lastSucceededPaymentId ?? '',
+              signature: _lastSignature ?? '',
+            );
+            return;
+          }
+
           if (state.errorMessage != null && state.plans.isNotEmpty) {
             ScaffoldMessenger.of(context).hideCurrentSnackBar();
             ScaffoldMessenger.of(context).showSnackBar(
@@ -289,6 +488,7 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
             );
           }
           if (state.activationErrorMessage != null) {
+            _awaitingRazorpayPayment = false;
             if (_lastSucceededPaymentId != null &&
                 _lastSucceededPaymentId!.isNotEmpty &&
                 _lastActivatedPlanId != null) {
@@ -322,6 +522,35 @@ class _SubscriptionScaffoldState extends State<_SubscriptionScaffold> {
             }
           }
           if (state.activationResult != null) {
+            if (_awaitingRazorpayPayment &&
+                _pendingPlan != null &&
+                _pendingPlan!.price > 0) {
+              final plan = _pendingPlan!;
+              final paymentConfig =
+                  CommonChargesCache.instance.currentCharges?.paymentConfig;
+              if (paymentConfig != null &&
+                  paymentConfig.isEnabled &&
+                  paymentConfig.provider.toLowerCase() == 'razorpay' &&
+                  paymentConfig.keyId.trim().isNotEmpty) {
+                _pendingActivationResult = state.activationResult;
+                _pendingOrderId = state.activationResult!.razorpayOrderId;
+                context.read<BookingPaymentBloc>().add(
+                  StartRazorpayPaymentEvent(
+                    keyId: paymentConfig.keyId,
+                    amountInInr: plan.price,
+                    currency: paymentConfig.currency,
+                    bookingId: plan.id,
+                    orderId: state.activationResult!.razorpayOrderId,
+                    description: '${plan.name} Subscription Pass',
+                  ),
+                );
+                return;
+              }
+            }
+
+            _awaitingRazorpayPayment = false;
+            _pendingPlan = null;
+            _pendingPaymentMethod = null;
             _lastSucceededPaymentId = null;
             _lastActivatedPlanId = null;
             _lastActivatedMethod = null;

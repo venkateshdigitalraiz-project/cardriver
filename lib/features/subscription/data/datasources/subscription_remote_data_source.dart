@@ -15,6 +15,14 @@ abstract class SubscriptionRemoteDataSource {
     required String paymentMethod,
     String? token,
   });
+
+  Future<Map<String, dynamic>> verifySubscriptionPayment({
+    required String planId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+    String? token,
+  });
 }
 
 class SubscriptionRemoteDataSourceImpl
@@ -144,8 +152,13 @@ class SubscriptionRemoteDataSourceImpl
         final dynamic data = map['data'] ?? map;
         final message = map['message']?.toString();
         if (data is Map) {
+          final merged = Map<String, dynamic>.from(data);
+          merged['razorpayOrderId'] ??= map['razorpayOrderId'];
+          merged['orderId'] ??= map['orderId'];
+          merged['razorpayOrder'] ??= map['razorpayOrder'];
+          merged['order'] ??= map['order'];
           return SubscriptionActivationEntity.fromJson(
-            Map<String, dynamic>.from(data),
+            merged,
             message: message,
           );
         }
@@ -163,5 +176,67 @@ class SubscriptionRemoteDataSourceImpl
         '$message (Status code: ${response.statusCode})',
       );
     }
+  }
+
+  @override
+  Future<Map<String, dynamic>> verifySubscriptionPayment({
+    required String planId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+    String? token,
+  }) async {
+    final cleanToken = await _resolveCleanToken(token);
+    final uri = Uri.parse(ApiEndpoints.verifyDriverSubscriptionPayment);
+    final payload = <String, dynamic>{
+      'planId': planId,
+      'razorpayOrderId': razorpayOrderId,
+      'razorpayPaymentId': razorpayPaymentId,
+      'razorpaySignature': razorpaySignature,
+    };
+
+    log('🌍 [SubscriptionRemoteDataSource] POST $uri | payload=$payload');
+
+    final response = await _client
+        .post(
+          uri,
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $cleanToken',
+          },
+          body: jsonEncode(payload),
+        )
+        .timeout(
+          const Duration(seconds: 20),
+          onTimeout: () {
+            throw Exception(
+              'Connection timed out while verifying subscription payment.',
+            );
+          },
+        );
+
+    log(
+      '📥 [SubscriptionRemoteDataSource] Verify Payment (${response.statusCode}): ${response.body}',
+    );
+
+    final dynamic decoded = response.body.isNotEmpty
+        ? jsonDecode(response.body)
+        : <String, dynamic>{};
+    final Map<String, dynamic> dataMap = decoded is Map
+        ? Map<String, dynamic>.from(decoded)
+        : <String, dynamic>{};
+
+    if ((response.statusCode >= 200 &&
+            response.statusCode < 300 &&
+            dataMap['success'] != false) ||
+        dataMap['alreadyPaid'] == true) {
+      return dataMap;
+    }
+
+    final msg =
+        dataMap['message']?.toString() ??
+        'Subscription payment verification failed. Please try again.';
+    throw Exception(msg);
   }
 }

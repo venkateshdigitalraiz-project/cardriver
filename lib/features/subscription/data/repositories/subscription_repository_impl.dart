@@ -27,4 +27,21 @@ class SubscriptionRepositoryImpl implements SubscriptionRepository {
       token: token,
     );
   }
+
+  @override
+  Future<Map<String, dynamic>> verifySubscriptionPayment({
+    required String planId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+    String? token,
+  }) async {
+    return await remoteDataSource.verifySubscriptionPayment(
+      planId: planId,
+      razorpayOrderId: razorpayOrderId,
+      razorpayPaymentId: razorpayPaymentId,
+      razorpaySignature: razorpaySignature,
+      token: token,
+    );
+  }
 }

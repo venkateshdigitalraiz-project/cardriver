@@ -20,6 +20,7 @@ import '../../domain/usecases/create_manual_ride_usecase.dart';
 import '../../domain/usecases/get_common_charges_usecase.dart';
 import '../../domain/usecases/reject_ride_usecase.dart';
 import '../../domain/usecases/update_duty_status_usecase.dart';
+import '../../domain/usecases/verify_d_to_d_booking_payment_usecase.dart';
 import '../../../profile/domain/usecases/get_driver_profile_usecase.dart';
 import '../../../profile/domain/usecases/open_whatsapp_helpline_usecase.dart';
 import '../../../subscription/domain/usecases/get_subscription_plans_usecase.dart';
@@ -36,6 +37,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final CreateManualRideUseCase createManualRideUseCase;
   final OpenWhatsAppHelplineUseCase openWhatsAppHelplineUseCase;
   final CreateDtoDBookingUseCase? createDtoDBookingUseCase;
+  final VerifyDtoDBookingPaymentUseCase? verifyDtoDBookingPaymentUseCase;
   final GetCommonChargesUseCase? getCommonChargesUseCase;
   final UpdateDutyStatusUseCase? updateDutyStatusUseCase;
   final GetSubscriptionPlansUseCase? getSubscriptionPlansUseCase;
@@ -65,6 +67,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     CreateManualRideUseCase? createManualRideUseCase,
     OpenWhatsAppHelplineUseCase? openWhatsAppHelplineUseCase,
     this.createDtoDBookingUseCase,
+    this.verifyDtoDBookingPaymentUseCase,
     this.getCommonChargesUseCase,
     this.updateDutyStatusUseCase,
     this.getSubscriptionPlansUseCase,
@@ -91,6 +94,10 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<CreateManualRideEvent>(_onCreateManualRide);
     on<CreateDtoDBookingEvent>(_onCreateDtoDBooking);
     on<ClearDtoDBookingStatusEvent>(_onClearDtoDBookingStatus);
+    on<VerifyDtoDBookingPaymentEvent>(_onVerifyDtoDBookingPayment);
+    on<ResetDtoDBookingPaymentVerificationEvent>(
+      _onResetDtoDBookingPaymentVerification,
+    );
     on<LoadCommonChargesEvent>(_onLoadCommonCharges);
     on<CommonChargesUpdatedFromCacheEvent>((event, emit) {
       final updated = event.charges.whereType<CommonChargesEntity>().toList();
@@ -1093,6 +1100,74 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
       event.onError?.call(errorMsg);
     }
+  }
+
+  Future<void> _onVerifyDtoDBookingPayment(
+    VerifyDtoDBookingPaymentEvent event,
+    Emitter<HomeState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        isVerifyingDtoDPayment: true,
+        dtoDPaymentVerified: false,
+        clearDtoDPaymentVerifyError: true,
+      ),
+    );
+
+    final effectiveToken = await _resolveToken(event.token);
+
+    try {
+      final Map<String, dynamic> result;
+      if (verifyDtoDBookingPaymentUseCase != null) {
+        result = await verifyDtoDBookingPaymentUseCase!(
+          bookingId: event.bookingId,
+          razorpayOrderId: event.razorpayOrderId,
+          razorpayPaymentId: event.razorpayPaymentId,
+          razorpaySignature: event.razorpaySignature,
+          token: effectiveToken,
+        );
+      } else {
+        result = await remoteDataSource.verifyDtoDBookingPayment(
+          bookingId: event.bookingId,
+          razorpayOrderId: event.razorpayOrderId,
+          razorpayPaymentId: event.razorpayPaymentId,
+          razorpaySignature: event.razorpaySignature,
+          token: effectiveToken,
+        );
+      }
+
+      emit(
+        state.copyWith(
+          isVerifyingDtoDPayment: false,
+          dtoDPaymentVerified: true,
+          dtoDPaymentVerifyResponse: result,
+        ),
+      );
+    } catch (e) {
+      final errorMsg = e.toString().replaceFirst('Exception: ', '');
+      log('❌ [HomeBloc] D-to-D payment verification failed: $errorMsg');
+      emit(
+        state.copyWith(
+          isVerifyingDtoDPayment: false,
+          dtoDPaymentVerified: false,
+          dtoDPaymentVerifyError: errorMsg,
+        ),
+      );
+    }
+  }
+
+  void _onResetDtoDBookingPaymentVerification(
+    ResetDtoDBookingPaymentVerificationEvent event,
+    Emitter<HomeState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        isVerifyingDtoDPayment: false,
+        dtoDPaymentVerified: false,
+        clearDtoDPaymentVerifyError: true,
+        clearDtoDPaymentVerifyResponse: true,
+      ),
+    );
   }
 
   void _onClearDtoDBookingStatus(

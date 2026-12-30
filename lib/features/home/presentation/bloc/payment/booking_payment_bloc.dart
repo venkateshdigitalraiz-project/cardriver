@@ -138,6 +138,8 @@ class BookingPaymentBloc
       'key': event.keyId.trim(),
       'amount': amountInPaise,
       'currency': event.currency.isNotEmpty ? event.currency : 'INR',
+      if (event.orderId != null && event.orderId!.trim().isNotEmpty)
+        'order_id': event.orderId!.trim(),
       'name': 'Drivonix',
       'description': event.description,
       if (event.customerContact != null &&

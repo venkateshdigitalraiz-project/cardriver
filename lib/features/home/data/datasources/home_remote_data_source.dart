@@ -31,6 +31,13 @@ abstract class HomeRemoteDataSource {
     required DtoDBookingRequestModel request,
     String? token,
   });
+  Future<Map<String, dynamic>> verifyDtoDBookingPayment({
+    required String bookingId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+    String? token,
+  });
   Future<List<CommonChargesModel>> getCommonCharges({String? token});
   Future<bool> updateDutyStatus({required bool isOnline, String? token});
 }
@@ -372,6 +379,82 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
   }
 
   @override
+  Future<Map<String, dynamic>> verifyDtoDBookingPayment({
+    required String bookingId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+    String? token,
+  }) async {
+    final effectiveToken = await _resolveCleanToken(token);
+    final url = ApiEndpoints.verifyDtoDBookingPayment;
+    final payload = <String, dynamic>{
+      'bookingId': bookingId,
+      'razorpayOrderId': razorpayOrderId,
+      'razorpayPaymentId': razorpayPaymentId,
+      'razorpaySignature': razorpaySignature,
+    };
+
+    log('🌍 [HomeRemoteDataSource] POST $url | payload=$payload');
+
+    try {
+      final response = await dio.post(
+        url,
+        data: payload,
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $effectiveToken',
+            'Content-Type': 'application/json',
+          },
+          validateStatus: (status) => status != null && status < 500,
+        ),
+      );
+
+      log(
+        '📥 [HomeRemoteDataSource] Verify D-to-D Payment (${response.statusCode}): ${response.data}',
+      );
+
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        throw const AuthException(message: 'Authentication session expired.');
+      }
+
+      final dynamic rawData = response.data is String
+          ? jsonDecode(response.data as String)
+          : response.data;
+      final Map<String, dynamic> dataMap = rawData is Map
+          ? Map<String, dynamic>.from(rawData)
+          : <String, dynamic>{};
+
+      if ((response.statusCode != null &&
+              response.statusCode! >= 200 &&
+              response.statusCode! < 300 &&
+              dataMap['success'] != false) ||
+          dataMap['alreadyPaid'] == true) {
+        return dataMap;
+      }
+
+      final msg =
+          dataMap['message']?.toString() ??
+          'Payment verification failed. Please try again.';
+      throw ServerException(message: msg);
+    } on DioException catch (e) {
+      final serverMsg = e.response?.data is Map
+          ? (e.response?.data['message'] ?? e.response?.data['error'])
+                ?.toString()
+          : null;
+      throw ServerException(
+        message:
+            serverMsg ??
+            e.message ??
+            'Network error while verifying D-to-D payment.',
+      );
+    } catch (e) {
+      if (e is ServerException || e is AuthException) rethrow;
+      throw ServerException(message: e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
+  @override
   Future<List<CommonChargesModel>> getCommonCharges({String? token}) async {
     final effectiveToken = await _resolveCleanToken(token);
     final url = ApiEndpoints.commonCharges;
@@ -496,4 +579,5 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       throw ServerException(message: 'Unexpected error: ${e.toString()}');
     }
   }
+
 }

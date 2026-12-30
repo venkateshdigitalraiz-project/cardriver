@@ -29,6 +29,13 @@ abstract class HomeRepository {
     required DtoDBookingRequestModel request,
     String? token,
   });
+  Future<Map<String, dynamic>> verifyDtoDBookingPayment({
+    required String bookingId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+    String? token,
+  });
   Future<List<CommonChargesEntity>> getCommonCharges({
     String? token,
     bool forceRefresh = false,

@@ -6,22 +6,30 @@ import '../../../profile/domain/entities/driver_profile_entity.dart';
 import '../../../profile/domain/usecases/get_driver_profile_usecase.dart';
 import '../../domain/usecases/activate_subscription_usecase.dart';
 import '../../domain/usecases/get_subscription_plans_usecase.dart';
+import '../../domain/usecases/verify_subscription_payment_usecase.dart';
 import 'subscription_event.dart';
 import 'subscription_state.dart';
 
 class SubscriptionBloc extends Bloc<SubscriptionEvent, SubscriptionState> {
   final GetSubscriptionPlansUseCase getSubscriptionPlansUseCase;
   final ActivateSubscriptionUseCase activateSubscriptionUseCase;
+  final VerifySubscriptionPaymentUseCase verifySubscriptionPaymentUseCase;
   final GetDriverProfileUseCase? getDriverProfileUseCase;
   final String? driverToken;
 
   SubscriptionBloc({
     required this.getSubscriptionPlansUseCase,
     required this.activateSubscriptionUseCase,
+    VerifySubscriptionPaymentUseCase? verifySubscriptionPaymentUseCase,
     this.getDriverProfileUseCase,
     this.driverToken,
     bool initialHasSubscription = false,
-  }) : super(
+  }) : verifySubscriptionPaymentUseCase =
+           verifySubscriptionPaymentUseCase ??
+           VerifySubscriptionPaymentUseCase(
+             activateSubscriptionUseCase.repository,
+           ),
+       super(
          SubscriptionState(
            isLoading: true,
            hasSubscription: initialHasSubscription,
@@ -32,6 +40,10 @@ class SubscriptionBloc extends Bloc<SubscriptionEvent, SubscriptionState> {
     on<RefreshSubscriptionPlansEvent>(_onRefreshSubscriptionPlans);
     on<ActivateSubscriptionEvent>(_onActivateSubscription);
     on<ClearSubscriptionActivationEvent>(_onClearSubscriptionActivation);
+    on<VerifySubscriptionPaymentEvent>(_onVerifySubscriptionPayment);
+    on<ResetSubscriptionPaymentVerificationEvent>(
+      _onResetSubscriptionPaymentVerification,
+    );
   }
 
   Future<void> _onLoadSubscriptionPlans(
@@ -169,12 +181,15 @@ class SubscriptionBloc extends Bloc<SubscriptionEvent, SubscriptionState> {
         ),
       );
 
-      // Once activation succeeds, hasSubscription is true so "Activate Pass" is disabled
+      final bool isPaidAndActive =
+          result.paymentStatus.toLowerCase() == 'paid' &&
+          result.subscriptionStatus.toLowerCase() == 'active';
+
       emit(
         state.copyWith(
           clearIsActivating: true,
           activationResult: result,
-          hasSubscription: true,
+          hasSubscription: isPaidAndActive ? true : state.hasSubscription,
           clearActivationError: true,
         ),
       );
@@ -195,6 +210,68 @@ class SubscriptionBloc extends Bloc<SubscriptionEvent, SubscriptionState> {
   ) {
     emit(
       state.copyWith(clearActivationResult: true, clearActivationError: true),
+    );
+  }
+
+  Future<void> _onVerifySubscriptionPayment(
+    VerifySubscriptionPaymentEvent event,
+    Emitter<SubscriptionState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        isVerifyingPayment: true,
+        paymentVerified: false,
+        clearPaymentVerifyError: true,
+      ),
+    );
+
+    try {
+      final token =
+          event.token ??
+          driverToken ??
+          await LocalStorageService.getOrCollectToken();
+
+      final result = await verifySubscriptionPaymentUseCase(
+        VerifySubscriptionPaymentParams(
+          planId: event.planId,
+          razorpayOrderId: event.razorpayOrderId,
+          razorpayPaymentId: event.razorpayPaymentId,
+          razorpaySignature: event.razorpaySignature,
+          token: token,
+        ),
+      );
+
+      emit(
+        state.copyWith(
+          isVerifyingPayment: false,
+          paymentVerified: true,
+          paymentVerifyResponse: result,
+          hasSubscription: true,
+        ),
+      );
+    } catch (e) {
+      log('❌ [SubscriptionBloc] Payment verification error: $e');
+      emit(
+        state.copyWith(
+          isVerifyingPayment: false,
+          paymentVerified: false,
+          paymentVerifyError: e.toString().replaceFirst('Exception: ', ''),
+        ),
+      );
+    }
+  }
+
+  void _onResetSubscriptionPaymentVerification(
+    ResetSubscriptionPaymentVerificationEvent event,
+    Emitter<SubscriptionState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        isVerifyingPayment: false,
+        paymentVerified: false,
+        clearPaymentVerifyError: true,
+        clearPaymentVerifyResponse: true,
+      ),
     );
   }
 }

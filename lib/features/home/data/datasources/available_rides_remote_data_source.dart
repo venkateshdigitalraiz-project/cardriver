@@ -30,6 +30,13 @@ abstract class AvailableRidesRemoteDataSource {
     required DtoDBookingRequestModel request,
     String? token,
   });
+  Future<Map<String, dynamic>> verifyDtoDBookingPayment({
+    required String bookingId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+    String? token,
+  });
 }
 
 class AvailableRidesRemoteDataSourceImpl implements AvailableRidesRemoteDataSource {
@@ -324,6 +331,65 @@ class AvailableRidesRemoteDataSourceImpl implements AvailableRidesRemoteDataSour
       }
     } catch (e) {
       log('❌ [AvailableRidesRemoteDataSource] Error in D-to-D Booking: $e');
+      rethrow;
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> verifyDtoDBookingPayment({
+    required String bookingId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+    String? token,
+  }) async {
+    final effectiveToken = await _resolveCleanToken(token);
+    final uri = Uri.parse(ApiEndpoints.verifyDtoDBookingPayment);
+    final payload = <String, dynamic>{
+      'bookingId': bookingId,
+      'razorpayOrderId': razorpayOrderId,
+      'razorpayPaymentId': razorpayPaymentId,
+      'razorpaySignature': razorpaySignature,
+    };
+
+    log('🌍 [AvailableRidesRemoteDataSource] POST $uri | payload=$payload');
+
+    try {
+      final response = await _client
+          .post(
+            uri,
+            headers: {
+              'Authorization': 'Bearer $effectiveToken',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(payload),
+          )
+          .timeout(const Duration(seconds: 20));
+
+      log(
+        '📥 [AvailableRidesRemoteDataSource] Verify D-to-D Payment (${response.statusCode}): ${response.body}',
+      );
+
+      final dynamic decoded = response.body.isNotEmpty
+          ? jsonDecode(response.body)
+          : <String, dynamic>{};
+      final Map<String, dynamic> dataMap = decoded is Map
+          ? Map<String, dynamic>.from(decoded)
+          : <String, dynamic>{};
+
+      if ((response.statusCode >= 200 &&
+              response.statusCode < 300 &&
+              dataMap['success'] != false) ||
+          dataMap['alreadyPaid'] == true) {
+        return dataMap;
+      }
+
+      final msg =
+          dataMap['message']?.toString() ??
+          'Payment verification failed. Status: ${response.statusCode}';
+      throw Exception(msg);
+    } catch (e) {
+      log('❌ [AvailableRidesRemoteDataSource] Verify D-to-D Payment error: $e');
       rethrow;
     }
   }

@@ -45,11 +45,15 @@ class ApiEndpoints {
   static const String driverConfirmPayment = '$driverBookings/confirm-payment';
   static const String driverCheckRadius = '$driverBookings/check-radius';
   static const String driverDtoDBookings = '$baseUrl/driver/d-to-d-bookings';
+  static const String verifyDtoDBookingPayment =
+      '$driverDtoDBookings/verify-payment';
 
   // Driver Subscriptions
   static const String driverSubscriptionPlans =
       '$baseUrl/driver/subscription-plans';
   static const String driverSubscription = '$baseUrl/driver/subscription';
+  static const String verifyDriverSubscriptionPayment =
+      '$driverSubscription/verify-payment';
 
   // Driver Profile
   static const String driverProfile = '$baseUrl/driver/profile';

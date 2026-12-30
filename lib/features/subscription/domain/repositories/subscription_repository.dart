@@ -9,4 +9,12 @@ abstract class SubscriptionRepository {
     required String paymentMethod,
     String? token,
   });
+
+  Future<Map<String, dynamic>> verifySubscriptionPayment({
+    required String planId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+    String? token,
+  });
 }

@@ -62,3 +62,32 @@ class ActivateSubscriptionEvent extends SubscriptionEvent {
 
 /// Dispatched to clear activation result after UI modal has handled it.
 class ClearSubscriptionActivationEvent extends SubscriptionEvent {}
+
+/// Dispatched after Razorpay payment succeeds to verify subscription payment:
+/// POST https://drivonix.co.in/api/driver/subscription/verify-payment
+class VerifySubscriptionPaymentEvent extends SubscriptionEvent {
+  final String planId;
+  final String razorpayOrderId;
+  final String razorpayPaymentId;
+  final String razorpaySignature;
+  final String? token;
+
+  const VerifySubscriptionPaymentEvent({
+    required this.planId,
+    required this.razorpayOrderId,
+    required this.razorpayPaymentId,
+    required this.razorpaySignature,
+    this.token,
+  });
+
+  @override
+  List<Object?> get props => [
+        planId,
+        razorpayOrderId,
+        razorpayPaymentId,
+        razorpaySignature,
+        token,
+      ];
+}
+
+class ResetSubscriptionPaymentVerificationEvent extends SubscriptionEvent {}

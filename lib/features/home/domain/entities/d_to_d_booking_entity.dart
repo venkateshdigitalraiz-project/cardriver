@@ -31,6 +31,26 @@ class DtoDBookingEntity extends Equatable {
   final String? createdAt;
   final Map<String, dynamic>? rawData;
 
+  String? get razorpayOrderId {
+    final raw = rawData;
+    if (raw == null) return null;
+    String? pick(Map? m) {
+      if (m == null) return null;
+      return m['razorpayOrderId']?.toString() ??
+          m['orderId']?.toString() ??
+          (m['razorpayOrder'] is Map
+              ? m['razorpayOrder']['id']?.toString()
+              : null) ??
+          (m['order'] is Map ? m['order']['id']?.toString() : null);
+    }
+
+    final dataMap = raw['data'] is Map ? raw['data'] as Map : null;
+    final bookingMap = dataMap?['booking'] is Map
+        ? dataMap!['booking'] as Map
+        : (raw['booking'] is Map ? raw['booking'] as Map : null);
+    return pick(bookingMap) ?? pick(dataMap) ?? pick(raw);
+  }
+
   const DtoDBookingEntity({
     this.id = '',
     this.bookingId = '',

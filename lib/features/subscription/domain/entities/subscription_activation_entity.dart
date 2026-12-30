@@ -29,6 +29,7 @@ class SubscriptionActivationEntity extends Equatable {
   final String createdAt;
   final String updatedAt;
   final String message;
+  final String? razorpayOrderId;
 
   const SubscriptionActivationEntity({
     required this.id,
@@ -58,6 +59,7 @@ class SubscriptionActivationEntity extends Equatable {
     required this.createdAt,
     required this.updatedAt,
     this.message = 'Subscription purchased successfully! Pass is now active.',
+    this.razorpayOrderId,
   });
 
   /// Formatted Amount string e.g. "₹2,499"
@@ -195,6 +197,13 @@ class SubscriptionActivationEntity extends Equatable {
           (json['message'] ??
                   'Subscription purchased successfully! Pass is now active.')
               .toString(),
+      razorpayOrderId:
+          json['razorpayOrderId']?.toString() ??
+          json['orderId']?.toString() ??
+          (json['razorpayOrder'] is Map
+              ? json['razorpayOrder']['id']?.toString()
+              : null) ??
+          (json['order'] is Map ? json['order']['id']?.toString() : null),
     );
   }
 
@@ -227,5 +236,6 @@ class SubscriptionActivationEntity extends Equatable {
         createdAt,
         updatedAt,
         message,
+        razorpayOrderId,
       ];
 }

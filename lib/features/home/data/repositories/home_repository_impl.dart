@@ -80,6 +80,23 @@ class HomeRepositoryImpl implements HomeRepository {
   }
 
   @override
+  Future<Map<String, dynamic>> verifyDtoDBookingPayment({
+    required String bookingId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+    String? token,
+  }) async {
+    return await remoteDataSource.verifyDtoDBookingPayment(
+      bookingId: bookingId,
+      razorpayOrderId: razorpayOrderId,
+      razorpayPaymentId: razorpayPaymentId,
+      razorpaySignature: razorpaySignature,
+      token: token,
+    );
+  }
+
+  @override
   Stream<List<AvailableRideEntity>> monitorAvailableRides({
     String? token,
     Duration interval = const Duration(seconds: 4),
