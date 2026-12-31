@@ -15,6 +15,10 @@ class RefreshDriverWalletEvent extends DriverWalletEvent {
   const RefreshDriverWalletEvent();
 }
 
+class LoadMoreDriverWalletTransactionsEvent extends DriverWalletEvent {
+  const LoadMoreDriverWalletTransactionsEvent();
+}
+
 class WithdrawDriverWalletFundsEvent extends DriverWalletEvent {
   final double amount;
   final String? destination;

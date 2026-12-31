@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/style/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../bloc/referral_bloc.dart';
@@ -298,8 +299,12 @@ class _ReferAndEarnViewState extends State<_ReferAndEarnView> {
                         height: 48,
                         child: ElevatedButton.icon(
                           onPressed: () {
-                            final shareText =
-                                'Hey! Join me on Car Driver and earn rewards. Use my referral code ${referral.referralCode} when registering: ${referral.shareLink}';
+                            final link = ApiEndpoints.referralShareLink(
+                              referral.referralCode,
+                            );
+                            final shareText = referral.referralCode.isNotEmpty
+                                ? 'Hey! Join me as a Driver Partner on Drivonix and earn rewards.\n\nUse my referral code: ${referral.referralCode}\nDownload the app here: $link'
+                                : 'Hey! Join me as a Driver Partner on Drivonix and earn rewards.\n\nDownload the app here: $link';
                             context
                                 .read<ReferralBloc>()
                                 .add(ShareReferralEvent(shareText));

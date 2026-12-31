@@ -12,6 +12,11 @@ class DriverWalletEntity extends Equatable {
   final String bankAccountInfo;
   final DateTime lastUpdated;
   final List<DriverWalletTransactionEntity> transactions;
+  final int currentPage;
+  final int totalPages;
+  final int totalTransactions;
+
+  bool get hasMore => currentPage < totalPages;
 
   const DriverWalletEntity({
     this.driverId = '',
@@ -24,6 +29,9 @@ class DriverWalletEntity extends Equatable {
     this.bankAccountInfo = '',
     required this.lastUpdated,
     this.transactions = const [],
+    this.currentPage = 1,
+    this.totalPages = 1,
+    this.totalTransactions = 0,
   });
 
   DriverWalletEntity copyWith({
@@ -37,6 +45,9 @@ class DriverWalletEntity extends Equatable {
     String? bankAccountInfo,
     DateTime? lastUpdated,
     List<DriverWalletTransactionEntity>? transactions,
+    int? currentPage,
+    int? totalPages,
+    int? totalTransactions,
   }) {
     return DriverWalletEntity(
       driverId: driverId ?? this.driverId,
@@ -49,6 +60,9 @@ class DriverWalletEntity extends Equatable {
       bankAccountInfo: bankAccountInfo ?? this.bankAccountInfo,
       lastUpdated: lastUpdated ?? this.lastUpdated,
       transactions: transactions ?? this.transactions,
+      currentPage: currentPage ?? this.currentPage,
+      totalPages: totalPages ?? this.totalPages,
+      totalTransactions: totalTransactions ?? this.totalTransactions,
     );
   }
 
@@ -64,5 +78,8 @@ class DriverWalletEntity extends Equatable {
     bankAccountInfo,
     lastUpdated,
     transactions,
+    currentPage,
+    totalPages,
+    totalTransactions,
   ];
 }

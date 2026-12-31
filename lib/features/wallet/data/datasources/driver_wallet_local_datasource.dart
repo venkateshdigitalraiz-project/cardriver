@@ -5,12 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/api_logger.dart';
 import '../../../../core/storage/local_storage_service.dart';
-import '../../domain/entities/driver_wallet_transaction_entity.dart';
 import '../models/driver_wallet_model.dart';
 import '../models/driver_wallet_transaction_model.dart';
 
 abstract class DriverWalletLocalDataSource {
-  Future<DriverWalletModel> getWallet();
+  Future<DriverWalletModel> getWallet({int page = 1, int limit = 20});
   Future<DriverWalletModel> withdrawFunds(double amount, String? bankOrUpi);
   Future<DriverWalletModel> addMoney(double amount, String? method);
   Future<List<DriverWalletTransactionModel>> getTransactions();
@@ -21,20 +20,19 @@ class DriverWalletLocalDataSourceImpl implements DriverWalletLocalDataSource {
   final http.Client _client;
 
   DriverWalletLocalDataSourceImpl({http.Client? client})
-      : _client = client ?? LoggingHttpClient();
+    : _client = client ?? LoggingHttpClient();
 
   @override
-  Future<DriverWalletModel> getWallet() async {
+  Future<DriverWalletModel> getWallet({int page = 1, int limit = 20}) async {
     final token = await LocalStorageService.getOrCollectToken();
-    final uri = Uri.parse(ApiEndpoints.driverWallet);
+    final uri = Uri.parse(
+      ApiEndpoints.driverWallet,
+    ).replace(queryParameters: {'page': '$page', 'limit': '$limit'});
     log('🚀 [DriverWalletDataSource] GET $uri');
 
     final response = await _client.get(
       uri,
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Accept': 'application/json',
-      },
+      headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
     );
 
     log(
@@ -44,9 +42,15 @@ class DriverWalletLocalDataSourceImpl implements DriverWalletLocalDataSource {
     if (response.statusCode == 200) {
       final decoded = jsonDecode(response.body);
       if (decoded is Map<String, dynamic>) {
-        final model = DriverWalletModel.fromJson(decoded);
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(_kDriverWalletKey, jsonEncode(model.toJson()));
+        final model = DriverWalletModel.fromJson(
+          decoded,
+          requestedPage: page,
+          requestedLimit: limit,
+        );
+        if (page == 1) {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(_kDriverWalletKey, jsonEncode(model.toJson()));
+        }
         return model;
       }
     }
@@ -55,64 +59,103 @@ class DriverWalletLocalDataSourceImpl implements DriverWalletLocalDataSource {
   }
 
   @override
-  Future<DriverWalletModel> withdrawFunds(double amount, String? bankOrUpi) async {
-    final current = await getWallet();
-    final newBalance = current.balance - amount;
-    final newWithdrawn = current.totalWithdrawn + amount;
-    final newTxn = DriverWalletTransactionModel(
-      id: 'TXN${DateTime.now().millisecondsSinceEpoch}',
-      title: 'Payout Transfer',
-      description: 'Transferred to ${bankOrUpi ?? current.bankAccountInfo}',
-      amount: amount,
-      timestamp: DateTime.now(),
-      type: DriverTransactionType.debit,
-      status: 'Completed',
+  Future<DriverWalletModel> withdrawFunds(
+    double amount,
+    String? bankOrUpi,
+  ) async {
+    final token = await LocalStorageService.getOrCollectToken();
+    final uri = Uri.parse(ApiEndpoints.driverWalletWithdraw);
+    final payload = {'amount': amount % 1 == 0 ? amount.toInt() : amount};
+    log('🚀 [DriverWalletDataSource] POST $uri | body=${jsonEncode(payload)}');
+
+    final response = await _client
+        .post(
+          uri,
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: jsonEncode(payload),
+        )
+        .timeout(
+          const Duration(seconds: 15),
+          onTimeout: () =>
+              throw Exception('Connection timed out during withdrawal.'),
+        );
+
+    log(
+      '📥 [DriverWalletDataSource] withdraw status=${response.statusCode} body=${response.body}',
     );
 
-    final updatedTxns = [newTxn, ...current.transactions];
-    final updatedWallet = DriverWalletModel(
-      balance: newBalance,
-      todayEarnings: current.todayEarnings,
-      totalWithdrawn: newWithdrawn,
-      currency: current.currency,
-      bankAccountInfo: current.bankAccountInfo,
-      lastUpdated: DateTime.now(),
-      transactions: updatedTxns,
-    );
+    final dynamic decoded = response.body.isNotEmpty
+        ? jsonDecode(response.body)
+        : <String, dynamic>{};
+    final Map<String, dynamic> dataMap = decoded is Map
+        ? Map<String, dynamic>.from(decoded)
+        : <String, dynamic>{};
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kDriverWalletKey, jsonEncode(updatedWallet.toJson()));
-    return updatedWallet;
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        dataMap['success'] != false) {
+      return await getWallet();
+    }
+
+    final msg =
+        dataMap['message']?.toString() ??
+        'Withdrawal failed (status: ${response.statusCode})';
+    throw Exception(msg);
   }
 
   @override
   Future<DriverWalletModel> addMoney(double amount, String? method) async {
-    final current = await getWallet();
-    final newBalance = current.balance + amount;
-    final newTxn = DriverWalletTransactionModel(
-      id: 'TXN${DateTime.now().millisecondsSinceEpoch}',
-      title: 'Added to Wallet',
-      description: 'Payment via ${method ?? 'UPI'}',
-      amount: amount,
-      timestamp: DateTime.now(),
-      type: DriverTransactionType.credit,
-      status: 'Completed',
+    final token = await LocalStorageService.getOrCollectToken();
+    final uri = Uri.parse(ApiEndpoints.driverWalletRecharge);
+    final payload = {
+      'amount': amount % 1 == 0 ? amount.toInt() : amount,
+      'paymentMethod': (method != null && method.trim().isNotEmpty)
+          ? method.trim()
+          : 'razorpay',
+    };
+    log('🚀 [DriverWalletDataSource] POST $uri | body=${jsonEncode(payload)}');
+
+    final response = await _client
+        .post(
+          uri,
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: jsonEncode(payload),
+        )
+        .timeout(
+          const Duration(seconds: 15),
+          onTimeout: () =>
+              throw Exception('Connection timed out while recharging wallet.'),
+        );
+
+    log(
+      '📥 [DriverWalletDataSource] recharge status=${response.statusCode} body=${response.body}',
     );
 
-    final updatedTxns = [newTxn, ...current.transactions];
-    final updatedWallet = DriverWalletModel(
-      balance: newBalance,
-      todayEarnings: current.todayEarnings,
-      totalWithdrawn: current.totalWithdrawn,
-      currency: current.currency,
-      bankAccountInfo: current.bankAccountInfo,
-      lastUpdated: DateTime.now(),
-      transactions: updatedTxns,
-    );
+    final dynamic decoded = response.body.isNotEmpty
+        ? jsonDecode(response.body)
+        : <String, dynamic>{};
+    final Map<String, dynamic> dataMap = decoded is Map
+        ? Map<String, dynamic>.from(decoded)
+        : <String, dynamic>{};
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kDriverWalletKey, jsonEncode(updatedWallet.toJson()));
-    return updatedWallet;
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        dataMap['success'] != false) {
+      return await getWallet();
+    }
+
+    final msg =
+        dataMap['message']?.toString() ??
+        'Wallet recharge failed (status: ${response.statusCode})';
+    throw Exception(msg);
   }
 
   @override

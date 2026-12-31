@@ -131,7 +131,7 @@ class ReferralRemoteDataSourceImpl implements ReferralRemoteDataSource {
 
     return ReferralModel(
       referralCode: fallbackCode,
-      shareLink: 'https://cardriver.app/join?ref=$fallbackCode',
+      shareLink: ApiEndpoints.referralShareLink(fallbackCode),
       rewardPerReferral: 100.0,
       totalReferrals: profileReferralCount ?? 0,
       totalEarned: profileReferralEarnings ?? 0.0,

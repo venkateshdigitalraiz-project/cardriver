@@ -23,14 +23,31 @@ class DriverWalletLoading extends DriverWalletState {
 class DriverWalletLoaded extends DriverWalletState {
   final DriverWalletEntity wallet;
   final String? successMessage;
+  final bool isLoadingMore;
 
   const DriverWalletLoaded({
     required this.wallet,
     this.successMessage,
+    this.isLoadingMore = false,
   });
 
+  DriverWalletLoaded copyWith({
+    DriverWalletEntity? wallet,
+    String? successMessage,
+    bool clearSuccessMessage = false,
+    bool? isLoadingMore,
+  }) {
+    return DriverWalletLoaded(
+      wallet: wallet ?? this.wallet,
+      successMessage: clearSuccessMessage
+          ? null
+          : (successMessage ?? this.successMessage),
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+    );
+  }
+
   @override
-  List<Object?> get props => [wallet, successMessage];
+  List<Object?> get props => [wallet, successMessage, isLoadingMore];
 }
 
 class DriverWalletError extends DriverWalletState {

@@ -24,6 +24,11 @@ class ApiEndpoints {
   // Login & Driver Settings Server (Only for login screen intro banners & assets)
   static const String serverBaseUrl = _host;
   static const String driverSettings = '$baseUrl/driver/settings';
+  static const String shareLink =
+      'https://play.google.com/store/apps/details?id=com.drivonix.driver';
+  static String referralShareLink(String code) => code.isNotEmpty
+      ? '$shareLink&referrer=${Uri.encodeComponent(code)}'
+      : shareLink;
 
   // Driver Authentication
   static const String driverLogin = '$baseUrl/driver/login';
@@ -59,6 +64,8 @@ class ApiEndpoints {
   static const String driverProfile = '$baseUrl/driver/profile';
   static const String driverDutyStatus = '$baseUrl/driver/duty-status';
   static const String driverWallet = '$baseUrl/driver/wallet';
+  static const String driverWalletWithdraw = '$driverWallet/withdraw';
+  static const String driverWalletRecharge = '$driverWallet/recharge';
 
   // Driver Jobs
   static const String driverJobs = '$baseUrl/driver/jobs';

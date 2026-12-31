@@ -9,8 +9,8 @@ class DriverWalletRepositoryImpl implements DriverWalletRepository {
   DriverWalletRepositoryImpl({required this.localDataSource});
 
   @override
-  Future<DriverWalletEntity> getWallet() async {
-    return await localDataSource.getWallet();
+  Future<DriverWalletEntity> getWallet({int page = 1, int limit = 20}) async {
+    return await localDataSource.getWallet(page: page, limit: limit);
   }
 
   @override

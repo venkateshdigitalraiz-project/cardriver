@@ -13,9 +13,16 @@ class DriverWalletModel extends DriverWalletEntity {
     super.bankAccountInfo,
     required super.lastUpdated,
     super.transactions,
+    super.currentPage,
+    super.totalPages,
+    super.totalTransactions,
   });
 
-  factory DriverWalletModel.fromJson(Map<String, dynamic> json) {
+  factory DriverWalletModel.fromJson(
+    Map<String, dynamic> json, {
+    int requestedPage = 1,
+    int requestedLimit = 20,
+  }) {
     final payload = json['data'] is Map
         ? Map<String, dynamic>.from(json['data'] as Map)
         : json;
@@ -58,6 +65,28 @@ class DriverWalletModel extends DriverWalletEntity {
     final num? commissionNum = commissionMap?['totalAmount'] as num?;
     final num? penaltyNum = penaltyMap?['totalAmount'] as num?;
 
+    final paginationRaw = json['pagination'] ?? payload['pagination'];
+    final Map<String, dynamic>? pagination = paginationRaw is Map
+        ? Map<String, dynamic>.from(paginationRaw)
+        : null;
+    final int currentPage =
+        int.tryParse(
+          (pagination?['page'] ?? pagination?['currentPage'] ?? requestedPage)
+              .toString(),
+        ) ??
+        requestedPage;
+    final int totalPages =
+        int.tryParse(
+          (pagination?['totalPages'] ?? pagination?['pages'] ?? '').toString(),
+        ) ??
+        (txns.length >= requestedLimit ? currentPage + 1 : currentPage);
+    final int totalTransactions =
+        int.tryParse(
+          (pagination?['total'] ?? pagination?['totalCount'] ?? txns.length)
+              .toString(),
+        ) ??
+        txns.length;
+
     return DriverWalletModel(
       driverId: payload['driverId']?.toString() ?? '',
       balance: balanceNum?.toDouble() ?? 0.0,
@@ -72,6 +101,9 @@ class DriverWalletModel extends DriverWalletEntity {
                 DateTime.now()
           : DateTime.now(),
       transactions: txns,
+      currentPage: currentPage,
+      totalPages: totalPages,
+      totalTransactions: totalTransactions,
     );
   }
 

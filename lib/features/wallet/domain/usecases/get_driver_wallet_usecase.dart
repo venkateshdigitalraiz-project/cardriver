@@ -6,7 +6,7 @@ class GetDriverWalletUseCase {
 
   GetDriverWalletUseCase(this.repository);
 
-  Future<DriverWalletEntity> call() async {
-    return await repository.getWallet();
+  Future<DriverWalletEntity> call({int page = 1, int limit = 20}) async {
+    return await repository.getWallet(page: page, limit: limit);
   }
 }

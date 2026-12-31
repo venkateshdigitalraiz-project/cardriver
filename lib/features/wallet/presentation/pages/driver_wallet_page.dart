@@ -36,6 +36,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
     String bankInfo,
   ) {
     final textController = TextEditingController();
+    String? amountError;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -44,152 +45,171 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (bottomSheetContext) {
-        return Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 20,
-            bottom: MediaQuery.of(bottomSheetContext).viewInsets.bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        return StatefulBuilder(
+          builder: (sheetContext, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 20,
+                bottom:
+                    MediaQuery.of(bottomSheetContext).viewInsets.bottom + 24,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'Instant Bank Transfer',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Instant Bank Transfer',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: Colors.grey,
+                        ),
+                        onPressed: () => Navigator.of(bottomSheetContext).pop(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.account_balance_rounded,
+                          color: AppColors.primary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            bankInfo,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                        const Icon(
+                          Icons.check_circle_rounded,
+                          color: AppColors.secondary,
+                          size: 16,
+                        ),
+                      ],
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded, color: Colors.grey),
-                    onPressed: () => Navigator.of(bottomSheetContext).pop(),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Available to withdraw: ₹${availableBalance.toStringAsFixed(0)}',
+                    style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: textController,
+                    keyboardType: TextInputType.number,
+                    autofocus: true,
+                    onChanged: (_) {
+                      if (amountError != null) {
+                        setSheetState(() {
+                          amountError = null;
+                        });
+                      }
+                    },
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    decoration: InputDecoration(
+                      prefixText: '₹ ',
+                      prefixStyle: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      hintText: 'Enter amount (min ₹100)',
+                      errorText: amountError,
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: Colors.grey.shade300),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(
+                          color: AppColors.primary,
+                          width: 1.8,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    height: 50,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        final raw = textController.text.trim();
+                        if (raw.isEmpty) {
+                          setSheetState(() {
+                            amountError = 'Please enter withdrawal amount';
+                          });
+                          return;
+                        }
+                        final amount = double.tryParse(raw);
+                        if (amount == null || amount <= 0) {
+                          setSheetState(() {
+                            amountError = 'Please enter a valid amount';
+                          });
+                          return;
+                        }
+                        if (amount > availableBalance) {
+                          setSheetState(() {
+                            amountError =
+                                'Amount exceeds available balance (₹${availableBalance.toStringAsFixed(0)})';
+                          });
+                          return;
+                        }
+                        Navigator.of(bottomSheetContext).pop();
+                        context.read<DriverWalletBloc>().add(
+                          WithdrawDriverWalletFundsEvent(
+                            amount: amount,
+                            destination: bankInfo,
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: const Text(
+                        'Withdraw to Bank Account',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.account_balance_rounded,
-                      color: AppColors.primary,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        bankInfo,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                    const Icon(
-                      Icons.check_circle_rounded,
-                      color: AppColors.secondary,
-                      size: 16,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Available to withdraw: ₹${availableBalance.toStringAsFixed(0)}',
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: textController,
-                keyboardType: TextInputType.number,
-                autofocus: true,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-                decoration: InputDecoration(
-                  prefixText: '₹ ',
-                  prefixStyle: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  hintText: 'Enter amount (min ₹100)',
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(
-                      color: AppColors.primary,
-                      width: 1.8,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              SizedBox(
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: () {
-                    final amount = double.tryParse(textController.text.trim());
-                    if (amount == null || amount <= 0) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Please enter a valid amount'),
-                          behavior: SnackBarBehavior.floating,
-                          backgroundColor: Colors.red,
-                        ),
-                      );
-                      return;
-                    }
-                    if (amount > availableBalance) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Amount exceeds available balance'),
-                          behavior: SnackBarBehavior.floating,
-                          backgroundColor: Colors.red,
-                        ),
-                      );
-                      return;
-                    }
-                    Navigator.of(bottomSheetContext).pop();
-                    context.read<DriverWalletBloc>().add(
-                      WithdrawDriverWalletFundsEvent(
-                        amount: amount,
-                        destination: bankInfo,
-                      ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: const Text(
-                    'Withdraw to Bank Account',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
@@ -197,6 +217,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
 
   void _showAddMoneySheet(BuildContext context) {
     final textController = TextEditingController();
+    String? amountError;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -205,92 +226,122 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (bottomSheetContext) {
-        return Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 20,
-            bottom: MediaQuery.of(bottomSheetContext).viewInsets.bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        return StatefulBuilder(
+          builder: (sheetContext, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 20,
+                bottom: MediaQuery.of(bottomSheetContext).viewInsets.bottom + 24,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'Add Funds to Wallet',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Add Funds to Wallet',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded, color: Colors.grey),
+                        onPressed: () => Navigator.of(bottomSheetContext).pop(),
+                      ),
+                    ],
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded, color: Colors.grey),
-                    onPressed: () => Navigator.of(bottomSheetContext).pop(),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: textController,
+                    keyboardType: TextInputType.number,
+                    autofocus: true,
+                    onChanged: (_) {
+                      if (amountError != null) {
+                        setSheetState(() {
+                          amountError = null;
+                        });
+                      }
+                    },
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    decoration: InputDecoration(
+                      prefixText: '₹ ',
+                      prefixStyle: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      hintText: 'Enter amount (e.g. 500)',
+                      errorText: amountError,
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: Colors.grey.shade300),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(
+                          color: AppColors.primary,
+                          width: 1.8,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    height: 50,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        final raw = textController.text.trim();
+                        if (raw.isEmpty) {
+                          setSheetState(() {
+                            amountError = 'Please enter amount to add';
+                          });
+                          return;
+                        }
+                        final amount = double.tryParse(raw);
+                        if (amount == null || amount <= 0) {
+                          setSheetState(() {
+                            amountError = 'Please enter a valid amount';
+                          });
+                          return;
+                        }
+                        Navigator.of(bottomSheetContext).pop();
+                        context.read<DriverWalletBloc>().add(
+                          AddMoneyToDriverWalletEvent(
+                            amount: amount,
+                            method: 'razorpay',
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.secondary,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: const Text(
+                        'Proceed to Add Funds',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: textController,
-                keyboardType: TextInputType.number,
-                autofocus: true,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-                decoration: InputDecoration(
-                  prefixText: '₹ ',
-                  prefixStyle: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  hintText: 'Enter amount (e.g. 500)',
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(
-                      color: AppColors.primary,
-                      width: 1.8,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              SizedBox(
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: () {
-                    final amount = double.tryParse(textController.text.trim());
-                    if (amount == null || amount <= 0) return;
-                    Navigator.of(bottomSheetContext).pop();
-                    context.read<DriverWalletBloc>().add(
-                      AddMoneyToDriverWalletEvent(
-                        amount: amount,
-                        method: 'UPI / NetBanking',
-                      ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.secondary,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: const Text(
-                    'Proceed to Add Funds',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
@@ -322,7 +373,10 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: AppColors.textPrimary),
+            icon: const Icon(
+              Icons.refresh_rounded,
+              color: AppColors.textPrimary,
+            ),
             onPressed: () {
               context.read<DriverWalletBloc>().add(
                 const RefreshDriverWalletEvent(),
@@ -389,6 +443,9 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
               ? wallet!.bankAccountInfo
               : (driverId.isNotEmpty ? driverId : '');
           final allTxns = wallet?.transactions ?? [];
+          final hasMore = wallet?.hasMore ?? false;
+          final isLoadingMore =
+              state is DriverWalletLoaded && state.isLoadingMore;
 
           return RefreshIndicator(
             onRefresh: () async {
@@ -397,46 +454,64 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
               );
             },
             color: AppColors.primary,
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: Column(
-                children: [
-                  // Blue Header Banner with Wallet Balance
-                  _buildHeaderCard(
-                    context,
-                    currentBalance,
-                    todayEarnings,
-                    totalWithdrawn,
-                    bankInfo,
-                  ),
-
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 20,
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (notification) {
+                if (hasMore &&
+                    !isLoadingMore &&
+                    notification.metrics.pixels >=
+                        notification.metrics.maxScrollExtent - 150) {
+                  context.read<DriverWalletBloc>().add(
+                    const LoadMoreDriverWalletTransactionsEvent(),
+                  );
+                }
+                return false;
+              },
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: Column(
+                  children: [
+                    // Blue Header Banner with Wallet Balance
+                    _buildHeaderCard(
+                      context,
+                      currentBalance,
+                      todayEarnings,
+                      totalWithdrawn,
+                      bankInfo,
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Breakdown summary (Commission & Penalties from /api/driver/wallet)
-                        _buildBreakdownRow(
-                          commissionTotal: commissionTotal,
-                          penaltyTotal: penaltyTotal,
-                        ),
-                        const SizedBox(height: 16),
 
-                        // Driver / Payout Bank Tile (only when dynamic data is present)
-                        if (bankInfo.isNotEmpty) ...[
-                          _buildBankTile(bankInfo),
-                          const SizedBox(height: 24),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 20,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Breakdown summary (Commission & Penalties from /api/driver/wallet)
+                          _buildBreakdownRow(
+                            commissionTotal: commissionTotal,
+                            penaltyTotal: penaltyTotal,
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Driver / Payout Bank Tile (only when dynamic data is present)
+                          if (bankInfo.isNotEmpty) ...[
+                            _buildBankTile(bankInfo),
+                            const SizedBox(height: 24),
+                          ],
+
+                          // Transactions Section
+                          _buildTransactionsSection(
+                            context,
+                            allTxns,
+                            hasMore: hasMore,
+                            isLoadingMore: isLoadingMore,
+                          ),
                         ],
-
-                        // Transactions Section
-                        _buildTransactionsSection(allTxns),
-                      ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           );
@@ -807,8 +882,11 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
   }
 
   Widget _buildTransactionsSection(
-    List<DriverWalletTransactionEntity> transactions,
-  ) {
+    BuildContext context,
+    List<DriverWalletTransactionEntity> transactions, {
+    bool hasMore = false,
+    bool isLoadingMore = false,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1005,6 +1083,40 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                 ),
               );
             },
+          ),
+        if (isLoadingMore)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Center(
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          )
+        else if (hasMore)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Center(
+              child: TextButton(
+                onPressed: () {
+                  context.read<DriverWalletBloc>().add(
+                    const LoadMoreDriverWalletTransactionsEvent(),
+                  );
+                },
+                child: const Text(
+                  'Load More',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+            ),
           ),
       ],
     );
