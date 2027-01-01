@@ -43,10 +43,7 @@ class _DriverJobDetailsView extends StatelessWidget {
   final String jobId;
   final String? driverToken;
 
-  const _DriverJobDetailsView({
-    required this.jobId,
-    this.driverToken,
-  });
+  const _DriverJobDetailsView({required this.jobId, this.driverToken});
 
   @override
   Widget build(BuildContext context) {
@@ -64,8 +61,11 @@ class _DriverJobDetailsView extends StatelessWidget {
             SnackBar(
               content: Row(
                 children: [
-                  const Icon(Icons.check_circle_rounded,
-                      color: Colors.white, size: 20),
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -125,12 +125,12 @@ class _DriverJobDetailsView extends StatelessWidget {
                 tooltip: 'Refresh',
                 onPressed: () {
                   context.read<DriverJobDetailsBloc>().add(
-                        LoadDriverJobDetailsEvent(
-                          jobId: jobId,
-                          token: driverToken,
-                          refresh: true,
-                        ),
-                      );
+                    LoadDriverJobDetailsEvent(
+                      jobId: jobId,
+                      token: driverToken,
+                      refresh: true,
+                    ),
+                  );
                 },
               ),
             ],
@@ -140,9 +140,9 @@ class _DriverJobDetailsView extends StatelessWidget {
             ),
           ),
           body: _buildBody(context, state),
-          bottomNavigationBar: state.job != null
-              ? _buildBottomBar(context, state.job!, state)
-              : null,
+          // bottomNavigationBar: state.job != null
+          //     ? _buildBottomBar(context, state.job!, state)
+          //     : null,
         );
       },
     );
@@ -184,20 +184,14 @@ class _DriverJobDetailsView extends StatelessWidget {
                 state.errorMessage ??
                     'Please check your internet connection and try again.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.inter(
-                  color: AppColors.hint,
-                  fontSize: 13,
-                ),
+                style: GoogleFonts.inter(color: AppColors.hint, fontSize: 13),
               ),
               const SizedBox(height: 20),
               ElevatedButton(
                 onPressed: () {
                   context.read<DriverJobDetailsBloc>().add(
-                        LoadDriverJobDetailsEvent(
-                          jobId: jobId,
-                          token: driverToken,
-                        ),
-                      );
+                    LoadDriverJobDetailsEvent(jobId: jobId, token: driverToken),
+                  );
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
@@ -220,12 +214,12 @@ class _DriverJobDetailsView extends StatelessWidget {
       color: AppColors.primary,
       onRefresh: () async {
         context.read<DriverJobDetailsBloc>().add(
-              LoadDriverJobDetailsEvent(
-                jobId: jobId,
-                token: driverToken,
-                refresh: true,
-              ),
-            );
+          LoadDriverJobDetailsEvent(
+            jobId: jobId,
+            token: driverToken,
+            refresh: true,
+          ),
+        );
         await Future.delayed(const Duration(milliseconds: 600));
       },
       child: SingleChildScrollView(
@@ -249,7 +243,9 @@ class _DriverJobDetailsView extends StatelessWidget {
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 9, vertical: 4),
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.background,
                           borderRadius: BorderRadius.circular(6),
@@ -287,8 +283,10 @@ class _DriverJobDetailsView extends StatelessWidget {
                     ],
                   ),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.lightGreen,
                       borderRadius: BorderRadius.circular(20),
@@ -387,7 +385,9 @@ class _DriverJobDetailsView extends StatelessWidget {
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 5),
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
                           decoration: BoxDecoration(
                             color: AppColors.lightOrange,
                             borderRadius: BorderRadius.circular(8),
@@ -591,11 +591,16 @@ class _DriverJobDetailsView extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  if (job.customerName != null && job.customerName!.isNotEmpty) ...[
+                  if (job.customerName != null &&
+                      job.customerName!.isNotEmpty) ...[
                     _buildDetailRow('Posted By', job.customerName!),
                     const Divider(height: 16, color: AppColors.background),
                   ],
-                  _buildDetailRow('Listing Status', 'Active & Verified', isBadge: true),
+                  _buildDetailRow(
+                    'Listing Status',
+                    'Active & Verified',
+                    isBadge: true,
+                  ),
                   if (job.formattedCreatedAt.isNotEmpty) ...[
                     const Divider(height: 16, color: AppColors.background),
                     _buildDetailRow('Posted On', job.formattedCreatedAt),
@@ -609,11 +614,7 @@ class _DriverJobDetailsView extends StatelessWidget {
     );
   }
 
-  Widget _buildDetailRow(
-    String label,
-    String value, {
-    bool isBadge = false,
-  }) {
+  Widget _buildDetailRow(String label, String value, {bool isBadge = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -693,17 +694,15 @@ class _DriverJobDetailsView extends StatelessWidget {
                     ),
                   )
                 : Icon(
-                    isApplied
-                        ? Icons.check_circle_rounded
-                        : Icons.send_rounded,
+                    isApplied ? Icons.check_circle_rounded : Icons.send_rounded,
                     size: 18,
                   ),
             label: Text(
               isApplied
                   ? 'Application Submitted'
                   : state.isApplying
-                      ? 'Submitting...'
-                      : 'Apply for This Job',
+                  ? 'Submitting...'
+                  : 'Apply for This Job',
               style: GoogleFonts.inter(
                 fontWeight: FontWeight.w700,
                 fontSize: 14,
@@ -775,8 +774,10 @@ class _DriverJobDetailsView extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.background,
                   borderRadius: BorderRadius.circular(8),
@@ -811,10 +812,7 @@ class _DriverJobDetailsView extends StatelessWidget {
               const SizedBox(height: 10),
               Text(
                 'Your verified driver profile will be shared with the employer.',
-                style: GoogleFonts.inter(
-                  fontSize: 11.5,
-                  color: AppColors.hint,
-                ),
+                style: GoogleFonts.inter(fontSize: 11.5, color: AppColors.hint),
               ),
             ],
           ),
@@ -824,8 +822,10 @@ class _DriverJobDetailsView extends StatelessWidget {
               onPressed: () => Navigator.of(dialogCtx).pop(),
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.hint,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
               ),
               child: const Text('Cancel'),
             ),
@@ -833,18 +833,20 @@ class _DriverJobDetailsView extends StatelessWidget {
               onPressed: () {
                 Navigator.of(dialogCtx).pop();
                 context.read<DriverJobDetailsBloc>().add(
-                      ApplyDriverJobDetailsEvent(
-                        jobId: job.jobId.isNotEmpty ? job.jobId : job.id,
-                        token: driverToken,
-                      ),
-                    );
+                  ApplyDriverJobDetailsEvent(
+                    jobId: job.jobId.isNotEmpty ? job.jobId : job.id,
+                    token: driverToken,
+                  ),
+                );
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
                 elevation: 0,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 10,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),

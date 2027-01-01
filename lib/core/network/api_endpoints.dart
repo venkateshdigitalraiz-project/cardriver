@@ -72,6 +72,9 @@ class ApiEndpoints {
   static String driverAcceptJob(String jobId) => '$driverJobs/$jobId/accept';
   static String driverRejectJob(String jobId) => '$driverJobs/$jobId/reject';
 
+  // Driver Support & Tickets
+  static const String driverTickets = '$baseUrl/driver/support';
+
   // Common Charges
   static const String commonCharges = '$baseUrl/common/charges';
   static const String charges = '$baseUrl/common/charges';

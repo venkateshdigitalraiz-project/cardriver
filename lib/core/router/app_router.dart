@@ -22,6 +22,7 @@ import '../../features/navigation/presentation/pages/main_navigator_page.dart';
 import '../../features/notifications/presentation/pages/notifications_page.dart';
 import '../../features/profile/domain/entities/driver_documents_entity.dart';
 import '../../features/profile/domain/entities/driver_profile_entity.dart';
+import '../../features/profile/presentation/widgets/profile_verification_gate.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../features/profile/presentation/pages/location_picker_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
@@ -30,6 +31,7 @@ import '../../features/ride_history/presentation/pages/ride_history_page.dart';
 import '../../features/subscription/presentation/pages/subscription_page.dart';
 import '../../features/subscription_history/presentation/pages/subscription_history_page.dart';
 import '../../features/support/presentation/pages/support_page.dart';
+import '../../features/tickets/presentation/pages/my_tickets_page.dart';
 import '../../features/trip/domain/entities/trip_entity.dart';
 import '../../features/trip/presentation/pages/trip_details_page.dart';
 import '../../features/trip/presentation/pages/trip_page.dart';
@@ -70,6 +72,7 @@ class AppRoutes {
   static const String locationPickerMap = '/location-picker-map';
   static const String rateTrip = '/rate-trip';
   static const String referAndEarn = '/refer-and-earn';
+  static const String myTickets = '/my-tickets';
 }
 
 /// Centralized route names for named navigation
@@ -101,6 +104,7 @@ class AppRouteNames {
   static const String driverJobDetails = 'driverJobDetails';
   static const String rateTrip = 'rateTrip';
   static const String referAndEarn = 'referAndEarn';
+  static const String myTickets = 'myTickets';
 }
 
 /// Helper that converts any Stream into a Listenable for GoRouter
@@ -244,7 +248,11 @@ class AppRouter {
                 documents ??= profile.documents;
               }
             }
-            return DocumentsPage(documents: documents, profile: profile);
+            return ProfileVerificationGate(
+              title: 'Documents',
+              initialProfile: profile,
+              child: DocumentsPage(documents: documents, profile: profile),
+            );
           },
         ),
         GoRoute(
@@ -296,9 +304,12 @@ class AppRouter {
                   state.uri.queryParameters['hasSubscription'] == 'true';
             }
 
-            return SubscriptionPage(
-              driverToken: driverToken,
-              hasSubscription: hasSubscription,
+            return ProfileVerificationGate(
+              title: 'Subscription Plans',
+              child: SubscriptionPage(
+                driverToken: driverToken,
+                hasSubscription: hasSubscription,
+              ),
             );
           },
         ),
@@ -316,7 +327,10 @@ class AppRouter {
                 state.uri.queryParameters['driverToken'] ??
                 authBloc.state.driver?.token;
 
-            return SubscriptionHistoryPage(driverToken: driverToken);
+            return ProfileVerificationGate(
+              title: 'Subscription History',
+              child: SubscriptionHistoryPage(driverToken: driverToken),
+            );
           },
         ),
         GoRoute(
@@ -496,7 +510,10 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.wallet,
           name: AppRouteNames.wallet,
-          builder: (context, state) => const DriverWalletPage(),
+          builder: (context, state) => const ProfileVerificationGate(
+            title: 'Driver Wallet',
+            child: DriverWalletPage(),
+          ),
         ),
         GoRoute(
           path: AppRoutes.driverJobs,
@@ -504,7 +521,10 @@ class AppRouter {
           builder: (context, state) {
             final driverToken =
                 state.extra is String ? state.extra as String : null;
-            return DriverJobsPage(driverToken: driverToken);
+            return ProfileVerificationGate(
+              title: 'Driver Jobs',
+              child: DriverJobsPage(driverToken: driverToken),
+            );
           },
         ),
         GoRoute(
@@ -558,7 +578,22 @@ class AppRouter {
           builder: (context, state) {
             final driverToken =
                 state.extra is String ? state.extra as String : null;
-            return ReferAndEarnPage(driverToken: driverToken);
+            return ProfileVerificationGate(
+              title: 'Refer & Earn',
+              child: ReferAndEarnPage(driverToken: driverToken),
+            );
+          },
+        ),
+        GoRoute(
+          path: AppRoutes.myTickets,
+          name: AppRouteNames.myTickets,
+          builder: (context, state) {
+            final driverToken =
+                state.extra is String ? state.extra as String : null;
+            return ProfileVerificationGate(
+              title: 'My Tickets',
+              child: MyTicketsPage(driverToken: driverToken),
+            );
           },
         ),
       ],
