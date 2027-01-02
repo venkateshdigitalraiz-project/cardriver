@@ -100,6 +100,13 @@ import 'features/referral/data/datasources/referral_remote_datasource.dart';
 import 'features/referral/data/repositories/referral_repository_impl.dart';
 import 'features/referral/domain/usecases/get_referral_info_usecase.dart';
 import 'features/referral/presentation/bloc/referral_bloc.dart';
+import 'features/tickets/data/datasources/driver_tickets_remote_datasource.dart';
+import 'features/tickets/data/repositories/driver_tickets_repository_impl.dart';
+import 'features/tickets/domain/usecases/create_driver_ticket_usecase.dart';
+import 'features/tickets/domain/usecases/get_driver_ticket_messages_usecase.dart';
+import 'features/tickets/domain/usecases/get_driver_tickets_usecase.dart';
+import 'features/tickets/domain/usecases/reply_driver_ticket_usecase.dart';
+import 'features/tickets/presentation/bloc/driver_tickets_bloc.dart';
 
 /// Service Locator / Dependency Injection Setup for Clean Architecture
 class InjectionContainer {
@@ -512,5 +519,21 @@ class InjectionContainer {
     final getReferralInfoUseCase = GetReferralInfoUseCase(repository);
 
     return ReferralBloc(getReferralInfoUseCase: getReferralInfoUseCase);
+  }
+
+  static DriverTicketsBloc createDriverTicketsBloc({String? driverToken}) {
+    final remoteDataSource = DriverTicketsRemoteDataSourceImpl(
+      client: httpClient,
+    );
+    final repository = DriverTicketsRepositoryImpl(
+      remoteDataSource: remoteDataSource,
+    );
+    return DriverTicketsBloc(
+      getDriverTicketsUseCase: GetDriverTicketsUseCase(repository),
+      createDriverTicketUseCase: CreateDriverTicketUseCase(repository),
+      getDriverTicketMessagesUseCase: GetDriverTicketMessagesUseCase(repository),
+      replyDriverTicketUseCase: ReplyDriverTicketUseCase(repository),
+      driverToken: driverToken,
+    );
   }
 }

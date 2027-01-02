@@ -42,12 +42,21 @@ abstract class TripRemoteDataSource {
     String? qrCodeId,
     String? token,
   });
+  Future<String> submitSupportTicket({
+    required String category,
+    required String subject,
+    required String message,
+    String? bookingId,
+    required String priority,
+    String? token,
+  });
 }
 
 class TripRemoteDataSourceImpl implements TripRemoteDataSource {
   final http.Client _client;
 
-  TripRemoteDataSourceImpl({http.Client? client}) : _client = client ?? LoggingHttpClient();
+  TripRemoteDataSourceImpl({http.Client? client})
+    : _client = client ?? LoggingHttpClient();
 
   Future<String> _resolveCleanToken(String? provided) async {
     final clean = (provided ?? '').trim();
@@ -77,19 +86,23 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
     log('🚀 [TripRemoteDataSource] GET $uri with Bearer token');
 
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Authorization': 'Bearer $effectiveToken',
-          'Content-Type': 'application/json',
-        },
-      ).timeout(
-        const Duration(seconds: 15),
-        onTimeout: () {
-          log('⏱️ [TripRemoteDataSource] Request timed out after 15 seconds');
-          throw Exception('Connection timed out while fetching bookings.');
-        },
-      );
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Authorization': 'Bearer $effectiveToken',
+              'Content-Type': 'application/json',
+            },
+          )
+          .timeout(
+            const Duration(seconds: 15),
+            onTimeout: () {
+              log(
+                '⏱️ [TripRemoteDataSource] Request timed out after 15 seconds',
+              );
+              throw Exception('Connection timed out while fetching bookings.');
+            },
+          );
 
       log('📥 [TripRemoteDataSource] Status: ${response.statusCode}');
 
@@ -115,10 +128,13 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
             .map((item) => TripEntity.fromJson(Map<String, dynamic>.from(item)))
             .toList();
 
-        log('✅ [TripRemoteDataSource] Successfully parsed ${bookings.length} bookings');
+        log(
+          '✅ [TripRemoteDataSource] Successfully parsed ${bookings.length} bookings',
+        );
         return bookings;
       } else {
-        String errorMessage = 'Failed to load bookings (${response.statusCode})';
+        String errorMessage =
+            'Failed to load bookings (${response.statusCode})';
         try {
           final decoded = jsonDecode(response.body);
           if (decoded is Map && decoded['message'] != null) {
@@ -144,31 +160,43 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
     log('🚀 [TripRemoteDataSource] GET $uri with Bearer token');
 
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Authorization': 'Bearer $effectiveToken',
-          'Content-Type': 'application/json',
-        },
-      ).timeout(
-        const Duration(seconds: 15),
-        onTimeout: () {
-          log('⏱️ [TripRemoteDataSource] Booking details request timed out');
-          throw Exception('Connection timed out while fetching booking details.');
-        },
-      );
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Authorization': 'Bearer $effectiveToken',
+              'Content-Type': 'application/json',
+            },
+          )
+          .timeout(
+            const Duration(seconds: 15),
+            onTimeout: () {
+              log(
+                '⏱️ [TripRemoteDataSource] Booking details request timed out',
+              );
+              throw Exception(
+                'Connection timed out while fetching booking details.',
+              );
+            },
+          );
 
-      log('📥 [TripRemoteDataSource] Booking Details Status: ${response.statusCode}');
+      log(
+        '📥 [TripRemoteDataSource] Booking Details Status: ${response.statusCode}',
+      );
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final dynamic decoded = jsonDecode(response.body);
         if (decoded is Map) {
           final data = decoded['data'];
           if (data is Map && data['booking'] != null) {
-            return TripEntity.fromJson(Map<String, dynamic>.from(data['booking']));
+            return TripEntity.fromJson(
+              Map<String, dynamic>.from(data['booking']),
+            );
           }
           if (decoded['booking'] != null) {
-            return TripEntity.fromJson(Map<String, dynamic>.from(decoded['booking']));
+            return TripEntity.fromJson(
+              Map<String, dynamic>.from(decoded['booking']),
+            );
           }
           if (data is Map) {
             return TripEntity.fromJson(Map<String, dynamic>.from(data));
@@ -176,7 +204,8 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
         }
         throw Exception('Invalid booking details response format.');
       } else {
-        String errorMessage = 'Failed to load booking details (${response.statusCode})';
+        String errorMessage =
+            'Failed to load booking details (${response.statusCode})';
         try {
           final decoded = jsonDecode(response.body);
           if (decoded is Map && decoded['message'] != null) {
@@ -216,13 +245,17 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,
     };
-    debugPrint('════════════════════════════════════════════════════════════════');
+    debugPrint(
+      '════════════════════════════════════════════════════════════════',
+    );
     debugPrint('🚀 [TRIP STATUS REQUEST] action="$action" -> POST $uri');
     debugPrint('📦 [TRIP STATUS BODY] ${jsonEncode(requestBody)}');
     if (selfiePath != null && selfiePath.isNotEmpty) {
       debugPrint('📸 [TRIP STATUS FILE] startTripPhoto=$selfiePath');
     }
-    debugPrint('════════════════════════════════════════════════════════════════');
+    debugPrint(
+      '════════════════════════════════════════════════════════════════',
+    );
 
     try {
       final http.Response response;
@@ -270,7 +303,9 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
             .timeout(
               const Duration(seconds: 20),
               onTimeout: () {
-                log('⏱️ [TripRemoteDataSource] Multipart trip status timed out');
+                log(
+                  '⏱️ [TripRemoteDataSource] Multipart trip status timed out',
+                );
                 throw Exception(
                   'Connection timed out while uploading start trip photo.',
                 );
@@ -278,28 +313,36 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
             );
         response = await http.Response.fromStream(streamedResponse);
       } else {
-        response = await _client.post(
-          uri,
-          headers: {
-            'Authorization': 'Bearer $effectiveToken',
-            'Content-Type': 'application/json',
-          },
-          body: jsonEncode(requestBody),
-        ).timeout(
-          const Duration(seconds: 15),
-          onTimeout: () {
-            log('⏱️ [TripRemoteDataSource] Trip status update timed out');
-            throw Exception('Connection timed out while updating trip status.');
-          },
-        );
+        response = await _client
+            .post(
+              uri,
+              headers: {
+                'Authorization': 'Bearer $effectiveToken',
+                'Content-Type': 'application/json',
+              },
+              body: jsonEncode(requestBody),
+            )
+            .timeout(
+              const Duration(seconds: 15),
+              onTimeout: () {
+                log('⏱️ [TripRemoteDataSource] Trip status update timed out');
+                throw Exception(
+                  'Connection timed out while updating trip status.',
+                );
+              },
+            );
       }
 
-      debugPrint('════════════════════════════════════════════════════════════════');
+      debugPrint(
+        '════════════════════════════════════════════════════════════════',
+      );
       debugPrint(
         '📥 [TRIP STATUS RESPONSE] action="$action" | Status: ${response.statusCode}',
       );
       debugPrint('📄 [TRIP STATUS RESPONSE BODY] ${response.body}');
-      debugPrint('════════════════════════════════════════════════════════════════');
+      debugPrint(
+        '════════════════════════════════════════════════════════════════',
+      );
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final dynamic decoded = jsonDecode(response.body);
@@ -310,7 +353,8 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
         }
         throw Exception('Invalid response format from trip status API.');
       } else {
-        String errorMessage = 'Failed to update trip status (${response.statusCode})';
+        String errorMessage =
+            'Failed to update trip status (${response.statusCode})';
         try {
           final decoded = jsonDecode(response.body);
           if (decoded is Map && decoded['message'] != null) {
@@ -360,9 +404,7 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
         if (decoded is Map) {
-          return CheckRadiusResult.fromJson(
-            Map<String, dynamic>.from(decoded),
-          );
+          return CheckRadiusResult.fromJson(Map<String, dynamic>.from(decoded));
         }
       }
     } catch (e) {
@@ -428,6 +470,62 @@ class TripRemoteDataSourceImpl implements TripRemoteDataSource {
 
     throw Exception(
       parsedMessage ?? 'Failed to confirm payment (${response.statusCode})',
+    );
+  }
+
+  @override
+  Future<String> submitSupportTicket({
+    required String category,
+    required String subject,
+    required String message,
+    String? bookingId,
+    required String priority,
+    String? token,
+  }) async {
+    final effectiveToken = await _resolveCleanToken(token);
+    final uri = Uri.parse(ApiEndpoints.driverTickets);
+    final cleanBookingId = bookingId?.trim();
+    final payload = <String, dynamic>{
+      'category': category,
+      'subject': subject,
+      'message': message,
+      if (cleanBookingId != null && cleanBookingId.isNotEmpty)
+        'bookingId': cleanBookingId,
+      'priority': priority,
+    };
+
+    log('🚀 [TripRemoteDataSource] POST $uri | body=$payload');
+
+    final response = await _client
+        .post(
+          uri,
+          headers: {
+            'Authorization': 'Bearer $effectiveToken',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: jsonEncode(payload),
+        )
+        .timeout(const Duration(seconds: 20));
+
+    log(
+      '📥 [TripRemoteDataSource] POST support (${response.statusCode}): ${response.body}',
+    );
+
+    String? parsedMessage;
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map && decoded['message'] != null) {
+        parsedMessage = decoded['message'].toString();
+      }
+    } catch (_) {}
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return parsedMessage ?? 'Ticket submitted successfully!';
+    }
+
+    throw Exception(
+      parsedMessage ?? 'Failed to submit ticket (${response.statusCode})',
     );
   }
 }

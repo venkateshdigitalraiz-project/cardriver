@@ -29,6 +29,7 @@ class TripDetailsBloc extends Bloc<TripDetailsEvent, TripDetailsState> {
         super(TripDetailsInitial()) {
     on<LoadTripDetailsEvent>(_onLoadTripDetails);
     on<RefreshTripDetailsEvent>(_onRefreshTripDetails);
+    on<SubmitTripComplaintEvent>(_onSubmitTripComplaint);
 
     _tripUpdatedSubscription = _socketService.onTripUpdated.listen((_) {
       final id = _activeBookingId;
@@ -130,5 +131,62 @@ class TripDetailsBloc extends Bloc<TripDetailsEvent, TripDetailsState> {
       bookingId: bookingId,
       token: token,
     );
+  }
+
+  Future<void> _onSubmitTripComplaint(
+    SubmitTripComplaintEvent event,
+    Emitter<TripDetailsState> emit,
+  ) async {
+    final currentState = state;
+    if (currentState is! TripDetailsLoaded) return;
+
+    emit(
+      currentState.copyWith(
+        isSubmittingComplaint: true,
+        clearComplaintSuccess: true,
+        clearComplaintError: true,
+      ),
+    );
+
+    try {
+      final token = event.token ?? driverToken;
+      final successMessage = tripRepository != null
+          ? await tripRepository!.submitSupportTicket(
+              category: event.category,
+              subject: event.subject,
+              message: event.message,
+              bookingId: event.bookingId,
+              priority: event.priority,
+              token: token,
+            )
+          : await _remoteDataSource.submitSupportTicket(
+              category: event.category,
+              subject: event.subject,
+              message: event.message,
+              bookingId: event.bookingId,
+              priority: event.priority,
+              token: token,
+            );
+
+      final latestState = state;
+      if (latestState is TripDetailsLoaded) {
+        emit(
+          latestState.copyWith(
+            isSubmittingComplaint: false,
+            complaintSuccessMessage: successMessage,
+          ),
+        );
+      }
+    } catch (e) {
+      final latestState = state;
+      if (latestState is TripDetailsLoaded) {
+        emit(
+          latestState.copyWith(
+            isSubmittingComplaint: false,
+            complaintErrorMessage: e.toString().replaceFirst('Exception: ', ''),
+          ),
+        );
+      }
+    }
   }
 }

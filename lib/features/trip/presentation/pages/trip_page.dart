@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -1007,6 +1008,7 @@ class _TripCardWidget extends StatefulWidget {
 
 class _TripCardWidgetState extends State<_TripCardWidget> {
   bool _isPreparingStart = false;
+  String? _capturedStartSelfiePath;
 
   Future<void> _callCustomer(BuildContext context, String rawPhone) async {
     final phone = rawPhone.trim();
@@ -1124,34 +1126,47 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
 
     setState(() {
       _otpError = null;
-      _isPreparingStart = true;
     });
 
-    XFile? selfieFile;
-    try {
-      selfieFile = await Navigator.of(context).push<XFile?>(
-        MaterialPageRoute(
-          builder: (_) => const FrontCameraSelfiePage(),
-        ),
-      );
-    } catch (e) {
+    String? selfiePath = _capturedStartSelfiePath;
+    final hasValidCachedSelfie =
+        selfiePath != null &&
+        selfiePath.isNotEmpty &&
+        File(selfiePath).existsSync();
+
+    if (!hasValidCachedSelfie) {
+      setState(() {
+        _isPreparingStart = true;
+      });
+
+      XFile? selfieFile;
+      try {
+        selfieFile = await Navigator.of(context).push<XFile?>(
+          MaterialPageRoute(
+            builder: (_) => const FrontCameraSelfiePage(),
+          ),
+        );
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _isPreparingStart = false;
+          _otpError = 'Unable to open camera for selfie: $e';
+        });
+        return;
+      }
+
       if (!mounted) return;
       setState(() {
         _isPreparingStart = false;
-        _otpError = 'Unable to open camera for selfie: $e';
       });
-      return;
-    }
-
-    if (!mounted) return;
-    setState(() {
-      _isPreparingStart = false;
-    });
-    if (selfieFile == null) {
-      setState(() {
-        _otpError = 'Selfie capture is required before starting the trip';
-      });
-      return;
+      if (selfieFile == null) {
+        setState(() {
+          _otpError = 'Selfie capture is required before starting the trip';
+        });
+        return;
+      }
+      selfiePath = selfieFile.path;
+      _capturedStartSelfiePath = selfiePath;
     }
 
     context.read<TripBloc>().add(
@@ -1159,7 +1174,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
         bookingId: bookingId,
         action: 'start',
         otp: otp,
-        selfiePath: selfieFile.path,
+        selfiePath: selfiePath,
         token: widget.driverToken,
       ),
     );
@@ -1247,6 +1262,7 @@ class _TripCardWidgetState extends State<_TripCardWidget> {
             _otpError = latestState.statusErrorMessage;
           });
         } else if (latestState.statusSuccessMessage != null) {
+          _capturedStartSelfiePath = null;
           if (_otpError != null) {
             setState(() {
               _otpError = null;

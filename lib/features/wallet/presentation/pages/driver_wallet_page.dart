@@ -1,7 +1,11 @@
+import 'package:cardriver/core/cache/common_charges_cache.dart';
 import 'package:cardriver/core/style/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import '../../../home/presentation/bloc/payment/booking_payment_bloc.dart';
+import '../../../home/presentation/bloc/payment/booking_payment_event.dart';
+import '../../../home/presentation/bloc/payment/booking_payment_state.dart';
 import '../../domain/entities/driver_wallet_transaction_entity.dart';
 import '../../../../injection_container.dart';
 import '../bloc/driver_wallet_bloc.dart';
@@ -13,10 +17,15 @@ class DriverWalletPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) =>
-          InjectionContainer.createDriverWalletBloc()
-            ..add(const LoadDriverWalletEvent()),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (context) =>
+              InjectionContainer.createDriverWalletBloc()
+                ..add(const LoadDriverWalletEvent()),
+        ),
+        BlocProvider(create: (_) => BookingPaymentBloc()),
+      ],
       child: const _DriverWalletView(),
     );
   }
@@ -30,6 +39,8 @@ class _DriverWalletView extends StatefulWidget {
 }
 
 class _DriverWalletViewState extends State<_DriverWalletView> {
+  double? _pendingAddFundsAmount;
+
   void _showWithdrawSheet(
     BuildContext context,
     double availableBalance,
@@ -313,11 +324,30 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
                           });
                           return;
                         }
+                        final paymentConfig = CommonChargesCache
+                            .instance
+                            .currentCharges
+                            ?.paymentConfig;
+                        if (paymentConfig == null ||
+                            !paymentConfig.isEnabled ||
+                            paymentConfig.provider.toLowerCase() != 'razorpay' ||
+                            paymentConfig.keyId.trim().isEmpty) {
+                          setSheetState(() {
+                            amountError =
+                                'Razorpay is not configured on this server.';
+                          });
+                          return;
+                        }
                         Navigator.of(bottomSheetContext).pop();
-                        context.read<DriverWalletBloc>().add(
-                          AddMoneyToDriverWalletEvent(
-                            amount: amount,
-                            method: 'razorpay',
+                        _pendingAddFundsAmount = amount;
+                        context.read<BookingPaymentBloc>().add(
+                          StartRazorpayPaymentEvent(
+                            keyId: paymentConfig.keyId,
+                            amountInInr: amount,
+                            currency: paymentConfig.currency,
+                            bookingId:
+                                'wallet_recharge_${DateTime.now().millisecondsSinceEpoch}',
+                            description: 'Add Funds to Driver Wallet',
                           ),
                         );
                       },
@@ -349,7 +379,38 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return BlocListener<BookingPaymentBloc, BookingPaymentState>(
+      listenWhen: (previous, current) => previous.status != current.status,
+      listener: (context, paymentState) {
+        if (paymentState.status == BookingPaymentStatus.success) {
+          final amount = _pendingAddFundsAmount;
+          _pendingAddFundsAmount = null;
+          context.read<BookingPaymentBloc>().add(
+            const ResetBookingPaymentEvent(),
+          );
+          if (amount != null && amount > 0) {
+            context.read<DriverWalletBloc>().add(
+              AddMoneyToDriverWalletEvent(amount: amount, method: 'razorpay'),
+            );
+          }
+        } else if (paymentState.status == BookingPaymentStatus.failure) {
+          _pendingAddFundsAmount = null;
+          final errorMessage =
+              paymentState.errorMessage ?? 'Payment failed. Please try again.';
+          context.read<BookingPaymentBloc>().add(
+            const ResetBookingPaymentEvent(),
+          );
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errorMessage),
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: Colors.red.shade600,
+            ),
+          );
+        }
+      },
+      child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.primary,
@@ -516,6 +577,7 @@ class _DriverWalletViewState extends State<_DriverWalletView> {
             ),
           );
         },
+      ),
       ),
     );
   }

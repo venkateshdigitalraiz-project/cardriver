@@ -4,12 +4,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/socket_service.dart';
 import '../../../../core/style/app_colors.dart';
-import '../../data/datasources/driver_tickets_remote_datasource.dart';
-import '../../data/repositories/driver_tickets_repository_impl.dart';
+import '../../../../injection_container.dart';
 import '../../domain/entities/driver_ticket_entity.dart';
-import '../../domain/usecases/create_driver_ticket_usecase.dart';
-import '../../domain/usecases/get_driver_tickets_usecase.dart';
 import '../bloc/driver_tickets_bloc.dart';
 import '../bloc/driver_tickets_event.dart';
 import '../bloc/driver_tickets_state.dart';
@@ -21,13 +19,8 @@ class MyTicketsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final repo = DriverTicketsRepositoryImpl(
-      remoteDataSource: DriverTicketsRemoteDataSourceImpl(),
-    );
     return BlocProvider<DriverTicketsBloc>(
-      create: (_) => DriverTicketsBloc(
-        getDriverTicketsUseCase: GetDriverTicketsUseCase(repo),
-        createDriverTicketUseCase: CreateDriverTicketUseCase(repo),
+      create: (_) => InjectionContainer.createDriverTicketsBloc(
         driverToken: driverToken,
       )..add(LoadDriverTicketsEvent(token: driverToken, page: 1, limit: 10)),
       child: _MyTicketsView(driverToken: driverToken),
@@ -45,14 +38,6 @@ class _MyTicketsView extends StatefulWidget {
 }
 
 class _MyTicketsViewState extends State<_MyTicketsView> {
-  static const List<String> _statusFilters = [
-    'All',
-    'Open',
-    'In Progress',
-    'Resolved',
-    'Closed',
-  ];
-
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   Timer? _searchDebounce;
@@ -76,25 +61,24 @@ class _MyTicketsViewState extends State<_MyTicketsView> {
     final position = _scrollController.position;
     if (position.pixels >= position.maxScrollExtent - 160) {
       context.read<DriverTicketsBloc>().add(
-            LoadMoreDriverTicketsEvent(token: widget.driverToken),
-          );
+        LoadMoreDriverTicketsEvent(token: widget.driverToken),
+      );
     }
   }
 
   void _onSearchChanged(String value) {
+    setState(() {});
     _searchDebounce?.cancel();
     _searchDebounce = Timer(const Duration(milliseconds: 450), () {
       if (!mounted) return;
-      final state = context.read<DriverTicketsBloc>().state;
       context.read<DriverTicketsBloc>().add(
-            LoadDriverTicketsEvent(
-              token: widget.driverToken,
-              page: 1,
-              limit: 10,
-              status: state.selectedStatus,
-              search: value.trim(),
-            ),
-          );
+        LoadDriverTicketsEvent(
+          token: widget.driverToken,
+          page: 1,
+          limit: 10,
+          search: value.trim(),
+        ),
+      );
     });
   }
 
@@ -111,6 +95,32 @@ class _MyTicketsViewState extends State<_MyTicketsView> {
         );
       },
     );
+  }
+
+  void _openTicketChatSheet(BuildContext context, DriverTicketEntity ticket) {
+    final bloc = context.read<DriverTicketsBloc>();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        return BlocProvider<DriverTicketsBloc>.value(
+          value: bloc,
+          child: _TicketChatBottomSheet(
+            initialTicket: ticket,
+            driverToken: widget.driverToken,
+          ),
+        );
+      },
+    ).whenComplete(() {
+      if (!mounted) return;
+      bloc.add(
+        RefreshDriverTicketsEvent(
+          token: widget.driverToken,
+          search: _searchController.text.trim(),
+        ),
+      );
+    });
   }
 
   @override
@@ -170,39 +180,6 @@ class _MyTicketsViewState extends State<_MyTicketsView> {
             ),
           ],
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 14),
-            child: ElevatedButton.icon(
-              onPressed: () => _openAddTicketSheet(context),
-              icon: const Icon(
-                Icons.add_rounded,
-                size: 18,
-                color: Colors.white,
-              ),
-              label: const Text(
-                'Add Ticket',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 9,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(22),
-                ),
-              ),
-            ),
-          ),
-        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Container(
@@ -214,7 +191,8 @@ class _MyTicketsViewState extends State<_MyTicketsView> {
       body: BlocConsumer<DriverTicketsBloc, DriverTicketsState>(
         listenWhen: (previous, current) =>
             (current.submitSuccessMessage != null &&
-                previous.submitSuccessMessage != current.submitSuccessMessage) ||
+                previous.submitSuccessMessage !=
+                    current.submitSuccessMessage) ||
             (current.errorMessage != null &&
                 previous.errorMessage != current.errorMessage),
         listener: (context, state) {
@@ -241,128 +219,123 @@ class _MyTicketsViewState extends State<_MyTicketsView> {
         builder: (context, state) {
           return Column(
             children: [
-              Container(
-                color: Colors.white,
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
                 child: Column(
                   children: [
-                    TextField(
-                      controller: _searchController,
-                      onChanged: _onSearchChanged,
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: (value) {
-                        _searchDebounce?.cancel();
-                        context.read<DriverTicketsBloc>().add(
-                              LoadDriverTicketsEvent(
-                                token: widget.driverToken,
-                                page: 1,
-                                limit: 10,
-                                status: state.selectedStatus,
-                                search: value.trim(),
-                              ),
-                            );
-                      },
-                      decoration: InputDecoration(
-                        hintText: 'Search tickets (e.g. payout, booking)...',
-                        hintStyle: TextStyle(
-                          color: Colors.grey.shade400,
-                          fontSize: 13.5,
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: AppColors.border.withValues(alpha: 0.7),
                         ),
-                        prefixIcon: const Icon(
-                          Icons.search_rounded,
-                          color: AppColors.primary,
-                          size: 20,
-                        ),
-                        suffixIcon: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(
-                                  Icons.close_rounded,
-                                  size: 18,
-                                  color: AppColors.hint,
-                                ),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  context.read<DriverTicketsBloc>().add(
-                                        LoadDriverTicketsEvent(
-                                          token: widget.driverToken,
-                                          page: 1,
-                                          limit: 10,
-                                          status: state.selectedStatus,
-                                          search: '',
-                                        ),
-                                      );
-                                },
-                              )
-                            : null,
-                        filled: true,
-                        fillColor: AppColors.background,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 11,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide.none,
-                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.03),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      height: 34,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _statusFilters.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 8),
-                        itemBuilder: (context, index) {
-                          final status = _statusFilters[index];
-                          final isSelected = state.selectedStatus == status;
-                          return InkWell(
-                            onTap: () {
-                              context.read<DriverTicketsBloc>().add(
-                                    LoadDriverTicketsEvent(
-                                      token: widget.driverToken,
-                                      page: 1,
-                                      limit: 10,
-                                      status: status,
-                                      search: _searchController.text.trim(),
-                                    ),
-                                  );
-                            },
-                            borderRadius: BorderRadius.circular(20),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? AppColors.primary
-                                    : AppColors.background,
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? AppColors.primary
-                                      : AppColors.border,
-                                ),
-                              ),
-                              child: Text(
-                                status,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: isSelected
-                                      ? Colors.white
-                                      : AppColors.textSecondary,
-                                ),
-                              ),
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: _onSearchChanged,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: (value) {
+                          _searchDebounce?.cancel();
+                          context.read<DriverTicketsBloc>().add(
+                            LoadDriverTicketsEvent(
+                              token: widget.driverToken,
+                              page: 1,
+                              limit: 10,
+                              search: value.trim(),
                             ),
                           );
                         },
+                        decoration: InputDecoration(
+                          hintText: 'Search tickets (e.g. payout, subject)...',
+                          hintStyle: TextStyle(
+                            color: Colors.grey.shade400,
+                            fontSize: 13.5,
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.search_rounded,
+                            color: AppColors.primary,
+                            size: 21,
+                          ),
+                          suffixIcon: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    size: 18,
+                                    color: AppColors.hint,
+                                  ),
+                                  onPressed: () {
+                                    _searchDebounce?.cancel();
+                                    _searchController.clear();
+                                    setState(() {});
+                                    context.read<DriverTicketsBloc>().add(
+                                      LoadDriverTicketsEvent(
+                                        token: widget.driverToken,
+                                        page: 1,
+                                        limit: 10,
+                                        search: '',
+                                      ),
+                                    );
+                                  },
+                                )
+                              : null,
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 14,
+                          ),
+                        ),
                       ),
                     ),
+                    if (!state.isLoading || state.tickets.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Text(
+                            'Support History',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const Spacer(),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryLight,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '${state.tickets.length} ${state.tickets.length == 1 ? 'Ticket' : 'Tickets'}',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primaryDark,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
+              if (state.isLoadingMessages)
+                const LinearProgressIndicator(
+                  minHeight: 2,
+                  color: AppColors.primary,
+                ),
               Expanded(
                 child: state.isLoading && state.tickets.isEmpty
                     ? const Center(
@@ -374,12 +347,11 @@ class _MyTicketsViewState extends State<_MyTicketsView> {
                         color: AppColors.primary,
                         onRefresh: () async {
                           context.read<DriverTicketsBloc>().add(
-                                RefreshDriverTicketsEvent(
-                                  token: widget.driverToken,
-                                  status: state.selectedStatus,
-                                  search: _searchController.text.trim(),
-                                ),
-                              );
+                            RefreshDriverTicketsEvent(
+                              token: widget.driverToken,
+                              search: _searchController.text.trim(),
+                            ),
+                          );
                         },
                         child: state.tickets.isEmpty
                             ? ListView(
@@ -415,7 +387,7 @@ class _MyTicketsViewState extends State<_MyTicketsView> {
                                   ),
                                   const SizedBox(height: 8),
                                   const Text(
-                                    'Need help with a trip, payment, or account? Tap "+ Add Ticket" above to create a support request.',
+                                    'Need help with a trip, payment, or account? Tap "New Ticket" below to create a support request.',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontSize: 13.5,
@@ -428,8 +400,14 @@ class _MyTicketsViewState extends State<_MyTicketsView> {
                             : ListView.separated(
                                 controller: _scrollController,
                                 physics: const AlwaysScrollableScrollPhysics(),
-                                padding: const EdgeInsets.all(16),
-                                itemCount: state.tickets.length +
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  10,
+                                  16,
+                                  92,
+                                ),
+                                itemCount:
+                                    state.tickets.length +
                                     (state.isLoadingMore ? 1 : 0),
                                 separatorBuilder: (_, _) =>
                                     const SizedBox(height: 12),
@@ -447,8 +425,11 @@ class _MyTicketsViewState extends State<_MyTicketsView> {
                                       ),
                                     );
                                   }
+                                  final ticket = state.tickets[index];
                                   return _TicketCard(
-                                    ticket: state.tickets[index],
+                                    ticket: ticket,
+                                    onTap: () =>
+                                        _openTicketChatSheet(context, ticket),
                                   );
                                 },
                               ),
@@ -458,14 +439,25 @@ class _MyTicketsViewState extends State<_MyTicketsView> {
           );
         },
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openAddTicketSheet(context),
+        backgroundColor: AppColors.primary,
+        elevation: 4,
+        icon: const Icon(Icons.add_rounded, color: Colors.white),
+        label: const Text(
+          'New Ticket',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+        ),
+      ),
     );
   }
 }
 
 class _TicketCard extends StatelessWidget {
   final DriverTicketEntity ticket;
+  final VoidCallback? onTap;
 
-  const _TicketCard({required this.ticket});
+  const _TicketCard({required this.ticket, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -484,154 +476,791 @@ class _TicketCard extends StatelessWidget {
               ? AppColors.primary.withValues(alpha: 0.12)
               : Colors.orange.shade50);
 
-    final dateStr = DateFormat('dd MMM yyyy, hh:mm a').format(
-      ticket.createdAt.toLocal(),
-    );
+    final dateStr = DateFormat(
+      'dd MMM yyyy, hh:mm a',
+    ).format(ticket.createdAt.toLocal());
+
+    final priorityColor = _ticketPriorityColor(ticket.priority);
 
     return Container(
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        color: priorityColor,
+        borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  ticket.ticketNumber,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  ticket.category,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.primaryDark,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: statusBg,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  ticket.status,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: statusColor,
-                  ),
-                ),
-              ),
-            ],
+      child: Container(
+        margin: const EdgeInsets.only(left: 5),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(13),
+            bottomLeft: Radius.circular(13),
+            topRight: Radius.circular(18),
+            bottomRight: Radius.circular(18),
           ),
-          const SizedBox(height: 10),
-          Text(
-            ticket.title,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+          border: Border.all(color: AppColors.border.withValues(alpha: 0.65)),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(13),
+              bottomLeft: Radius.circular(13),
+              topRight: Radius.circular(18),
+              bottomRight: Radius.circular(18),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.background,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: AppColors.border.withValues(alpha: 0.7),
+                          ),
+                        ),
+                        child: Text(
+                          ticket.ticketNumber,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryLight,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            ticket.category,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primaryDark,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: statusBg,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: statusColor,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              ticket.status,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: statusColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    ticket.title,
+                    style: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                      letterSpacing: -0.1,
+                    ),
+                  ),
+                  if (ticket.description.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      ticket.description,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  Divider(
+                    height: 1,
+                    color: AppColors.border.withValues(alpha: 0.55),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.calendar_today_outlined,
+                        size: 13,
+                        color: AppColors.hint,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        dateStr,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: AppColors.hint,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      if (ticket.bookingId != null &&
+                          ticket.bookingId!.isNotEmpty) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.blue.shade50,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            ticket.bookingId!,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.blue.shade700,
+                            ),
+                          ),
+                        ),
+                      ],
+                      const Spacer(),
+                      _PriorityChip(priority: ticket.priority),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-          if (ticket.description.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              ticket.description,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-                height: 1.4,
-              ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TicketChatBottomSheet extends StatefulWidget {
+  final DriverTicketEntity initialTicket;
+  final String? driverToken;
+
+  const _TicketChatBottomSheet({required this.initialTicket, this.driverToken});
+
+  @override
+  State<_TicketChatBottomSheet> createState() => _TicketChatBottomSheetState();
+}
+
+class _TicketChatBottomSheetState extends State<_TicketChatBottomSheet> {
+  final TextEditingController _replyController = TextEditingController();
+  final ScrollController _chatScrollController = ScrollController();
+  final List<TicketMessageEntity> _socketMessages = [];
+  StreamSubscription<dynamic>? _supportMessageSub;
+  String? _liveStatus;
+
+  String _resolvedTicketId(DriverTicketEntity ticket) {
+    return ticket.ticketNumber.isNotEmpty ? ticket.ticketNumber : ticket.id;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final targetId = _resolvedTicketId(widget.initialTicket);
+    final bloc = context.read<DriverTicketsBloc>();
+    bloc.add(RefreshDriverTicketsEvent(token: widget.driverToken));
+    if (targetId.isNotEmpty) {
+      bloc.add(
+        LoadTicketMessagesEvent(ticketId: targetId, token: widget.driverToken),
+      );
+    }
+
+    _supportMessageSub = SocketService().onSupportNewMessage.listen((data) {
+      if (!mounted || data is! Map) return;
+      final map = Map<String, dynamic>.from(data);
+      final msgTicketId = (map['ticketId'] ?? '').toString().trim();
+      final msgMongoId = (map['ticketMongoId'] ?? '').toString().trim();
+      final matches =
+          (msgTicketId.isNotEmpty &&
+              (widget.initialTicket.ticketNumber == msgTicketId ||
+                  widget.initialTicket.id == msgTicketId)) ||
+          (msgMongoId.isNotEmpty && widget.initialTicket.id == msgMongoId);
+      if (!matches) return;
+
+      final incomingStatus =
+          (map['status'] ?? map['ticketStatus'])?.toString().trim();
+      if (incomingStatus != null && incomingStatus.isNotEmpty) {
+        setState(() => _liveStatus = incomingStatus);
+      }
+      bloc.add(RefreshDriverTicketsEvent(token: widget.driverToken));
+
+      final createdRaw = (map['createdAt'] ?? map['timestamp'])?.toString();
+      final createdAt = createdRaw != null
+          ? (DateTime.tryParse(createdRaw) ?? DateTime.now())
+          : DateTime.now();
+      final msg = TicketMessageEntity(
+        id: (map['_id'] ?? map['id'] ?? createdAt.millisecondsSinceEpoch)
+            .toString(),
+        ticketId: msgTicketId.isNotEmpty ? msgTicketId : null,
+        ticketMongoId: msgMongoId.isNotEmpty ? msgMongoId : null,
+        senderRole:
+            (map['sender'] ?? map['senderRole'] ?? map['role'] ?? 'admin')
+                .toString(),
+        senderName: (map['senderName'] ?? '').toString(),
+        message: (map['text'] ?? map['message'] ?? map['reply'] ?? '')
+            .toString(),
+        createdAt: createdAt,
+      );
+
+      final alreadyAdded = _socketMessages.any(
+        (m) => m.id.isNotEmpty && m.id == msg.id,
+      );
+      if (!alreadyAdded) {
+        setState(() => _socketMessages.add(msg));
+        _scrollToBottom();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _supportMessageSub?.cancel();
+    _replyController.dispose();
+    _chatScrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_chatScrollController.hasClients) {
+        _chatScrollController.animateTo(
+          _chatScrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  void _sendReply(DriverTicketEntity ticket) {
+    final text = _replyController.text.trim();
+    if (text.isEmpty) return;
+
+    final targetId = _resolvedTicketId(ticket);
+    _replyController.clear();
+    context.read<DriverTicketsBloc>().add(
+      ReplyDriverTicketEvent(
+        ticketId: targetId,
+        message: text,
+        token: widget.driverToken,
+      ),
+    );
+    _scrollToBottom();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<DriverTicketsBloc, DriverTicketsState>(
+      listener: (context, state) {
+        if (!state.isReplying) {
+          _scrollToBottom();
+        }
+      },
+      builder: (context, state) {
+        DriverTicketEntity ticket = widget.initialTicket;
+        for (final t in state.tickets) {
+          if (t.id == widget.initialTicket.id ||
+              t.ticketNumber == widget.initialTicket.ticketNumber) {
+            ticket = t;
+            break;
+          }
+        }
+
+        final initialDesc = ticket.description.trim();
+        final hasInitialInReplies =
+            initialDesc.isNotEmpty &&
+            ticket.replies.any((r) => r.message.trim() == initialDesc);
+
+        final List<TicketMessageEntity> combinedReplies = [...ticket.replies];
+        for (final sm in _socketMessages) {
+          final exists = combinedReplies.any(
+            (r) =>
+                (r.id.isNotEmpty && r.id == sm.id) ||
+                (r.message == sm.message &&
+                    r.senderRole == sm.senderRole &&
+                    r.createdAt.difference(sm.createdAt).abs().inSeconds <= 2),
+          );
+          if (!exists) {
+            combinedReplies.add(sm);
+          }
+        }
+
+        final List<TicketMessageEntity> allMessages = [
+          if (initialDesc.isNotEmpty && !hasInitialInReplies)
+            TicketMessageEntity(
+              id: '${ticket.id}_initial',
+              ticketId: ticket.ticketNumber,
+              senderRole: 'driver',
+              senderName: 'You',
+              message: initialDesc,
+              createdAt: ticket.createdAt,
             ),
-          ],
-          const SizedBox(height: 10),
-          Row(
+          ...combinedReplies,
+        ];
+
+        final effectiveStatus = (_liveStatus != null && _liveStatus!.isNotEmpty)
+            ? _liveStatus!
+            : ticket.status;
+        final normalizedStatus = effectiveStatus.trim().toLowerCase();
+        final bool isResolved =
+            normalizedStatus == 'resolved' || normalizedStatus == 'closed';
+        final Color statusColor = isResolved
+            ? AppColors.secondary
+            : AppColors.primary;
+
+        return Container(
+          height: MediaQuery.of(context).size.height * 0.88,
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom,
+          ),
+          decoration: const BoxDecoration(
+            color: Color(0xFFF6F7FB),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+          ),
+          child: Column(
             children: [
-              const Icon(
-                Icons.schedule_rounded,
-                size: 13,
-                color: AppColors.hint,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                dateStr,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  color: AppColors.hint,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              if (ticket.bookingId != null && ticket.bookingId!.isNotEmpty) ...[
-                const SizedBox(width: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 2,
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 6, 8, 8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(26),
                   ),
-                  decoration: BoxDecoration(
-                    color: Colors.blue.shade50,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    ticket.bookingId!,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.blue.shade700,
+                  border: Border(
+                    bottom: BorderSide(
+                      color: AppColors.border.withValues(alpha: 0.7),
                     ),
                   ),
                 ),
-              ],
-              const Spacer(),
-              _PriorityChip(priority: ticket.priority),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(
+                            gradient: AppColors.driverPrimaryGradient,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.support_agent_rounded,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                ticket.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Row(
+                                children: [
+                                  Text(
+                                    ticket.ticketNumber,
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.hint,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: statusColor.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      effectiveStatus,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: statusColor,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  controller: _chatScrollController,
+                  padding: EdgeInsets.zero,
+                  itemCount:
+                      allMessages.length + (combinedReplies.isEmpty ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index >= allMessages.length) {
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: AppColors.border.withValues(alpha: 0.6),
+                              ),
+                            ),
+                            child: const Text(
+                              'Support team will reply here soon',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: AppColors.hint,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+
+                    final msg = allMessages[index];
+                    final isDriver = msg.isDriver;
+                    final timeStr = DateFormat(
+                      'hh:mm a',
+                    ).format(msg.createdAt.toLocal());
+
+                    return Align(
+                      alignment: isDriver
+                          ? Alignment.centerRight
+                          : Alignment.centerLeft,
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        constraints: BoxConstraints(
+                          maxWidth: MediaQuery.of(context).size.width * 0.78,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: isDriver
+                              ? AppColors.driverPrimaryGradient
+                              : null,
+                          color: isDriver ? null : Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: isDriver
+                              ? null
+                              : Border.all(
+                                  color: AppColors.border.withValues(
+                                    alpha: 0.7,
+                                  ),
+                                ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: isDriver
+                                  ? AppColors.primary.withValues(alpha: 0.22)
+                                  : Colors.black.withValues(alpha: 0.03),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isDriver
+                                  ? 'You'
+                                  : (msg.senderName.isNotEmpty
+                                        ? msg.senderName
+                                        : 'Support Team'),
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: isDriver
+                                    ? Colors.white.withValues(alpha: 0.9)
+                                    : AppColors.secondary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              msg.message,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                color: isDriver
+                                    ? Colors.white
+                                    : AppColors.textPrimary,
+                                height: 1.35,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Align(
+                              alignment: Alignment.bottomRight,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    timeStr,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: isDriver
+                                          ? Colors.white.withValues(alpha: 0.85)
+                                          : AppColors.hint,
+                                    ),
+                                  ),
+                                  if (isDriver) ...[
+                                    const SizedBox(width: 4),
+                                    const Icon(
+                                      Icons.done_all_rounded,
+                                      size: 14,
+                                      color: Color(0xFFE0F2FE),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              if (state.errorMessage != null)
+                Container(
+                  width: double.infinity,
+                  color: AppColors.error.withValues(alpha: 0.1),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.error_outline_rounded,
+                        size: 16,
+                        color: AppColors.error,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          state.errorMessage!,
+                          style: const TextStyle(
+                            color: AppColors.error,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              Container(
+                padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border(
+                    top: BorderSide(
+                      color: AppColors.border.withValues(alpha: 0.7),
+                    ),
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _replyController,
+                          minLines: 1,
+                          maxLines: 4,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => _sendReply(ticket),
+                          decoration: InputDecoration(
+                            hintText: 'Type a message...',
+                            hintStyle: TextStyle(
+                              color: Colors.grey.shade400,
+                              fontSize: 14,
+                            ),
+                            filled: true,
+                            fillColor: AppColors.background,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide(
+                                color: AppColors.border.withValues(alpha: 0.7),
+                              ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide(
+                                color: AppColors.border.withValues(alpha: 0.7),
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: const BorderSide(
+                                color: AppColors.primary,
+                                width: 1.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      GestureDetector(
+                        onTap: state.isReplying
+                            ? null
+                            : () => _sendReply(ticket),
+                        child: Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            gradient: AppColors.driverPrimaryGradient,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primary.withValues(alpha: 0.3),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: state.isReplying
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.send_rounded,
+                                    color: Colors.white,
+                                    size: 20,
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
-        ],
-      ),
+        );
+      },
     );
+  }
+}
+
+Color _ticketPriorityColor(String priority) {
+  switch (priority.trim().toLowerCase()) {
+    case 'urgent':
+      return const Color(0xFF9333EA);
+    case 'high':
+      return AppColors.error;
+    case 'normal':
+    case 'low':
+      return AppColors.secondary;
+    default:
+      return AppColors.primary;
   }
 }
 
@@ -642,36 +1271,32 @@ class _PriorityChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lower = priority.toLowerCase();
-    final Color color;
-    if (lower == 'urgent' || lower == 'high') {
-      color = AppColors.error;
-    } else if (lower == 'low') {
-      color = AppColors.secondary;
-    } else {
-      color = AppColors.primary;
-    }
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 6,
-          height: 6,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
+    final color = _ticketPriorityColor(priority);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-        ),
-        const SizedBox(width: 5),
-        Text(
-          priority,
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            color: color,
+          const SizedBox(width: 5),
+          Text(
+            priority,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -694,33 +1319,30 @@ class _AddTicketBottomSheet extends StatefulWidget {
 
 class _AddTicketBottomSheetState extends State<_AddTicketBottomSheet> {
   static const List<_TicketCategoryOption> _categories = [
-    _TicketCategoryOption('Driver Support', Icons.support_agent_rounded),
-    _TicketCategoryOption('Payment & Payout', Icons.account_balance_wallet_rounded),
-    _TicketCategoryOption('Trip / Booking', Icons.directions_car_rounded),
-    _TicketCategoryOption('Account & Docs', Icons.badge_rounded),
     _TicketCategoryOption('App Issue', Icons.bug_report_rounded),
+    _TicketCategoryOption('Driver Support', Icons.support_agent_rounded),
+    _TicketCategoryOption('Account & Docs', Icons.badge_rounded),
+    _TicketCategoryOption(
+      'Wallet & Payout',
+      Icons.account_balance_wallet_rounded,
+    ),
+    _TicketCategoryOption('Subscription', Icons.workspace_premium_rounded),
     _TicketCategoryOption('Safety', Icons.shield_rounded),
     _TicketCategoryOption('Other', Icons.help_outline_rounded),
   ];
 
-  static const List<String> _priorities = [
-    'Low',
-    'Medium',
-    'High',
-    'Urgent',
-  ];
+  static const List<String> _priorities = ['Normal', 'High', 'Urgent'];
 
-  String _selectedCategory = 'Driver Support';
-  String _selectedPriority = 'Medium';
-  final TextEditingController _bookingIdController = TextEditingController();
+  String _selectedCategory = 'App Issue';
+  String _selectedPriority = 'Normal';
   final TextEditingController _subjectController = TextEditingController();
   final TextEditingController _messageController = TextEditingController();
   String? _subjectError;
   String? _messageError;
+  String? _apiError;
 
   @override
   void dispose() {
-    _bookingIdController.dispose();
     _subjectController.dispose();
     _messageController.dispose();
     super.dispose();
@@ -729,29 +1351,27 @@ class _AddTicketBottomSheetState extends State<_AddTicketBottomSheet> {
   void _submit() {
     final subject = _subjectController.text.trim();
     final message = _messageController.text.trim();
-    final bookingId = _bookingIdController.text.trim();
     setState(() {
       _subjectError = subject.isEmpty ? 'Please enter a subject' : null;
       _messageError = message.isEmpty ? 'Please enter your message' : null;
+      _apiError = null;
     });
     if (_subjectError != null || _messageError != null) return;
 
-    Navigator.pop(context);
     context.read<DriverTicketsBloc>().add(
-          CreateDriverTicketEvent(
-            title: subject,
-            description: message,
-            category: _selectedCategory,
-            bookingId: bookingId.isEmpty ? null : bookingId,
-            priority: _selectedPriority,
-            token: widget.driverToken,
-          ),
-        );
+      CreateDriverTicketEvent(
+        title: subject,
+        description: message,
+        category: _selectedCategory,
+        priority: _selectedPriority,
+        token: widget.driverToken,
+      ),
+    );
   }
 
   Color _priorityColor(String priority) {
     switch (priority.toLowerCase()) {
-      case 'low':
+      case 'normal':
         return AppColors.secondary;
       case 'high':
         return AppColors.error;
@@ -838,401 +1458,441 @@ class _AddTicketBottomSheetState extends State<_AddTicketBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.9,
-      ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 10,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 4.5,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.primaryLight,
-                    AppColors.primaryLight.withValues(alpha: 0.45),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.2),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(11),
-                    decoration: BoxDecoration(
-                      gradient: AppColors.driverPrimaryGradient,
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.3),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.support_agent_rounded,
-                      color: Colors.white,
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Raise Support Ticket',
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        SizedBox(height: 3),
-                        Text(
-                          'Tell us what happened and our team will assist you.',
-                          style: TextStyle(
-                            color: AppColors.hint,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      color: AppColors.textSecondary,
-                      size: 20,
-                    ),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            _buildLabel('Category', required: true),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: _categories.map((cat) {
-                final isSelected = _selectedCategory == cat.label;
-                return InkWell(
-                  onTap: () => setState(() => _selectedCategory = cat.label),
-                  borderRadius: BorderRadius.circular(12),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppColors.primary
-                          : AppColors.background,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isSelected
-                            ? AppColors.primary
-                            : AppColors.border.withValues(alpha: 0.9),
-                      ),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                color: AppColors.primary.withValues(alpha: 0.25),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          cat.icon,
-                          size: 15,
-                          color: isSelected
-                              ? Colors.white
-                              : AppColors.textSecondary,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          cat.label,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: isSelected
-                                ? Colors.white
-                                : AppColors.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 18),
-            Row(
+    return BlocConsumer<DriverTicketsBloc, DriverTicketsState>(
+      listenWhen: (previous, current) =>
+          (current.submitSuccessMessage != null &&
+              previous.submitSuccessMessage != current.submitSuccessMessage) ||
+          (current.errorMessage != null &&
+              previous.errorMessage != current.errorMessage),
+      listener: (context, state) {
+        if (state.submitSuccessMessage != null) {
+          Navigator.pop(context);
+        } else if (state.errorMessage != null) {
+          setState(() {
+            _apiError = state.errorMessage;
+          });
+        }
+      },
+      builder: (context, state) {
+        final isSubmitting = state.isSubmitting;
+        return Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.9,
+          ),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 10,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  flex: 6,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildLabel('Booking ID', badge: 'Optional'),
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: _bookingIdController,
-                        textCapitalization: TextCapitalization.characters,
-                        decoration: _fieldDecoration(
-                          hint: 'e.g. BKG-123456',
-                          prefixIcon: Icons.confirmation_number_outlined,
-                        ),
-                      ),
-                    ],
+                Center(
+                  child: Container(
+                    width: 44,
+                    height: 4.5,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 5,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppColors.primaryLight,
+                        AppColors.primaryLight.withValues(alpha: 0.45),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: AppColors.primary.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: Row(
                     children: [
-                      _buildLabel('Priority', required: true),
-                      const SizedBox(height: 8),
-                      DropdownButtonFormField<String>(
-                        initialValue: _selectedPriority,
-                        isExpanded: true,
+                      Container(
+                        padding: const EdgeInsets.all(11),
+                        decoration: BoxDecoration(
+                          gradient: AppColors.driverPrimaryGradient,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withValues(alpha: 0.3),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.support_agent_rounded,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Raise Support Ticket',
+                              style: TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            SizedBox(height: 3),
+                            Text(
+                              'Tell us what happened and our team will assist you.',
+                              style: TextStyle(
+                                color: AppColors.hint,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(context),
                         icon: const Icon(
-                          Icons.keyboard_arrow_down_rounded,
+                          Icons.close_rounded,
                           color: AppColors.textSecondary,
+                          size: 20,
                         ),
-                        decoration: InputDecoration(
-                          filled: true,
-                          fillColor: AppColors.background,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 14,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(
-                              color: AppColors.border,
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(
-                              color: AppColors.border.withValues(alpha: 0.85),
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(
-                              color: AppColors.primary,
-                              width: 1.5,
-                            ),
-                          ),
-                        ),
-                        items: _priorities.map((priority) {
-                          final color = _priorityColor(priority);
-                          return DropdownMenuItem<String>(
-                            value: priority,
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    color: color,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  priority,
-                                  style: const TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (value) {
-                          if (value != null) {
-                            setState(() => _selectedPriority = value);
-                          }
-                        },
+                        visualDensity: VisualDensity.compact,
                       ),
                     ],
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _buildLabel('Subject', required: true),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _subjectController,
-              onChanged: (_) {
-                if (_subjectError != null) setState(() => _subjectError = null);
-              },
-              decoration: _fieldDecoration(
-                hint: 'e.g. Payout delay',
-                prefixIcon: Icons.subject_rounded,
-                errorText: _subjectError,
-              ),
-            ),
-            const SizedBox(height: 16),
-            _buildLabel('Message', required: true),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _messageController,
-              maxLines: 4,
-              onChanged: (_) {
-                if (_messageError != null) {
-                  setState(() => _messageError = null);
-                }
-              },
-              decoration: InputDecoration(
-                hintText:
-                    'Please describe your issue in detail so we can help faster...',
-                hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13.5),
-                errorText: _messageError,
-                filled: true,
-                fillColor: AppColors.background,
-                contentPadding: const EdgeInsets.all(14),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.border),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(
-                    color: AppColors.border.withValues(alpha: 0.85),
-                  ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(
-                    color: AppColors.primary,
-                    width: 1.5,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 22),
-            Row(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: SizedBox(
-                    height: 52,
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(context),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textSecondary,
-                        side: BorderSide(
-                          color: AppColors.border.withValues(alpha: 0.9),
+                const SizedBox(height: 18),
+                _buildLabel('Category', required: true),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _categories.map((cat) {
+                    final isSelected = _selectedCategory == cat.label;
+                    return InkWell(
+                      onTap: () =>
+                          setState(() => _selectedCategory = cat.label),
+                      borderRadius: BorderRadius.circular(12),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
                         ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? AppColors.primary
+                              : AppColors.background,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isSelected
+                                ? AppColors.primary
+                                : AppColors.border.withValues(alpha: 0.9),
+                          ),
+                          boxShadow: isSelected
+                              ? [
+                                  BoxShadow(
+                                    color: AppColors.primary.withValues(
+                                      alpha: 0.25,
+                                    ),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              cat.icon,
+                              size: 15,
+                              color: isSelected
+                                  ? Colors.white
+                                  : AppColors.textSecondary,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              cat.label,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: isSelected
+                                    ? Colors.white
+                                    : AppColors.textPrimary,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      child: const Text(
-                        'Cancel',
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                        ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 18),
+                _buildLabel('Priority', required: true),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedPriority,
+                  isExpanded: true,
+                  icon: const Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    color: AppColors.textSecondary,
+                  ),
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: AppColors.background,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: AppColors.border.withValues(alpha: 0.85),
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(
+                        color: AppColors.primary,
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                  items: _priorities.map((priority) {
+                    final color = _priorityColor(priority);
+                    return DropdownMenuItem<String>(
+                      value: priority,
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            priority,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _selectedPriority = value);
+                    }
+                  },
+                ),
+                const SizedBox(height: 16),
+                _buildLabel('Subject', required: true),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _subjectController,
+                  onChanged: (_) {
+                    if (_subjectError != null)
+                      setState(() => _subjectError = null);
+                  },
+                  decoration: _fieldDecoration(
+                    hint: 'e.g. Payout delay',
+                    prefixIcon: Icons.subject_rounded,
+                    errorText: _subjectError,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _buildLabel('Message', required: true),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _messageController,
+                  maxLines: 4,
+                  onChanged: (_) {
+                    if (_messageError != null) {
+                      setState(() => _messageError = null);
+                    }
+                  },
+                  decoration: InputDecoration(
+                    hintText:
+                        'Please describe your issue in detail so we can help faster...',
+                    hintStyle: TextStyle(
+                      color: Colors.grey.shade400,
+                      fontSize: 13.5,
+                    ),
+                    errorText: _messageError,
+                    filled: true,
+                    fillColor: AppColors.background,
+                    contentPadding: const EdgeInsets.all(14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: AppColors.border.withValues(alpha: 0.85),
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(
+                        color: AppColors.primary,
+                        width: 1.5,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 3,
-                  child: Container(
-                    height: 52,
+                if (_apiError != null) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
-                      gradient: AppColors.driverPrimaryGradient,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.32),
-                          blurRadius: 12,
-                          offset: const Offset(0, 5),
+                      color: AppColors.error.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppColors.error.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.error_outline_rounded,
+                          color: AppColors.error,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _apiError!,
+                            style: const TextStyle(
+                              color: AppColors.error,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                    child: ElevatedButton.icon(
-                      onPressed: _submit,
-                      icon: const Icon(
-                        Icons.send_rounded,
-                        color: Colors.white,
-                        size: 18,
-                      ),
-                      label: const Text(
-                        'Submit Ticket',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                  ),
+                ],
+                const SizedBox(height: 22),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: SizedBox(
+                        height: 52,
+                        child: OutlinedButton(
+                          onPressed: isSubmitting
+                              ? null
+                              : () => Navigator.pop(context),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.textSecondary,
+                            side: BorderSide(
+                              color: AppColors.border.withValues(alpha: 0.9),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: const Text(
+                            'Cancel',
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 3,
+                      child: Container(
+                        height: 52,
+                        decoration: BoxDecoration(
+                          gradient: AppColors.driverPrimaryGradient,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withValues(alpha: 0.32),
+                              blurRadius: 12,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: ElevatedButton.icon(
+                          onPressed: isSubmitting ? null : _submit,
+                          icon: isSubmitting
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.send_rounded,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                          label: Text(
+                            isSubmitting ? 'Submitting...' : 'Submit Ticket',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

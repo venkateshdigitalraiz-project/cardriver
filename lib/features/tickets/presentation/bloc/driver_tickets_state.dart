@@ -4,7 +4,9 @@ import '../../domain/entities/driver_ticket_entity.dart';
 class DriverTicketsState extends Equatable {
   final bool isLoading;
   final bool isLoadingMore;
+  final bool isLoadingMessages;
   final bool isSubmitting;
+  final bool isReplying;
   final bool hasMore;
   final int currentPage;
   final String selectedStatus;
@@ -16,7 +18,9 @@ class DriverTicketsState extends Equatable {
   const DriverTicketsState({
     this.isLoading = false,
     this.isLoadingMore = false,
+    this.isLoadingMessages = false,
     this.isSubmitting = false,
+    this.isReplying = false,
     this.hasMore = false,
     this.currentPage = 1,
     this.selectedStatus = 'All',
@@ -29,7 +33,9 @@ class DriverTicketsState extends Equatable {
   DriverTicketsState copyWith({
     bool? isLoading,
     bool? isLoadingMore,
+    bool? isLoadingMessages,
     bool? isSubmitting,
+    bool? isReplying,
     bool? hasMore,
     int? currentPage,
     String? selectedStatus,
@@ -43,7 +49,9 @@ class DriverTicketsState extends Equatable {
     return DriverTicketsState(
       isLoading: isLoading ?? this.isLoading,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      isLoadingMessages: isLoadingMessages ?? this.isLoadingMessages,
       isSubmitting: isSubmitting ?? this.isSubmitting,
+      isReplying: isReplying ?? this.isReplying,
       hasMore: hasMore ?? this.hasMore,
       currentPage: currentPage ?? this.currentPage,
       selectedStatus: selectedStatus ?? this.selectedStatus,
@@ -60,7 +68,9 @@ class DriverTicketsState extends Equatable {
   List<Object?> get props => [
         isLoading,
         isLoadingMore,
+        isLoadingMessages,
         isSubmitting,
+        isReplying,
         hasMore,
         currentPage,
         selectedStatus,

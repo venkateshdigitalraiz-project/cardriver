@@ -42,5 +42,15 @@ abstract class TripRepository {
     String? qrCodeId,
     String? token,
   });
+
+  /// Submits a booking complaint/support ticket via POST /api/driver/support
+  Future<String> submitSupportTicket({
+    required String category,
+    required String subject,
+    required String message,
+    String? bookingId,
+    required String priority,
+    String? token,
+  });
 }
 

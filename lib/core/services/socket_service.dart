@@ -48,6 +48,11 @@ class SocketService {
   final _tripUpdatedController = StreamController<dynamic>.broadcast();
   Stream<dynamic> get onTripUpdated => _tripUpdatedController.stream;
 
+  /// Fires when a support chat message arrives ('support:new_message').
+  final _supportNewMessageController = StreamController<dynamic>.broadcast();
+  Stream<dynamic> get onSupportNewMessage =>
+      _supportNewMessageController.stream;
+
   /// Notifies local listeners (e.g. TripBloc) that a ride was accepted or updated.
   void notifyTripUpdated([dynamic data]) {
     if (!_tripUpdatedController.isClosed) {
@@ -268,6 +273,16 @@ class SocketService {
         _tripUpdatedController.add(data);
       });
     }
+
+    // Listen for support chat messages
+    _socket!.on('support:new_message', (data) {
+      debugPrint(
+        '💬 [SocketService] Event "support:new_message" received: $data',
+      );
+      if (!_supportNewMessageController.isClosed) {
+        _supportNewMessageController.add(data);
+      }
+    });
 
     _socket!.onDisconnect((reason) {
       _isConnecting = false;

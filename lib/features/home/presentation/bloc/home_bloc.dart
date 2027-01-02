@@ -989,9 +989,15 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           state.newRideAlert != null &&
           _matchesRideId(state.newRideAlert!, event.rideId);
 
-      final errorMessage = e is ServerException
+      final rawMessage = e is ServerException
           ? e.message
           : e.toString().replaceFirst('Exception: ', '');
+      final lowerMsg = rawMessage.toLowerCase();
+      final isAlreadyTaken =
+          lowerMsg.contains('already') || lowerMsg.contains('409');
+      final errorMessage = isAlreadyTaken
+          ? 'This ride has already been accepted by another driver.'
+          : rawMessage;
 
       emit(
         state.copyWith(
@@ -1001,6 +1007,10 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           errorMessage: errorMessage,
         ),
       );
+
+      if (isAlreadyTaken && state.isOnline && !isClosed) {
+        add(const LoadAvailableRidesEvent());
+      }
     }
   }
 

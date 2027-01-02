@@ -35,3 +35,31 @@ class RefreshTripDetailsEvent extends TripDetailsEvent {
   @override
   List<Object?> get props => [bookingId, token];
 }
+
+class SubmitTripComplaintEvent extends TripDetailsEvent {
+  final String category;
+  final String subject;
+  final String message;
+  final String? bookingId;
+  final String priority;
+  final String? token;
+
+  const SubmitTripComplaintEvent({
+    required this.category,
+    required this.subject,
+    required this.message,
+    this.bookingId,
+    required this.priority,
+    this.token,
+  });
+
+  @override
+  List<Object?> get props => [
+        category,
+        subject,
+        message,
+        bookingId,
+        priority,
+        token,
+      ];
+}

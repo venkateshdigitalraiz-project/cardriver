@@ -18,4 +18,15 @@ abstract class DriverTicketsRepository {
     String? imagePath,
     String? token,
   });
+
+  Future<List<TicketMessageEntity>> getTicketMessages({
+    required String ticketId,
+    String? token,
+  });
+
+  Future<TicketMessageEntity> replyToTicket({
+    required String ticketId,
+    required String message,
+    String? token,
+  });
 }

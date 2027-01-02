@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'booking_payment_event.dart';
@@ -7,6 +8,7 @@ import 'booking_payment_state.dart';
 
 class BookingPaymentBloc
     extends Bloc<BookingPaymentEvent, BookingPaymentState> {
+  static String? _cachedLogoDataUri;
   final Razorpay _razorpay;
 
   BookingPaymentBloc({Razorpay? razorpay})
@@ -101,10 +103,25 @@ class BookingPaymentBloc
     }
   }
 
-  void _onStartRazorpayPayment(
+  Future<String?> _getAppLogoDataUri() async {
+    if (_cachedLogoDataUri != null) return _cachedLogoDataUri;
+    try {
+      final byteData = await rootBundle.load('assets/images/logo.png');
+      final bytes = byteData.buffer.asUint8List(
+        byteData.offsetInBytes,
+        byteData.lengthInBytes,
+      );
+      _cachedLogoDataUri = 'data:image/png;base64,${base64Encode(bytes)}';
+      return _cachedLogoDataUri;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _onStartRazorpayPayment(
     StartRazorpayPaymentEvent event,
     Emitter<BookingPaymentState> emit,
-  ) {
+  ) async {
     if (event.keyId.trim().isEmpty) {
       emit(
         state.copyWith(
@@ -134,6 +151,8 @@ class BookingPaymentBloc
       ),
     );
 
+    final logoDataUri = await _getAppLogoDataUri();
+
     final Map<String, dynamic> options = {
       'key': event.keyId.trim(),
       'amount': amountInPaise,
@@ -141,6 +160,7 @@ class BookingPaymentBloc
       if (event.orderId != null && event.orderId!.trim().isNotEmpty)
         'order_id': event.orderId!.trim(),
       'name': 'Drivonix',
+      if (logoDataUri != null) 'image': logoDataUri,
       'description': event.description,
       if (event.customerContact != null &&
           event.customerContact!.trim().isNotEmpty ||

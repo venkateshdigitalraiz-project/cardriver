@@ -44,4 +44,28 @@ class DriverTicketsRepositoryImpl implements DriverTicketsRepository {
       token: token,
     );
   }
+
+  @override
+  Future<List<TicketMessageEntity>> getTicketMessages({
+    required String ticketId,
+    String? token,
+  }) async {
+    return await remoteDataSource.getTicketMessages(
+      ticketId: ticketId,
+      token: token,
+    );
+  }
+
+  @override
+  Future<TicketMessageEntity> replyToTicket({
+    required String ticketId,
+    required String message,
+    String? token,
+  }) async {
+    return await remoteDataSource.replyToTicket(
+      ticketId: ticketId,
+      message: message,
+      token: token,
+    );
+  }
 }

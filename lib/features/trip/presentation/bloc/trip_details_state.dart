@@ -22,14 +22,49 @@ class TripDetailsLoading extends TripDetailsState {
 class TripDetailsLoaded extends TripDetailsState {
   final TripEntity trip;
   final bool isRefreshing;
+  final bool isSubmittingComplaint;
+  final String? complaintSuccessMessage;
+  final String? complaintErrorMessage;
 
   const TripDetailsLoaded({
     required this.trip,
     this.isRefreshing = false,
+    this.isSubmittingComplaint = false,
+    this.complaintSuccessMessage,
+    this.complaintErrorMessage,
   });
 
+  TripDetailsLoaded copyWith({
+    TripEntity? trip,
+    bool? isRefreshing,
+    bool? isSubmittingComplaint,
+    String? complaintSuccessMessage,
+    bool clearComplaintSuccess = false,
+    String? complaintErrorMessage,
+    bool clearComplaintError = false,
+  }) {
+    return TripDetailsLoaded(
+      trip: trip ?? this.trip,
+      isRefreshing: isRefreshing ?? this.isRefreshing,
+      isSubmittingComplaint:
+          isSubmittingComplaint ?? this.isSubmittingComplaint,
+      complaintSuccessMessage: clearComplaintSuccess
+          ? null
+          : (complaintSuccessMessage ?? this.complaintSuccessMessage),
+      complaintErrorMessage: clearComplaintError
+          ? null
+          : (complaintErrorMessage ?? this.complaintErrorMessage),
+    );
+  }
+
   @override
-  List<Object?> get props => [trip, isRefreshing];
+  List<Object?> get props => [
+        trip,
+        isRefreshing,
+        isSubmittingComplaint,
+        complaintSuccessMessage,
+        complaintErrorMessage,
+      ];
 }
 
 class TripDetailsError extends TripDetailsState {

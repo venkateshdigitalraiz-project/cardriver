@@ -76,3 +76,31 @@ class CreateDriverTicketEvent extends DriverTicketsEvent {
     token,
   ];
 }
+
+class LoadTicketMessagesEvent extends DriverTicketsEvent {
+  final String ticketId;
+  final String? token;
+
+  const LoadTicketMessagesEvent({
+    required this.ticketId,
+    this.token,
+  });
+
+  @override
+  List<Object?> get props => [ticketId, token];
+}
+
+class ReplyDriverTicketEvent extends DriverTicketsEvent {
+  final String ticketId;
+  final String message;
+  final String? token;
+
+  const ReplyDriverTicketEvent({
+    required this.ticketId,
+    required this.message,
+    this.token,
+  });
+
+  @override
+  List<Object?> get props => [ticketId, message, token];
+}

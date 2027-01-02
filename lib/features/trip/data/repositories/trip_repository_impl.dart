@@ -83,4 +83,23 @@ class TripRepositoryImpl implements TripRepository {
       token: token,
     );
   }
+
+  @override
+  Future<String> submitSupportTicket({
+    required String category,
+    required String subject,
+    required String message,
+    String? bookingId,
+    required String priority,
+    String? token,
+  }) async {
+    return await remoteDataSource.submitSupportTicket(
+      category: category,
+      subject: subject,
+      message: message,
+      bookingId: bookingId,
+      priority: priority,
+      token: token,
+    );
+  }
 }

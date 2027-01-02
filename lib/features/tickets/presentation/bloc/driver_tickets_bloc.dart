@@ -1,6 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../domain/entities/driver_ticket_entity.dart';
 import '../../domain/usecases/create_driver_ticket_usecase.dart';
+import '../../domain/usecases/get_driver_ticket_messages_usecase.dart';
 import '../../domain/usecases/get_driver_tickets_usecase.dart';
+import '../../domain/usecases/reply_driver_ticket_usecase.dart';
 import 'driver_tickets_event.dart';
 import 'driver_tickets_state.dart';
 
@@ -8,17 +11,23 @@ class DriverTicketsBloc extends Bloc<DriverTicketsEvent, DriverTicketsState> {
   static const int _defaultLimit = 10;
   final GetDriverTicketsUseCase getDriverTicketsUseCase;
   final CreateDriverTicketUseCase createDriverTicketUseCase;
+  final GetDriverTicketMessagesUseCase? getDriverTicketMessagesUseCase;
+  final ReplyDriverTicketUseCase? replyDriverTicketUseCase;
   final String? driverToken;
 
   DriverTicketsBloc({
     required this.getDriverTicketsUseCase,
     required this.createDriverTicketUseCase,
+    this.getDriverTicketMessagesUseCase,
+    this.replyDriverTicketUseCase,
     this.driverToken,
   }) : super(const DriverTicketsState(isLoading: true)) {
     on<LoadDriverTicketsEvent>(_onLoadTickets);
     on<RefreshDriverTicketsEvent>(_onRefreshTickets);
     on<LoadMoreDriverTicketsEvent>(_onLoadMoreTickets);
     on<CreateDriverTicketEvent>(_onCreateTicket);
+    on<LoadTicketMessagesEvent>(_onLoadTicketMessages);
+    on<ReplyDriverTicketEvent>(_onReplyTicket);
   }
 
   Future<void> _onLoadTickets(
@@ -85,10 +94,33 @@ class DriverTicketsBloc extends Bloc<DriverTicketsEvent, DriverTicketsState> {
         status: effectiveStatus,
         search: effectiveSearch,
       );
+      final mergedTickets = tickets.map((t) {
+        if (t.replies.isNotEmpty) return t;
+        for (final existing in state.tickets) {
+          if ((existing.id == t.id ||
+                  existing.ticketNumber == t.ticketNumber) &&
+              existing.replies.isNotEmpty) {
+            return DriverTicketEntity(
+              id: t.id,
+              ticketNumber: t.ticketNumber,
+              title: t.title,
+              description: t.description,
+              category: t.category,
+              bookingId: t.bookingId,
+              priority: t.priority,
+              status: t.status,
+              imagePath: t.imagePath,
+              createdAt: t.createdAt,
+              replies: existing.replies,
+            );
+          }
+        }
+        return t;
+      }).toList();
       emit(
         state.copyWith(
           isLoading: false,
-          tickets: tickets,
+          tickets: mergedTickets,
           currentPage: 1,
           hasMore: tickets.length >= _defaultLimit,
         ),
@@ -169,6 +201,91 @@ class DriverTicketsBloc extends Bloc<DriverTicketsEvent, DriverTicketsState> {
       emit(
         state.copyWith(
           isSubmitting: false,
+          errorMessage: e.toString().replaceFirst('Exception: ', ''),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onLoadTicketMessages(
+    LoadTicketMessagesEvent event,
+    Emitter<DriverTicketsState> emit,
+  ) async {
+    if (getDriverTicketMessagesUseCase == null) return;
+    emit(state.copyWith(isLoadingMessages: true, clearError: true));
+    try {
+      final messages = await getDriverTicketMessagesUseCase!(
+        ticketId: event.ticketId,
+        token: event.token ?? driverToken,
+      );
+      final updatedTickets = state.tickets.map((t) {
+        if (t.id == event.ticketId || t.ticketNumber == event.ticketId) {
+          return DriverTicketEntity(
+            id: t.id,
+            ticketNumber: t.ticketNumber,
+            title: t.title,
+            description: t.description,
+            category: t.category,
+            bookingId: t.bookingId,
+            priority: t.priority,
+            status: t.status,
+            imagePath: t.imagePath,
+            createdAt: t.createdAt,
+            replies: messages,
+          );
+        }
+        return t;
+      }).toList();
+      emit(state.copyWith(isLoadingMessages: false, tickets: updatedTickets));
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isLoadingMessages: false,
+          errorMessage: e.toString().replaceFirst('Exception: ', ''),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onReplyTicket(
+    ReplyDriverTicketEvent event,
+    Emitter<DriverTicketsState> emit,
+  ) async {
+    if (replyDriverTicketUseCase == null) return;
+    emit(state.copyWith(isReplying: true, clearError: true));
+    try {
+      final reply = await replyDriverTicketUseCase!(
+        ticketId: event.ticketId,
+        message: event.message,
+        token: event.token ?? driverToken,
+      );
+      final updatedTickets = state.tickets.map((t) {
+        if (t.id == event.ticketId || t.ticketNumber == event.ticketId) {
+          final alreadyExists = t.replies.any(
+            (r) => r.id.isNotEmpty && r.id == reply.id,
+          );
+          if (alreadyExists) return t;
+          return DriverTicketEntity(
+            id: t.id,
+            ticketNumber: t.ticketNumber,
+            title: t.title,
+            description: t.description,
+            category: t.category,
+            bookingId: t.bookingId,
+            priority: t.priority,
+            status: t.status,
+            imagePath: t.imagePath,
+            createdAt: t.createdAt,
+            replies: [...t.replies, reply],
+          );
+        }
+        return t;
+      }).toList();
+      emit(state.copyWith(isReplying: false, tickets: updatedTickets));
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isReplying: false,
           errorMessage: e.toString().replaceFirst('Exception: ', ''),
         ),
       );
